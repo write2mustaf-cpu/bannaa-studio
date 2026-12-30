@@ -55,25 +55,37 @@ class LanguageParityTest {
 
     @Test
     fun noStringsEntryIsLeftInEnglish() {
+        val same = untranslated(Lang.Ar)
+        assertTrue("untranslated: $same", same.isEmpty())
+    }
+
+    @Test
+    fun noStringsEntryIsLeftInEnglishForRussian() {
+        val same = untranslated(Lang.Ru)
+        assertTrue("untranslated: $same", same.isEmpty())
+    }
+
+    /** every word that reads the same in English and in [lang], which must be a brand or a key */
+    private fun untranslated(lang: Lang): List<String> {
         val en = Strings(Lang.En)
-        val ar = Strings(Lang.Ar)
-        val same = Strings::class.java.declaredMethods
+        val other = Strings(lang)
+        return Strings::class.java.declaredMethods
             .filter { it.parameterCount == 0 && it.returnType == String::class.java }
             .mapNotNull { m ->
                 m.isAccessible = true
                 val a = m.invoke(en) as String
-                val b = m.invoke(ar) as String
-                /* brand names and keys legitimately match in both languages */
+                val b = m.invoke(other) as String
                 /* brand names, language endonyms and format abbreviations read the same on purpose */
                 val allowed = setOf(
                     "getAppName", "getGithub", "getOpenai", "getClaude", "getGemini", "getDeepseek",
                     "getArabic", "getEnglish", "getKindApk", "getKindBundle", "getAi",
-                    /* protocol names and auth schemes read the same in both languages */
+                    /* protocol names and auth schemes read the same in every language */
                     "getAuthBearer", "getTransportHttp", "getMcpTitle", "getContactUpdates",
+                    "getServerUrl", "getContactFacebook", "getContactShamCash",
+                    "getAuthOauth", "getOauthClientId", "getOauthClientSecret",
                 )
                 if (a == b && m.name !in allowed) "${m.name} = $a" else null
             }
-        assertTrue("untranslated: $same", same.isEmpty())
     }
 
     @Test

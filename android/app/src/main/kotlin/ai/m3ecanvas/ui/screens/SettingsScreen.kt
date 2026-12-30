@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +56,7 @@ import ai.m3ecanvas.ui.components.IconBtn
 import ai.m3ecanvas.ui.components.M3Icons
 import ai.m3ecanvas.ui.components.RoundIcon
 import ai.m3ecanvas.ui.components.SwitchRow
+import ai.m3ecanvas.ui.components.SyriaFlag
 import ai.m3ecanvas.ui.components.TextPill
 import ai.m3ecanvas.ui.components.ThinRule
 import ai.m3ecanvas.ui.theme.Radii
@@ -292,7 +293,12 @@ private fun DeveloperCard(model: AppModel) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    SettingsCard(s.developerTitle, "person", s.developerBody) {
+    SettingsCard(
+        title = s.developerTitle,
+        icon = "person",
+        body = s.developerBody,
+        trailing = { SyriaFlag(Modifier.padding(start = 8.dp)) },
+    ) {
         Text(s.developerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         ThinRule()

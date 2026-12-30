@@ -1,10 +1,11 @@
 package ai.m3ecanvas.core
 
 
-/** The interface languages the app ships: English and Arabic, the Arabic interface right-to-left. */
+/** The interface languages the app ships: English, Arabic (right-to-left) and Russian. */
 enum class Lang(val code: String, val label: String, val rtl: Boolean) {
     En("en", "English", false),
-    Ar("ar", "العربية", true);
+    Ar("ar", "العربية", true),
+    Ru("ru", "Русский", false);
 
     companion object {
         fun of(code: String?) = entries.firstOrNull { it.code == code } ?: En
@@ -20,458 +21,484 @@ class Strings(val lang: Lang) {
 
     val rtl get() = lang.rtl
 
+    /** the same word in the three shipped languages, so no branch is ever left untranslated */
+    fun t(en: String, ar: String, ru: String): String = when (lang) {
+        Lang.En -> en
+        Lang.Ar -> ar
+        Lang.Ru -> ru
+    }
+
     /* ---------- identity ---------- */
-    val appName = if (rtl) "بنّاء ستوديو" else "Bannaa Studio"
-    val tagline = if (rtl) "ارسم شاشات Material 3 Expressive ثم حوّلها إلى تطبيق" else "Sketch Material 3 Expressive screens, then turn them into an app"
-    val welcomeTitle = if (rtl) "كيف تريد أن تبدأ؟" else "How do you want to start?"
-    val codeEditor = if (rtl) "محرر الأكواد" else "Code editor"
-    val codeEditorBody = if (rtl) "اكتب وعدّل ملفات المشروع نصياً — نفس المستند الذي يراه المصمم." else "Write and edit the project's files as text — the same document the designer sees."
-    val visualDesigner = if (rtl) "المصمم المرئي" else "Visual designer"
-    val codeScreenHint = if (rtl) "حرّر مستند المشروع كنص ثم طبّقه." else "Edit the project document as text, then apply it."
-    val applyCode = if (rtl) "تطبيق التعديلات" else "Apply changes"
-    val invalidJson = if (rtl) "صيغة JSON غير صالحة" else "That is not valid JSON"
-    val format = if (rtl) "تنسيق" else "Format"
-    val welcomeBody = if (rtl) "ثلاثة أبواب إلى المشروع نفسه: محرر أكواد، مصمم مرئي، وإعدادات." else "Three ways into one project: a code editor, a visual designer, and the settings."
-    val visualDesignerBody = if (rtl) "اسحب المكوّنات إلى إطارات الهاتف ورتّب الشاشات." else "Drag parts onto phone frames and arrange the screens."
-    val settings = if (rtl) "الإعدادات" else "Settings"
-    val settingsBody = if (rtl) "اللغة، مفتاح الذكاء الاصطناعي، وبناء الـAPK." else "Language, the AI key, and building an APK."
-    val getStarted = if (rtl) "ابدأ" else "Get started"
-    val skip = if (rtl) "تخطٍ" else "Skip"
+    val appName = t("Bannaa Studio", "بنّاء ستوديو", "Bannaa Studio")
+    val tagline = t("Sketch Material 3 Expressive screens, then turn them into an app", "ارسم شاشات Material 3 Expressive ثم حوّلها إلى تطبيق", "Рисуйте экраны Material 3 Expressive и превращайте их в приложение")
+    val welcomeTitle = t("How do you want to start?", "كيف تريد أن تبدأ؟", "С чего начнём?")
+    val codeEditor = t("Code editor", "محرر الأكواد", "Редактор кода")
+    val codeEditorBody = t("Write and edit the project's files as text — the same document the designer sees.", "اكتب وعدّل ملفات المشروع نصياً — نفس المستند الذي يراه المصمم.", "Пишите и правьте файлы проекта как текст — тот же документ, что видит дизайнер.")
+    val visualDesigner = t("Visual designer", "المصمم المرئي", "Визуальный дизайнер")
+    val codeScreenHint = t("Edit the project document as text, then apply it.", "حرّر مستند المشروع كنص ثم طبّقه.", "Отредактируйте документ проекта как текст и примените.")
+    val applyCode = t("Apply changes", "تطبيق التعديلات", "Применить изменения")
+    val invalidJson = t("That is not valid JSON", "صيغة JSON غير صالحة", "Это не корректный JSON")
+    val format = t("Format", "تنسيق", "Форматировать")
+    val welcomeBody = t("Three ways into one project: a code editor, a visual designer, and the settings.", "ثلاثة أبواب إلى المشروع نفسه: محرر أكواد، مصمم مرئي، وإعدادات.", "Три входа в один проект: редактор кода, визуальный дизайнер и настройки.")
+    val visualDesignerBody = t("Drag parts onto phone frames and arrange the screens.", "اسحب المكوّنات إلى إطارات الهاتف ورتّب الشاشات.", "Перетаскивайте компоненты на рамки телефона и упорядочивайте экраны.")
+    val settings = t("Settings", "الإعدادات", "Настройки")
+    val settingsBody = t("Language, the AI key, and building an APK.", "اللغة، مفتاح الذكاء الاصطناعي، وبناء الـAPK.", "Язык, ключ ИИ и сборка APK.")
+    val getStarted = t("Get started", "ابدأ", "Начать")
+    val skip = t("Skip", "تخطٍ", "Пропустить")
 
     /* ---------- shared ---------- */
-    val projects = if (rtl) "المشاريع" else "Projects"
-    val project = if (rtl) "مشروع" else "Project"
-    val back = if (rtl) "رجوع" else "Back"
-    val close = if (rtl) "إغلاق" else "Close"
-    val exit = if (rtl) "خروج" else "Exit"
-    val exitHint = if (rtl) "يحفظ المشروع ويعود إلى المشاريع" else "Saves the project and returns to the projects"
-    val cancel = if (rtl) "إلغاء" else "Cancel"
-    val save = if (rtl) "حفظ" else "Save"
-    val now = if (rtl) "الآن" else "now"
-    val delete = if (rtl) "حذف" else "Delete"
-    val deleteProjectTitle = if (rtl) "حذف المشروع؟" else "Delete this project?"
-    val deleteProjectBody = if (rtl) "سيخرج المشروع من المكتبة. تبقى نسخة منه في النسخ الاحتياطية على هذا الجهاز." else "The project leaves the library. A copy stays in the backups on this device."
-    val library = if (rtl) "المكتبة" else "Library"
-    val restoredFromBackup = if (rtl) "استُعيد المشروع من نسخة احتياطية لأن ملفه تالف." else "The project came back from a backup: its file was unreadable."
-    val duplicate = if (rtl) "تكرار" else "Duplicate"
-    val rename = if (rtl) "إعادة تسمية" else "Rename"
-    val export = if (rtl) "تصدير" else "Export"
-    val more = if (rtl) "المزيد" else "More"
-    val done = if (rtl) "تم" else "Done"
-    val clear = if (rtl) "مسح" else "Clear"
-    val up = if (rtl) "أعلى" else "Move up"
-    val down = if (rtl) "أسفل" else "Move down"
-    val search = if (rtl) "بحث" else "Search"
-    val loading = if (rtl) "جارٍ التحضير…" else "Preparing…"
-    val files = if (rtl) "الملفات" else "Files"
-    val newFile = if (rtl) "ملف جديد" else "New file"
-    val filePathHint = if (rtl) "المسار، مثل app/src/main/README.md" else "Path, e.g. app/src/main/README.md"
-    val find = if (rtl) "ابحث" else "Find"
-    val replace = if (rtl) "استبدل" else "Replace"
-    val replaceAllAction = if (rtl) "استبدل الكل" else "Replace all"
-    val previous = if (rtl) "السابق" else "Previous"
-    val next = if (rtl) "التالي" else "Next"
-    val savedState = if (rtl) "محفوظ" else "Saved"
-    val unsavedState = if (rtl) "لم يُحفظ بعد" else "Not saved yet"
-    val regenerate = if (rtl) "أعد توليد الملفات من التصميم" else "Regenerate files from the design"
-    val regenerateBody = if (rtl) "سيُعاد كتابة ملفات المشروع من التصميم. تُحفظ نسخة مما كتبته في ملف zip أولاً." else "The project's files are rewritten from the design. What you wrote is kept in a zip first."
-    val shareZip = if (rtl) "شارك المشروع كملف zip" else "Share the project as a zip"
-    val noMatches = if (rtl) "لا نتائج" else "No matches"
-    val filesReady = if (rtl) "ملفات المشروع على هذا الجهاز" else "The project's files on this device"
-    val undo = if (rtl) "تراجع" else "Undo"
-    val redo = if (rtl) "إعادة" else "Redo"
-    val open = if (rtl) "فتح" else "Open"
-    val add = if (rtl) "إضافة" else "Add"
-    val edit = if (rtl) "تعديل" else "Edit"
-    val copy = if (rtl) "نسخ" else "Copy"
-    val copied = if (rtl) "تم النسخ" else "Copied"
-    val expand = if (rtl) "توسيع" else "Expand"
-    val collapse = if (rtl) "تصغير" else "Collapse"
-    val language = if (rtl) "اللغة" else "Language"
+    val projects = t("Projects", "المشاريع", "Проекты")
+    val project = t("Project", "مشروع", "Проект")
+    val back = t("Back", "رجوع", "Назад")
+    val close = t("Close", "إغلاق", "Закрыть")
+    val exit = t("Exit", "خروج", "Выход")
+    val exitHint = t("Saves the project and returns to the projects", "يحفظ المشروع ويعود إلى المشاريع", "Сохраняет проект и возвращает к проектам")
+    val cancel = t("Cancel", "إلغاء", "Отмена")
+    val save = t("Save", "حفظ", "Сохранить")
+    val now = t("now", "الآن", "сейчас")
+    val delete = t("Delete", "حذف", "Удалить")
+    val deleteProjectTitle = t("Delete this project?", "حذف المشروع؟", "Удалить этот проект?")
+    val deleteProjectBody = t("The project leaves the library. A copy stays in the backups on this device.", "سيخرج المشروع من المكتبة. تبقى نسخة منه في النسخ الاحتياطية على هذا الجهاز.", "Проект покинет библиотеку. Копия останется в резервных копиях на этом устройстве.")
+    val library = t("Library", "المكتبة", "Библиотека")
+    val restoredFromBackup = t("The project came back from a backup: its file was unreadable.", "استُعيد المشروع من نسخة احتياطية لأن ملفه تالف.", "Проект восстановлен из резервной копии: его файл не читался.")
+    val duplicate = t("Duplicate", "تكرار", "Дублировать")
+    val rename = t("Rename", "إعادة تسمية", "Переименовать")
+    val export = t("Export", "تصدير", "Экспорт")
+    val more = t("More", "المزيد", "Ещё")
+    val done = t("Done", "تم", "Готово")
+    val clear = t("Clear", "مسح", "Очистить")
+    val up = t("Move up", "أعلى", "Вверх")
+    val down = t("Move down", "أسفل", "Вниз")
+    val search = t("Search", "بحث", "Поиск")
+    val loading = t("Preparing…", "جارٍ التحضير…", "Подготовка…")
+    val files = t("Files", "الملفات", "Файлы")
+    val newFile = t("New file", "ملف جديد", "Новый файл")
+    val filePathHint = t("Path, e.g. app/src/main/README.md", "المسار، مثل app/src/main/README.md", "Путь, например app/src/main/README.md")
+    val find = t("Find", "ابحث", "Найти")
+    val replace = t("Replace", "استبدل", "Заменить")
+    val replaceAllAction = t("Replace all", "استبدل الكل", "Заменить всё")
+    val previous = t("Previous", "السابق", "Предыдущий")
+    val next = t("Next", "التالي", "Следующий")
+    val savedState = t("Saved", "محفوظ", "Сохранено")
+    val unsavedState = t("Not saved yet", "لم يُحفظ بعد", "Ещё не сохранено")
+    val regenerate = t("Regenerate files from the design", "أعد توليد الملفات من التصميم", "Пересоздать файлы из дизайна")
+    val regenerateBody = t("The project's files are rewritten from the design. What you wrote is kept in a zip first.", "سيُعاد كتابة ملفات المشروع من التصميم. تُحفظ نسخة مما كتبته في ملف zip أولاً.", "Файлы проекта перезаписываются из дизайна. Написанное вами сначала сохраняется в zip.")
+    val shareZip = t("Share the project as a zip", "شارك المشروع كملف zip", "Поделиться проектом как zip")
+    val noMatches = t("No matches", "لا نتائج", "Нет совпадений")
+    val filesReady = t("The project's files on this device", "ملفات المشروع على هذا الجهاز", "Файлы проекта на этом устройстве")
+    val undo = t("Undo", "تراجع", "Отменить")
+    val redo = t("Redo", "إعادة", "Повторить")
+    val open = t("Open", "فتح", "Открыть")
+    val add = t("Add", "إضافة", "Добавить")
+    val edit = t("Edit", "تعديل", "Изменить")
+    val copy = t("Copy", "نسخ", "Копировать")
+    val copied = t("Copied", "تم النسخ", "Скопировано")
+    val expand = t("Expand", "توسيع", "Развернуть")
+    val collapse = t("Collapse", "تصغير", "Свернуть")
+    val language = t("Language", "اللغة", "Язык")
     val arabic = "العربية"
     val english = "English"
-    val theme = if (rtl) "الثيم" else "Theme"
-    val apply = if (rtl) "تطبيق" else "Apply"
-    val yes = if (rtl) "نعم" else "Yes"
-    val no = if (rtl) "لا" else "No"
-    val learnMore = if (rtl) "اعرف المزيد" else "Learn more"
+    val theme = t("Theme", "الثيم", "Тема")
+    val apply = t("Apply", "تطبيق", "Применить")
+    val yes = t("Yes", "نعم", "Да")
+    val no = t("No", "لا", "Нет")
+    val learnMore = t("Learn more", "اعرف المزيد", "Подробнее")
     val github = "GitHub"
-    val retry = if (rtl) "إعادة المحاولة" else "Retry"
-    val name = if (rtl) "الاسم" else "Name"
-    val untitled = if (rtl) "بدون عنوان" else "Untitled"
+    val retry = t("Retry", "إعادة المحاولة", "Повторить")
+    val name = t("Name", "الاسم", "Название")
+    val untitled = t("Untitled", "بدون عنوان", "Без названия")
 
     /* ---------- projects screen ---------- */
-    val searchProjects = if (rtl) "ابحث في المشاريع" else "Search projects"
-    val createProject = if (rtl) "إنشاء مشروع" else "Create project"
-    val blankProject = if (rtl) "مشروع فارغ" else "Blank project"
-    val blankProjectBody = if (rtl) "شاشة واحدة بيضاء" else "One empty screen"
-    val newProject = if (rtl) "مشروع جديد" else "New project"
-    val untitledProject = if (rtl) "مشروع بدون عنوان" else "Untitled project"
-    val screensOne = if (rtl) "شاشة واحدة" else "1 screen"
-    fun screensMany(n: Int) = if (rtl) "$n شاشات" else "$n screens"
-    val lastOpened = if (rtl) "آخر ما فُتح" else "Last opened"
-    val openProjectAction = if (rtl) "فتح" else "Open"
+    val searchProjects = t("Search projects", "ابحث في المشاريع", "Поиск проектов")
+    val createProject = t("Create project", "إنشاء مشروع", "Создать проект")
+    val blankProject = t("Blank project", "مشروع فارغ", "Пустой проект")
+    val blankProjectBody = t("One empty screen", "شاشة واحدة بيضاء", "Один пустой экран")
+    val newProject = t("New project", "مشروع جديد", "Новый проект")
+    val untitledProject = t("Untitled project", "مشروع بدون عنوان", "Проект без названия")
+    val screensOne = t("1 screen", "شاشة واحدة", "1 экран")
+    fun screensMany(n: Int) = when (lang) {
+        Lang.En -> "$n screens"
+        Lang.Ar -> "$n شاشات"
+        Lang.Ru -> "$n " + when {
+            n % 10 == 1 && n % 100 != 11 -> "экран"
+            n % 10 in 2..4 && n % 100 !in 12..14 -> "экрана"
+            else -> "экранов"
+        }
+    }
+    val lastOpened = t("Last opened", "آخر ما فُتح", "Последнее открытие")
+    val openProjectAction = t("Open", "فتح", "Открыть")
     /* ---------- the create menu, and moving a project in and out ---------- */
-    val importProjectOption = if (rtl) "استيراد مشروع" else "Import project"
-    val exportProjectOption = if (rtl) "تصدير مشروع" else "Export project"
-    val importFromZip = if (rtl) "من ملف مضغوط (ZIP)" else "From a zip file"
-    val importFromCode = if (rtl) "بلصق شيفرة المشروع" else "Paste the project code"
-    val importFromBnaa = if (rtl) "من حزمة بنّاء (.bnaa)" else "From a Bannaa package (.bnaa)"
-    val importFromZipBody = if (rtl) "ملف ZIP صدّرته بنّاء" else "A zip Bannaa exported"
-    val importFromCodeBody = if (rtl) "نص الشيفرة كما نسخته" else "The code text you copied"
-    val importFromBnaaBody = if (rtl) "يُفتح مباشرة هنا كما حُفظ" else "Opens here exactly as it was saved"
-    val exportZip = if (rtl) "ملف مضغوط (ZIP)" else "Zip file"
-    val exportZipBody = if (rtl) "المشروع كاملاً بكل شاشاته وملفاته" else "The whole project, every screen and file"
-    val exportCode = if (rtl) "شيفرة المشروع" else "Project code"
-    val exportCodeBody = if (rtl) "كود نصي تنسخه أو تشاركه" else "Text code you can copy or share"
-    val exportBnaa = if (rtl) "حزمة بنّاء (.bnaa)" else "Bannaa package (.bnaa)"
-    val exportBnaaBody = if (rtl) "ملف خاص يُفتح في بنّاء ستوديو" else "A Bannaa file that opens in the studio"
-    val pasteCodeHint = if (rtl) "الصق شيفرة المشروع هنا" else "Paste the project code here"
-    val pickProjectToExport = if (rtl) "اختر مشروعاً لتصديره" else "Choose a project to export"
-    val exportReady = if (rtl) "الملف جاهز" else "The file is ready"
-    val importFailed = if (rtl) "تعذّرت قراءة الملف: ليس مشروعاً صالحاً" else "That file could not be read as a project"
-    val nothingToExport = if (rtl) "لا مشروع لتصديره" else "There is no project to export"
-    val noScreensYet = if (rtl) "لا شاشات بعد — أضف شاشة أولاً" else "No screens yet — add one first"
-    val storedHere = if (rtl) "محفوظة على هذا الجهاز" else "Stored on this device"
-    val projectsEmptyTitle = if (rtl) "لا مشاريع بعد" else "No projects yet"
-    val projectsEmptyBody = if (rtl) "أنشئ مشروعاً، أو استورد ملفاً، أو الصق رابطاً." else "Create one, import a file, or paste a link."
-    val noProjectMatches = if (rtl) "لا نتائج" else "No matches"
-    fun noProjectMatchesBody(q: String) = if (rtl) "لا مشروع باسم «$q»." else "No project matches \u201C$q\u201D."
-    val clearSearch = if (rtl) "مسح البحث" else "Clear search"
-    val projectDeleted = if (rtl) "تم حذف المشروع" else "Project deleted"
-    val projectAdded = if (rtl) "تمت إضافة المشروع" else "Project added"
-    val invalidProject = if (rtl) "الملف ليس مشروع Bannaa Studio" else "That file is not an Bannaa Studio project"
-    val exportedAll = if (rtl) "تم تصدير المشاريع" else "Projects exported"
-    val saveFailed = if (rtl) "تعذّر الحفظ" else "Could not save"
-    val copyOf = if (rtl) "نسخة من" else "Copy of"
-    val backToEditor = if (rtl) "العودة إلى المصمم" else "Back to the designer"
-    val newDesign = if (rtl) "مشروع جديد" else "New project"
-    val screenWord = if (rtl) "شاشة" else "screen"
+    val importProjectOption = t("Import project", "استيراد مشروع", "Импорт проекта")
+    val exportProjectOption = t("Export project", "تصدير مشروع", "Экспорт проекта")
+    val importFromZip = t("From a zip file", "من ملف مضغوط (ZIP)", "Из zip-файла")
+    val importFromCode = t("Paste the project code", "بلصق شيفرة المشروع", "Вставьте код проекта")
+    val importFromBnaa = t("From a Bannaa package (.bnaa)", "من حزمة بنّاء (.bnaa)", "Из пакета Bannaa (.bnaa)")
+    val importFromZipBody = t("A zip Bannaa exported", "ملف ZIP صدّرته بنّاء", "Zip, экспортированный Bannaa")
+    val importFromCodeBody = t("The code text you copied", "نص الشيفرة كما نسخته", "Текст кода, который вы скопировали")
+    val importFromBnaaBody = t("Opens here exactly as it was saved", "يُفتح مباشرة هنا كما حُفظ", "Откроется здесь точно таким, каким было сохранено")
+    val exportZip = t("Zip file", "ملف مضغوط (ZIP)", "Zip-файл")
+    val exportZipBody = t("The whole project, every screen and file", "المشروع كاملاً بكل شاشاته وملفاته", "Весь проект, каждый экран и файл")
+    val exportCode = t("Project code", "شيفرة المشروع", "Код проекта")
+    val exportCodeBody = t("Text code you can copy or share", "كود نصي تنسخه أو تشاركه", "Текстовый код, который можно скопировать или передать")
+    val exportBnaa = t("Bannaa package (.bnaa)", "حزمة بنّاء (.bnaa)", "Пакет Bannaa (.bnaa)")
+    val exportBnaaBody = t("A Bannaa file that opens in the studio", "ملف خاص يُفتح في بنّاء ستوديو", "Файл Bannaa, который открывается в студии")
+    val pasteCodeHint = t("Paste the project code here", "الصق شيفرة المشروع هنا", "Вставьте код проекта здесь")
+    val pickProjectToExport = t("Choose a project to export", "اختر مشروعاً لتصديره", "Выберите проект для экспорта")
+    val exportReady = t("The file is ready", "الملف جاهز", "Файл готов")
+    val importFailed = t("That file could not be read as a project", "تعذّرت قراءة الملف: ليس مشروعاً صالحاً", "Этот файл не удалось прочитать как проект")
+    val nothingToExport = t("There is no project to export", "لا مشروع لتصديره", "Нет проекта для экспорта")
+    val noScreensYet = t("No screens yet — add one first", "لا شاشات بعد — أضف شاشة أولاً", "Экранов пока нет — сначала добавьте экран")
+    val storedHere = t("Stored on this device", "محفوظة على هذا الجهاز", "Хранится на этом устройстве")
+    val projectsEmptyTitle = t("No projects yet", "لا مشاريع بعد", "Проектов пока нет")
+    val projectsEmptyBody = t("Create one, import a file, or paste a link.", "أنشئ مشروعاً، أو استورد ملفاً، أو الصق رابطاً.", "Создайте проект, импортируйте файл или вставьте ссылку.")
+    val noProjectMatches = t("No matches", "لا نتائج", "Нет совпадений")
+    fun noProjectMatchesBody(q: String) = t("No project matches \u201C$q\u201D.", "لا مشروع باسم «$q».", "Нет проекта с именем «$q».")
+    val clearSearch = t("Clear search", "مسح البحث", "Очистить поиск")
+    val projectDeleted = t("Project deleted", "تم حذف المشروع", "Проект удалён")
+    val projectAdded = t("Project added", "تمت إضافة المشروع", "Проект добавлен")
+    val invalidProject = t("That file is not an Bannaa Studio project", "الملف ليس مشروع Bannaa Studio", "Этот файл не является проектом Bannaa Studio")
+    val exportedAll = t("Projects exported", "تم تصدير المشاريع", "Проекты экспортированы")
+    val saveFailed = t("Could not save", "تعذّر الحفظ", "Не удалось сохранить")
+    val copyOf = t("Copy of", "نسخة من", "Копия")
+    val backToEditor = t("Back to the designer", "العودة إلى المصمم", "Назад в дизайнер")
+    val newDesign = t("New project", "مشروع جديد", "Новый проект")
+    val screenWord = t("screen", "شاشة", "экран")
 
     /* ---------- designer ---------- */
-    val parts = if (rtl) "المكونات" else "Parts"
-    val layers = if (rtl) "الطبقات" else "Layers"
-    val ai = "AI"
-    val prompt = if (rtl) "الموجّه" else "Prompt"
-    val favorites = if (rtl) "المفضلة" else "Favorites"
-    val addFavorite = if (rtl) "أضف إلى المفضلة" else "Add to favorites"
-    val removeFavorite = if (rtl) "أزل من المفضلة" else "Remove from favorites"
-    val noMatch = if (rtl) "لا مكوّن بهذا الاسم" else "No part by that name"
-    val catActions = if (rtl) "الإجراءات" else "Actions"
-    val catNavigation = if (rtl) "التنقل" else "Navigation"
-    val catContainment = if (rtl) "الحاويات" else "Containment"
-    val catInputs = if (rtl) "المدخلات" else "Inputs"
-    val catContent = if (rtl) "المحتوى" else "Content"
-    val catProgress = if (rtl) "التقدم" else "Progress"
-    val selectTool = if (rtl) "مؤشر" else "Pointer"
-    val handTool = if (rtl) "يد" else "Hand"
-    val addScreen = if (rtl) "إضافة شاشة" else "Add screen"
-    val preview = if (rtl) "تشغيل" else "Preview"
-    val fit = if (rtl) "الملاءمة" else "Fit"
-    val zoomIn = if (rtl) "تكبير" else "Zoom in"
-    val zoomOut = if (rtl) "تصغير" else "Zoom out"
-    val askAi = if (rtl) "اسأل الذكاء الاصطناعي" else "Ask an AI"
-    val tidy = if (rtl) "ترتيب" else "Tidy"
-    val undoTidy = if (rtl) "تراجع عن الترتيب" else "Undo tidy"
-    val tidied = if (rtl) "تم الترتيب" else "Tidied"
-    val placeTop = if (rtl) "من الأعلى" else "Top"
-    val placeCenter = if (rtl) "توسيط" else "Center"
-    val placeBottom = if (rtl) "من الأسفل" else "Bottom"
-    val placeSpread = if (rtl) "توزيع" else "Spread"
-    val phone = if (rtl) "هاتف" else "Phone"
-    val desktop = if (rtl) "سطح مكتب" else "Desktop"
-    val properties = if (rtl) "الخصائص" else "Properties"
-    val design = if (rtl) "التصميم" else "Design"
-    val trigger = if (rtl) "التشغيل" else "Trigger"
-    val items = if (rtl) "العناصر" else "Items"
-    val addTab = if (rtl) "إضافة تبويب" else "Add a tab"
-    val itemIcon = if (rtl) "الأيقونة" else "Icon"
-    val dragToReorder = if (rtl) "اسحب للترتيب" else "Drag to reorder"
-    val select = if (rtl) "تحديد" else "Select"
-    val textSection = if (rtl) "النص" else "Text"
-    val labelField = if (rtl) "النص الأساسي" else "Label"
-    val supportingField = if (rtl) "النص الفرعي" else "Supporting text"
-    val startIcon = if (rtl) "أيقونة البداية" else "Start icon"
-    val endIcon = if (rtl) "أيقونة النهاية" else "End icon"
-    val styleSection = if (rtl) "الشكل" else "Style"
-    val scrollingSection = if (rtl) "التمرير" else "Scrolling"
-    val hideOnScroll = if (rtl) "الإخفاء عند التمرير" else "Hide on scroll"
-    val collapseOnScroll = if (rtl) "الطي عند التمرير" else "Collapse on scroll"
-    val sizeSection = if (rtl) "المقاس" else "Size"
-    val width = if (rtl) "العرض" else "Width"
-    val height = if (rtl) "الارتفاع" else "Height"
-    val half = if (rtl) "نصف" else "Half"
-    val standard = if (rtl) "قياسي" else "Standard"
-    val full = if (rtl) "كامل" else "Full"
-    val cornerTop = if (rtl) "الزوايا العلوية" else "Top corners"
-    val cornerBottom = if (rtl) "الزوايا السفلية" else "Bottom corners"
-    val alignSection = if (rtl) "المحاذاة" else "Align"
-    val alignPosition = if (rtl) "الموضع" else "Position"
-    val alignTopStart = if (rtl) "أعلى البداية" else "Top start"
-    val alignTopEnd = if (rtl) "أعلى النهاية" else "Top end"
-    val alignStart = if (rtl) "البداية" else "Start"
-    val alignEnd = if (rtl) "النهاية" else "End"
-    val alignBottomStart = if (rtl) "أسفل البداية" else "Bottom start"
-    val alignBottomEnd = if (rtl) "أسفل النهاية" else "Bottom end"
-    val alignLeft = if (rtl) "يسار" else "Left"
-    val alignCenterH = if (rtl) "وسط" else "Center"
-    val alignRight = if (rtl) "يمين" else "Right"
-    val alignTop = if (rtl) "أعلى" else "Top"
-    val alignCenterV = if (rtl) "وسط" else "Middle"
-    val alignBottom = if (rtl) "أسفل" else "Bottom"
-    val fillColor = if (rtl) "اللون" else "Fill"
-    val value = if (rtl) "القيمة" else "Value"
-    val wavy = if (rtl) "متموج" else "Wavy"
-    val rail = if (rtl) "الشريط الجانبي" else "Rail"
-    val expanded = if (rtl) "موسّع" else "Expanded"
-    val modal = if (rtl) "نافذة" else "Modal"
-    val layoutSection = if (rtl) "التخطيط" else "Layout"
-    val transitionSection = if (rtl) "الانتقال" else "Transition"
-    val fontSize = if (rtl) "حجم الخط" else "Font size"
+    val parts = t("Parts", "المكونات", "Компоненты")
+    val layers = t("Layers", "الطبقات", "Слои")
+    val ai = t("AI", "AI", "ИИ")
+    val prompt = t("Prompt", "الموجّه", "Запрос")
+    val favorites = t("Favorites", "المفضلة", "Избранное")
+    val addFavorite = t("Add to favorites", "أضف إلى المفضلة", "Добавить в избранное")
+    val removeFavorite = t("Remove from favorites", "أزل من المفضلة", "Убрать из избранного")
+    val noMatch = t("No part by that name", "لا مكوّن بهذا الاسم", "Нет компонента с таким именем")
+    val catActions = t("Actions", "الإجراءات", "Действия")
+    val catNavigation = t("Navigation", "التنقل", "Навигация")
+    val catContainment = t("Containment", "الحاويات", "Контейнеры")
+    val catInputs = t("Inputs", "المدخلات", "Ввод")
+    val catContent = t("Content", "المحتوى", "Содержимое")
+    val catProgress = t("Progress", "التقدم", "Прогресс")
+    val selectTool = t("Pointer", "مؤشر", "Указатель")
+    val handTool = t("Hand", "يد", "Рука")
+    val addScreen = t("Add screen", "إضافة شاشة", "Добавить экран")
+    val preview = t("Preview", "تشغيل", "Просмотр")
+    val fit = t("Fit", "الملاءمة", "Вписать")
+    val zoomIn = t("Zoom in", "تكبير", "Увеличить")
+    val zoomOut = t("Zoom out", "تصغير", "Уменьшить")
+    val askAi = t("Ask an AI", "اسأل الذكاء الاصطناعي", "Спросить ИИ")
+    val tidy = t("Tidy", "ترتيب", "Выровнять")
+    val undoTidy = t("Undo tidy", "تراجع عن الترتيب", "Отменить выравнивание")
+    val tidied = t("Tidied", "تم الترتيب", "Выровнено")
+    val placeTop = t("Top", "من الأعلى", "Сверху")
+    val placeCenter = t("Center", "توسيط", "По центру")
+    val placeBottom = t("Bottom", "من الأسفل", "Снизу")
+    val placeSpread = t("Spread", "توزيع", "Распределить")
+    val phone = t("Phone", "هاتف", "Телефон")
+    val desktop = t("Desktop", "سطح مكتب", "Компьютер")
+    val properties = t("Properties", "الخصائص", "Свойства")
+    val design = t("Design", "التصميم", "Дизайн")
+    val trigger = t("Trigger", "التشغيل", "Событие")
+    val items = t("Items", "العناصر", "Элементы")
+    val addTab = t("Add a tab", "إضافة تبويب", "Добавить вкладку")
+    val itemIcon = t("Icon", "الأيقونة", "Значок")
+    val dragToReorder = t("Drag to reorder", "اسحب للترتيب", "Перетащите для порядка")
+    val select = t("Select", "تحديد", "Выбрать")
+    val textSection = t("Text", "النص", "Текст")
+    val labelField = t("Label", "النص الأساسي", "Надпись")
+    val supportingField = t("Supporting text", "النص الفرعي", "Вспомогательный текст")
+    val startIcon = t("Start icon", "أيقونة البداية", "Значок в начале")
+    val endIcon = t("End icon", "أيقونة النهاية", "Значок в конце")
+    val styleSection = t("Style", "الشكل", "Стиль")
+    val scrollingSection = t("Scrolling", "التمرير", "Прокрутка")
+    val hideOnScroll = t("Hide on scroll", "الإخفاء عند التمرير", "Скрывать при прокрутке")
+    val collapseOnScroll = t("Collapse on scroll", "الطي عند التمرير", "Сворачивать при прокрутке")
+    val sizeSection = t("Size", "المقاس", "Размер")
+    val width = t("Width", "العرض", "Ширина")
+    val height = t("Height", "الارتفاع", "Высота")
+    val half = t("Half", "نصف", "Половина")
+    val standard = t("Standard", "قياسي", "Обычный")
+    val full = t("Full", "كامل", "Полный")
+    val cornerTop = t("Top corners", "الزوايا العلوية", "Верхние углы")
+    val cornerBottom = t("Bottom corners", "الزوايا السفلية", "Нижние углы")
+    val alignSection = t("Align", "المحاذاة", "Выравнивание")
+    val alignPosition = t("Position", "الموضع", "Положение")
+    val alignTopStart = t("Top start", "أعلى البداية", "Сверху в начале")
+    val alignTopEnd = t("Top end", "أعلى النهاية", "Сверху в конце")
+    val alignStart = t("Start", "البداية", "Начало")
+    val alignEnd = t("End", "النهاية", "Конец")
+    val alignBottomStart = t("Bottom start", "أسفل البداية", "Снизу в начале")
+    val alignBottomEnd = t("Bottom end", "أسفل النهاية", "Снизу в конце")
+    val alignLeft = t("Left", "يسار", "Слева")
+    val alignCenterH = t("Center", "وسط", "По центру")
+    val alignRight = t("Right", "يمين", "Справа")
+    val alignTop = t("Top", "أعلى", "Сверху")
+    val alignCenterV = t("Middle", "وسط", "Середина")
+    val alignBottom = t("Bottom", "أسفل", "Снизу")
+    val fillColor = t("Fill", "اللون", "Заливка")
+    val value = t("Value", "القيمة", "Значение")
+    val wavy = t("Wavy", "متموج", "Волнистый")
+    val rail = t("Rail", "الشريط الجانبي", "Боковая панель")
+    val expanded = t("Expanded", "موسّع", "Развёрнутый")
+    val modal = t("Modal", "نافذة", "Модальное")
+    val layoutSection = t("Layout", "التخطيط", "Макет")
+    val transitionSection = t("Transition", "الانتقال", "Переход")
+    val fontSize = t("Font size", "حجم الخط", "Размер шрифта")
 
     /** picker layouts are stored by key, so the label is translated but the document stays stable */
     fun layoutOption(key: String): String = when (key) {
-        "dial" -> if (rtl) "قرص" else "Dial"
-        "input" -> if (rtl) "إدخال" else "Input"
-        "inline" -> if (rtl) "مدمج" else "Inline"
-        "docked" -> if (rtl) "مثبّت" else "Docked"
-        else -> if (rtl) "نافذة" else "Modal"
+        "dial" -> t("Dial", "قرص", "Циферблат")
+        "input" -> t("Input", "إدخال", "Ввод")
+        "inline" -> t("Inline", "مدمج", "Встроенный")
+        "docked" -> t("Docked", "مثبّت", "Прикреплённый")
+        else -> t("Modal", "نافذة", "Модальное")
     }
-    val none = if (rtl) "بدون" else "None"
-    val on = if (rtl) "مفعّل" else "On"
-    val off = if (rtl) "متوقف" else "Off"
-    val note = if (rtl) "ملاحظة" else "Note"
-    val image = if (rtl) "صورة" else "Image"
-    val layersEmpty = if (rtl) "لا طبقات على هذه الشاشة بعد" else "No layers on this screen yet"
-    val locked = if (rtl) "مقفل" else "Locked"
-    val group = if (rtl) "مجموعة" else "Group"
-    val screenName = if (rtl) "اسم الشاشة" else "Screen name"
-    val screenNote = if (rtl) "الغرض من الشاشة" else "What this screen is for"
-    val duplicateScreen = if (rtl) "تكرار الشاشة" else "Duplicate screen"
-    val deleteScreen = if (rtl) "حذف الشاشة" else "Delete screen"
-    val askAnAi = if (rtl) "اسأل الذكاء الاصطناعي" else "Ask an AI"
-    val aiPlaceholder = if (rtl) "صِف التطبيق أو ما تريد تغييره" else "Describe the app or what to change"
-    val aiSend = if (rtl) "إرسال" else "Send"
-    val aiStop = if (rtl) "إيقاف" else "Stop"
-    val aiThinking = if (rtl) "يفكّر…" else "Thinking…"
-    val aiDesigns = if (rtl) "يصمّم…" else "Designing…"
-    val aiNewChat = if (rtl) "محادثة جديدة" else "New chat"
-    val aiClearChat = if (rtl) "مسح المحادثة" else "Clear chat"
-    val aiGreeting = if (rtl) "مرحباً! صِف التطبيق الذي تريده أو اطلب تعديلاً، وسأرسم الشاشات هنا." else "Hi! Describe the app you want, or ask for a change, and I will sketch the screens here."
-    val aiApplyDesign = if (rtl) "تطبيق التصميم" else "Apply design"
-    val aiDesignReady = if (rtl) "التصميم جاهز" else "A design is ready"
-    val aiUndoDesign = if (rtl) "تراجع" else "Undo"
+    val none = t("None", "بدون", "Нет")
+    val on = t("On", "مفعّل", "Вкл.")
+    val off = t("Off", "متوقف", "Выкл.")
+    val note = t("Note", "ملاحظة", "Заметка")
+    val image = t("Image", "صورة", "Изображение")
+    val layersEmpty = t("No layers on this screen yet", "لا طبقات على هذه الشاشة بعد", "На этом экране пока нет слоёв")
+    val locked = t("Locked", "مقفل", "Закреплено")
+    val group = t("Group", "مجموعة", "Группа")
+    val screenName = t("Screen name", "اسم الشاشة", "Название экрана")
+    val screenNote = t("What this screen is for", "الغرض من الشاشة", "Для чего этот экран")
+    val duplicateScreen = t("Duplicate screen", "تكرار الشاشة", "Дублировать экран")
+    val deleteScreen = t("Delete screen", "حذف الشاشة", "Удалить экран")
+    val askAnAi = t("Ask an AI", "اسأل الذكاء الاصطناعي", "Спросить ИИ")
+    val aiPlaceholder = t("Describe the app or what to change", "صِف التطبيق أو ما تريد تغييره", "Опишите приложение или что изменить")
+    val aiSend = t("Send", "إرسال", "Отправить")
+    val aiStop = t("Stop", "إيقاف", "Остановить")
+    val aiThinking = t("Thinking…", "يفكّر…", "Думаю…")
+    val aiDesigns = t("Designing…", "يصمّم…", "Проектирую…")
+    val aiNewChat = t("New chat", "محادثة جديدة", "Новый чат")
+    val aiClearChat = t("Clear chat", "مسح المحادثة", "Очистить чат")
+    val aiGreeting = t("Hi! Describe the app you want, or ask for a change, and I will sketch the screens here.", "مرحباً! صِف التطبيق الذي تريده أو اطلب تعديلاً، وسأرسم الشاشات هنا.", "Привет! Опишите нужное приложение или попросите изменение — и я нарисую экраны здесь.")
+    val aiApplyDesign = t("Apply design", "تطبيق التصميم", "Применить дизайн")
+    val aiDesignReady = t("A design is ready", "التصميم جاهز", "Дизайн готов")
+    val aiUndoDesign = t("Undo", "تراجع", "Отменить")
 
     /* ---------- theme panel ---------- */
-    val colors = if (rtl) "الألوان" else "Colors"
-    val shape = if (rtl) "الأشكال" else "Shape"
-    val typography = if (rtl) "الخطوط" else "Typography"
-    val motion = if (rtl) "الحركة" else "Motion"
-    val brightness = if (rtl) "السطوع" else "Brightness"
-    val light = if (rtl) "فاتح" else "Light"
-    val dark = if (rtl) "داكن" else "Dark"
-    val bothModes = if (rtl) "الوضعان" else "Both"
-    val contrast = if (rtl) "التباين" else "Contrast"
-    val contrastStandard = if (rtl) "قياسي" else "Standard"
-    val contrastMedium = if (rtl) "متوسط" else "Medium"
-    val contrastHigh = if (rtl) "عالي" else "High"
-    val palettes = if (rtl) "اللوحات" else "Palettes"
-    val customColor = if (rtl) "مخصص" else "Custom"
-    val seedColor = if (rtl) "لون البذرة" else "Seed color"
-    val useThis = if (rtl) "استخدم هذا" else "Use this"
-    val seedHint = if (rtl) "يولّد من لون واحد لوحة كاملة بأدوار Material 3." else "One colour generates a full Material 3 scheme, role by role."
-    val fineTune = if (rtl) "ضبط الأدوار" else "Fine tune"
-    val dynamicColor = if (rtl) "لون ديناميكي" else "Dynamic color"
-    val dynamicOnHint = if (rtl) "على أندرويد 12+ يأخذ التطبيق ألوانه من خلفية المستخدم؛ اللوحة أدناه بديل." else "On Android 12+ the app takes its colours from the user's wallpaper; the palette below is the fallback."
-    val dynamicOffHint = if (rtl) "عند التشغيل تستخدم اللوحة المختارة كما هي." else "Turned off, the chosen palette is used exactly as it is."
-    val shapeScale = if (rtl) "مقياس الأشكال" else "Shape scale"
-    val shapeSquare = if (rtl) "مربع" else "Square"
-    val shapeRounded = if (rtl) "دائري" else "Rounded"
-    val shapeFull = if (rtl) "كامل الاستدارة" else "Full"
-    val shapeHint = if (rtl) "يضبط كل زاوية في التصميم دفعة واحدة." else "Sets every corner in the design at once."
-    val fontFamily = if (rtl) "نوع الخط" else "Font family"
-    val emphasized = if (rtl) "خطوط مؤكدة" else "Emphasized type"
-    val emphasizedHint = if (rtl) "عناوين وأزرار بأوزان M3 Expressive الأثقل." else "Headings and labels take the heavier M3 Expressive weights."
-    val motionScheme = if (rtl) "نمط الحركة" else "Motion scheme"
-    val motionStandard = if (rtl) "قياسي" else "Standard"
-    val motionExpressive = if (rtl) "تعبيري" else "Expressive"
-    val motionHint = if (rtl) "الحركة التعبيرية تستخدم نوابض أسرع وأبعد مدى." else "Expressive motion uses faster, longer-travelling springs."
-    val tryIt = if (rtl) "جرّبها" else "Try it"
+    val colors = t("Colors", "الألوان", "Цвета")
+    val shape = t("Shape", "الأشكال", "Форма")
+    val typography = t("Typography", "الخطوط", "Типографика")
+    val motion = t("Motion", "الحركة", "Движение")
+    val brightness = t("Brightness", "السطوع", "Яркость")
+    val light = t("Light", "فاتح", "Светлая")
+    val dark = t("Dark", "داكن", "Тёмная")
+    val bothModes = t("Both", "الوضعان", "Обе")
+    val contrast = t("Contrast", "التباين", "Контраст")
+    val contrastStandard = t("Standard", "قياسي", "Обычный")
+    val contrastMedium = t("Medium", "متوسط", "Средний")
+    val contrastHigh = t("High", "عالي", "Высокий")
+    val palettes = t("Palettes", "اللوحات", "Палитры")
+    val customColor = t("Custom", "مخصص", "Своя")
+    val seedColor = t("Seed color", "لون البذرة", "Исходный цвет")
+    val useThis = t("Use this", "استخدم هذا", "Использовать")
+    val seedHint = t("One colour generates a full Material 3 scheme, role by role.", "يولّد من لون واحد لوحة كاملة بأدوار Material 3.", "Один цвет создаёт полную схему Material 3, роль за ролью.")
+    val fineTune = t("Fine tune", "ضبط الأدوار", "Точная настройка")
+    val dynamicColor = t("Dynamic color", "لون ديناميكي", "Динамический цвет")
+    val dynamicOnHint = t("On Android 12+ the app takes its colours from the user's wallpaper; the palette below is the fallback.", "على أندرويد 12+ يأخذ التطبيق ألوانه من خلفية المستخدم؛ اللوحة أدناه بديل.", "В Android 12+ приложение берёт цвета с обоев пользователя; палитра ниже — запасной вариант.")
+    val dynamicOffHint = t("Turned off, the chosen palette is used exactly as it is.", "عند التشغيل تستخدم اللوحة المختارة كما هي.", "Если выключено, выбранная палитра используется как есть.")
+    val shapeScale = t("Shape scale", "مقياس الأشكال", "Шкала форм")
+    val shapeSquare = t("Square", "مربع", "Прямые")
+    val shapeRounded = t("Rounded", "دائري", "Скруглённые")
+    val shapeFull = t("Full", "كامل الاستدارة", "Полный")
+    val shapeHint = t("Sets every corner in the design at once.", "يضبط كل زاوية في التصميم دفعة واحدة.", "Задаёт все углы в дизайне сразу.")
+    val fontFamily = t("Font family", "نوع الخط", "Семейство шрифтов")
+    val emphasized = t("Emphasized type", "خطوط مؤكدة", "Выразительный шрифт")
+    val emphasizedHint = t("Headings and labels take the heavier M3 Expressive weights.", "عناوين وأزرار بأوزان M3 Expressive الأثقل.", "Заголовки и надписи получают более тяжёлые начертания M3 Expressive.")
+    val motionScheme = t("Motion scheme", "نمط الحركة", "Схема движения")
+    val motionStandard = t("Standard", "قياسي", "Обычный")
+    val motionExpressive = t("Expressive", "تعبيري", "Выразительная")
+    val motionHint = t("Expressive motion uses faster, longer-travelling springs.", "الحركة التعبيرية تستخدم نوابض أسرع وأبعد مدى.", "Выразительное движение использует более быстрые и далёкие пружины.")
+    val tryIt = t("Try it", "جرّبها", "Попробовать")
 
     /* ---------- preview ---------- */
-    val previewHint = if (rtl) "المس الأزرار للتنقل بين الشاشات" else "Tap the buttons to move between screens"
-    val tapEvent = if (rtl) "عند النقر" else "On tap"
-    val longPressEvent = if (rtl) "عند الضغط المطول" else "On long press"
-    val eventNavigate = if (rtl) "انتقال إلى صفحة" else "Go to a page"
-    val eventBack = if (rtl) "رجوع" else "Go back"
-    val eventLink = if (rtl) "فتح رابط" else "Open a link"
-    val eventMessage = if (rtl) "رسالة قصيرة" else "Short message"
-    val eventDialog = if (rtl) "نافذة حوار" else "Dialog"
-    val eventCall = if (rtl) "اتصال" else "Call"
-    val eventShare = if (rtl) "مشاركة" else "Share"
-    val eventPickImage = if (rtl) "اختيار صورة" else "Pick an image"
-    val eventSend = if (rtl) "إرسال" else "Send"
-    val eventUrl = if (rtl) "الرابط" else "Link"
-    val eventPhone = if (rtl) "رقم الهاتف" else "Phone number"
-    val eventMessageText = if (rtl) "نص الرسالة" else "Message text"
-    val eventDialogTitle = if (rtl) "عنوان النافذة" else "Dialog title"
-    val eventDialogText = if (rtl) "نص النافذة" else "Dialog text"
-    val eventTarget = if (rtl) "الصفحة" else "Page"
-    val eventNewPage = if (rtl) "صفحة جديدة وربطها" else "New page, linked"
-    val eventHint = if (rtl) "كل حدث يعمل هنا وفي التطبيق المبني" else "Every event works here and in the built app"
-    val eventNeedsValue = if (rtl) "أكمل الحقل ليعمل الحدث" else "Fill the field so the event can work"
-    val eventAdded = if (rtl) "أُنشئت الصفحة ورُبطت" else "The page was created and linked"
-    val eventUnset = if (rtl) "بلا حدث" else "No event"
-    val eventKind = if (rtl) "نوع الحدث" else "Event type"
-    val eventValueNavigate = if (rtl) "اسم الشاشة أو معرّفها" else "Screen name or id"
-    val eventValueShare = if (rtl) "نص المشاركة" else "Text to share"
-    val eventValueSend = if (rtl) "نص الإرسال" else "Text to send"
-    val eventNeedsNoValue = if (rtl) "لا قيمة مطلوبة لهذا الحدث" else "This event needs no value"
-    val eventNoScreen = if (rtl) "لا توجد شاشة بهذا الاسم" else "No screen has that name"
-    val navBarItems = if (rtl) "عناصر الشريط السفلي" else "Bottom bar items"
-    val navTabPage = if (rtl) "صفحة العنصر" else "Item page"
-    val messageCopied = if (rtl) "نُسخ" else "Copied"
-    val previewClose = if (rtl) "إغلاق" else "Close"
+    val previewHint = t("Tap the buttons to move between screens", "المس الأزرار للتنقل بين الشاشات", "Нажимайте кнопки, чтобы переходить между экранами")
+    val tapEvent = t("On tap", "عند النقر", "При нажатии")
+    val longPressEvent = t("On long press", "عند الضغط المطول", "При долгом нажатии")
+    val eventNavigate = t("Go to a page", "انتقال إلى صفحة", "Перейти на страницу")
+    val eventBack = t("Go back", "رجوع", "Назад")
+    val eventLink = t("Open a link", "فتح رابط", "Открыть ссылку")
+    val eventMessage = t("Short message", "رسالة قصيرة", "Короткое сообщение")
+    val eventDialog = t("Dialog", "نافذة حوار", "Диалог")
+    val eventCall = t("Call", "اتصال", "Звонок")
+    val eventShare = t("Share", "مشاركة", "Поделиться")
+    val eventPickImage = t("Pick an image", "اختيار صورة", "Выбрать изображение")
+    val eventSend = t("Send", "إرسال", "Отправить")
+    val eventUrl = t("Link", "الرابط", "Ссылка")
+    val eventPhone = t("Phone number", "رقم الهاتف", "Номер телефона")
+    val eventMessageText = t("Message text", "نص الرسالة", "Текст сообщения")
+    val eventDialogTitle = t("Dialog title", "عنوان النافذة", "Заголовок диалога")
+    val eventDialogText = t("Dialog text", "نص النافذة", "Текст диалога")
+    val eventTarget = t("Page", "الصفحة", "Страница")
+    val eventNewPage = t("New page, linked", "صفحة جديدة وربطها", "Новая страница, связана")
+    val eventHint = t("Every event works here and in the built app", "كل حدث يعمل هنا وفي التطبيق المبني", "Каждое событие работает здесь и в собранном приложении")
+    val eventNeedsValue = t("Fill the field so the event can work", "أكمل الحقل ليعمل الحدث", "Заполните поле, чтобы событие работало")
+    val eventAdded = t("The page was created and linked", "أُنشئت الصفحة ورُبطت", "Страница создана и связана")
+    val eventUnset = t("No event", "بلا حدث", "Без события")
+    val eventKind = t("Event type", "نوع الحدث", "Тип события")
+    val eventValueNavigate = t("Screen name or id", "اسم الشاشة أو معرّفها", "Название или id экрана")
+    val eventValueShare = t("Text to share", "نص المشاركة", "Текст для отправки")
+    val eventValueSend = t("Text to send", "نص الإرسال", "Текст для сообщения")
+    val eventNeedsNoValue = t("This event needs no value", "لا قيمة مطلوبة لهذا الحدث", "Этому событию значение не нужно")
+    val eventNoScreen = t("No screen has that name", "لا توجد شاشة بهذا الاسم", "Экрана с таким названием нет")
+    val navBarItems = t("Bottom bar items", "عناصر الشريط السفلي", "Элементы нижней панели")
+    val navTabPage = t("Item page", "صفحة العنصر", "Страница элемента")
+    val messageCopied = t("Copied", "نُسخ", "Скопировано")
+    val previewClose = t("Close", "إغلاق", "Закрыть")
 
     /* ---------- prompt ---------- */
-    val targetAndroid = if (rtl) "هدف أندرويد الأصلي" else "Native Android target"
-    val targetWeb = if (rtl) "هدف الويب" else "Web target"
-    val copyPrompt = if (rtl) "نسخ الموجّه" else "Copy prompt"
-    val promptCopied = if (rtl) "تم نسخ الموجّه" else "Prompt copied"
-    val promptIntro = if (rtl) "الموجّه الكامل المولّد من التصميم" else "The full prompt generated from the design"
-    val promptOptions = if (rtl) "أسطر إضافية" else "Extra guidance"
-    val promptOptionDeliverable = if (rtl) "بدون تحقق، التسليم فقط" else "No verification, deliverable only"
-    val promptOptionTests = if (rtl) "كتابة اختبارات" else "Write tests"
-    val promptOptionDarkMode = if (rtl) "الوضع الداكن" else "Dark mode"
-    val promptOptionLanguages = if (rtl) "العربية والإنجليزية" else "Arabic and English"
-    val promptOptionOffline = if (rtl) "العمل دون إنترنت" else "Works offline"
+    val targetAndroid = t("Native Android target", "هدف أندرويد الأصلي", "Цель: Android")
+    val targetWeb = t("Web target", "هدف الويب", "Цель: веб")
+    val copyPrompt = t("Copy prompt", "نسخ الموجّه", "Копировать запрос")
+    val promptCopied = t("Prompt copied", "تم نسخ الموجّه", "Запрос скопирован")
+    val promptIntro = t("The full prompt generated from the design", "الموجّه الكامل المولّد من التصميم", "Полный запрос, созданный из дизайна")
+    val promptOptions = t("Extra guidance", "أسطر إضافية", "Дополнительные указания")
+    val promptOptionDeliverable = t("No verification, deliverable only", "بدون تحقق، التسليم فقط", "Без проверки, только результат")
+    val promptOptionTests = t("Write tests", "كتابة اختبارات", "Писать тесты")
+    val promptOptionDarkMode = t("Dark mode", "الوضع الداكن", "Тёмный режим")
+    val promptOptionLanguages = t("Arabic and English", "العربية والإنجليزية", "Арабский и английский")
+    val promptOptionOffline = t("Works offline", "العمل دون إنترنت", "Работает офлайн")
 
     /* ---------- settings ---------- */
-    val provider = if (rtl) "المزوّد" else "Provider"
-    val apiKey = if (rtl) "المفتاح (يُخزَّن مشفّراً)" else "API key (stored encrypted)"
-    val model = if (rtl) "الموديل" else "Model"
-    val baseUrl = if (rtl) "العنوان الأساسي" else "Base URL"
-    val getKey = if (rtl) "احصل على مفتاح" else "Get a key"
-    val keyStoredEncrypted = if (rtl) "المفتاح محفوظ في مخزن مفاتيح أندرويد، مشفّراً بمفتاح لا يخرج من الجهاز." else "The key is kept in the Android keystore, encrypted with a key that never leaves this device."
-    val keyMissing = if (rtl) "أضف مفتاحاً في الإعدادات أولاً." else "Add a key in Settings first."
-    val testConnection = if (rtl) "اختبار الاتصال" else "Test connection"
-    val connectionOk = if (rtl) "الاتصال يعمل" else "Connection works"
-    val connectionFailed = if (rtl) "تعذّر الاتصال" else "Connection failed"
-    val appearance = if (rtl) "المظهر" else "Appearance"
-    val useSystemLanguage = if (rtl) "لغة النظام" else "System language"
+    val provider = t("Provider", "المزوّد", "Провайдер")
+    val apiKey = t("API key (stored encrypted)", "المفتاح (يُخزَّن مشفّراً)", "Ключ API (хранится в зашифрованном виде)")
+    val model = t("Model", "الموديل", "Модель")
+    val baseUrl = t("Base URL", "العنوان الأساسي", "Базовый URL")
+    val getKey = t("Get a key", "احصل على مفتاح", "Получить ключ")
+    val keyStoredEncrypted = t("The key is kept in the Android keystore, encrypted with a key that never leaves this device.", "المفتاح محفوظ في مخزن مفاتيح أندرويد، مشفّراً بمفتاح لا يخرج من الجهاز.", "Ключ хранится в Android keystore и зашифрован ключом, который не покидает это устройство.")
+    val keyMissing = t("Add a key in Settings first.", "أضف مفتاحاً في الإعدادات أولاً.", "Сначала добавьте ключ в настройках.")
+    val testConnection = t("Test connection", "اختبار الاتصال", "Проверить соединение")
+    val connectionOk = t("Connection works", "الاتصال يعمل", "Соединение работает")
+    val connectionFailed = t("Connection failed", "تعذّر الاتصال", "Соединение не удалось")
+    val appearance = t("Appearance", "المظهر", "Оформление")
+    val useSystemLanguage = t("System language", "لغة النظام", "Системный язык")
 
     /* ---------- build ---------- */
-    val buildApk = if (rtl) "بناء APK" else "Build APK"
-    val buildTitle = if (rtl) "بناء داخل الجهاز" else "Build on this device"
-    val buildSubtitle = if (rtl) "يُجمَّع APK ويُوقَّع على الجهاز: بلا مترجم، بلا aapt2، بلا إنترنت. ويُكتب مشروع Android Studio أولاً دائماً." else "The APK is assembled and signed on the device: no compiler, no aapt2, no internet. An Android Studio project is always written first."
-    val buildVariant = if (rtl) "النوع" else "Variant"
-    val debug = if (rtl) "تصحيح" else "Debug"
-    val release = if (rtl) "إصدار" else "Release"
-    val startBuild = if (rtl) "ابدأ البناء" else "Start build"
-    val building = if (rtl) "جارٍ البناء…" else "Building…"
-    val buildLog = if (rtl) "السجل" else "Log"
-    val buildProgress = if (rtl) "التقدم" else "Progress"
-    val cancelBuild = if (rtl) "إلغاء البناء" else "Cancel build"
-    val buildDone = if (rtl) "تم بناء APK" else "APK built"
-    val buildFailed = if (rtl) "فشل البناء" else "Build failed"
-    val buildCancelled = if (rtl) "أُلغي البناء" else "Build cancelled"
-    val install = if (rtl) "تثبيت" else "Install"
-    val installPreparing = if (rtl) "يُجهَّز ملف التثبيت…" else "Preparing the installer…"
-    val installPermissionTitle = if (rtl) "السماح بتثبيت التطبيقات" else "Allow installing apps"
+    val buildApk = t("Build APK", "بناء APK", "Собрать APK")
+    val buildTitle = t("Build on this device", "بناء داخل الجهاز", "Сборка на этом устройстве")
+    val buildSubtitle = t("The APK is assembled and signed on the device: no compiler, no aapt2, no internet. An Android Studio project is always written first.", "يُجمَّع APK ويُوقَّع على الجهاز: بلا مترجم، بلا aapt2، بلا إنترنت. ويُكتب مشروع Android Studio أولاً دائماً.", "APK собирается и подписывается на устройстве: без компилятора, без aapt2, без интернета. Проект для Android Studio пишется всегда.")
+    val buildVariant = t("Variant", "النوع", "Вариант")
+    val debug = t("Debug", "تصحيح", "Отладочный")
+    val release = t("Release", "إصدار", "Релизный")
+    val startBuild = t("Start build", "ابدأ البناء", "Начать сборку")
+    val building = t("Building…", "جارٍ البناء…", "Сборка…")
+    val buildLog = t("Log", "السجل", "Журнал")
+    val buildProgress = t("Progress", "التقدم", "Прогресс")
+    val cancelBuild = t("Cancel build", "إلغاء البناء", "Отменить сборку")
+    val buildDone = t("APK built", "تم بناء APK", "APK собран")
+    val buildFailed = t("Build failed", "فشل البناء", "Сборка не удалась")
+    val buildCancelled = t("Build cancelled", "أُلغي البناء", "Сборка отменена")
+    val install = t("Install", "تثبيت", "Установить")
+    val installPreparing = t("Preparing the installer…", "يُجهَّز ملف التثبيت…", "Подготовка установщика…")
+    val installPermissionTitle = t("Allow installing apps", "السماح بتثبيت التطبيقات", "Разрешить установку приложений")
     val installPermissionBody =
-        if (rtl) "أندرويد يحتاج إلى إذن واحد لهذا التطبيق. سيُفتح إعداد واحد، ثم يكمل التثبيت تلقائيًا عند الرجوع."
-        else "Android needs one permission for this app. A single settings screen opens; the install carries on by itself when you come back."
-    val installAskingUser = if (rtl) "نافذة التثبيت مفتوحة فوق الشاشة" else "The system install dialog is open"
-    val installCopying = if (rtl) "يُنسخ الـAPK إلى المُثبِّت" else "Copying the APK to the installer"
-    val installDone = if (rtl) "تم التثبيت" else "Installed"
-    val installFailed = if (rtl) "لم يكتمل التثبيت" else "The install did not finish"
-    val installRetry = if (rtl) "إعادة المحاولة" else "Try again"
-    val shareSources = if (rtl) "مشاركة المشروع المولّد" else "Share the generated project"
-    val clearCanvasLabel = if (rtl) "مسح اللوحة" else "Clear canvas"
-    val share = if (rtl) "مشاركة" else "Share"
-    val signedWithDebugKey = if (rtl) "موقّع بمفتاح التصحيح المحلي" else "Signed with the local debug key"
-    val buildSteps = if (rtl) "الخطوات" else "Steps"
-    val apkOutput = if (rtl) "ملف APK" else "APK file"
+        t(
+            "Android needs one permission for this app. A single settings screen opens; the install carries on by itself when you come back.",
+            "أندرويد يحتاج إلى إذن واحد لهذا التطبيق. سيُفتح إعداد واحد، ثم يكمل التثبيت تلقائيًا عند الرجوع.",
+            "Android нужно одно разрешение для этого приложения. Откроется один экран настроек, и установка продолжится сама, когда вы вернётесь.",
+        )
+    val installAskingUser = t("The system install dialog is open", "نافذة التثبيت مفتوحة فوق الشاشة", "Системный диалог установки открыт")
+    val installCopying = t("Copying the APK to the installer", "يُنسخ الـAPK إلى المُثبِّت", "Копирование APK в установщик")
+    val installDone = t("Installed", "تم التثبيت", "Установлено")
+    val installFailed = t("The install did not finish", "لم يكتمل التثبيت", "Установка не завершилась")
+    val installRetry = t("Try again", "إعادة المحاولة", "Повторить попытку")
+    val shareSources = t("Share the generated project", "مشاركة المشروع المولّد", "Поделиться созданным проектом")
+    val clearCanvasLabel = t("Clear canvas", "مسح اللوحة", "Очистить холст")
+    val share = t("Share", "مشاركة", "Поделиться")
+    val signedWithDebugKey = t("Signed with the local debug key", "موقّع بمفتاح التصحيح المحلي", "Подписано локальным отладочным ключом")
+    val buildSteps = t("Steps", "الخطوات", "Шаги")
+    val apkOutput = t("APK file", "ملف APK", "Файл APK")
 
 
     /* ---------- build details ---------- */
-    val buildSettings = if (rtl) "إعدادات التطبيق" else "App settings"
-    val create = if (rtl) "إنشاء" else "Create"
-    val kindApk = if (rtl) "APK" else "APK"
-    val kindProject = if (rtl) "مشروع Studio" else "Studio project"
-    val kindBundle = if (rtl) "AAB" else "AAB"
-    val packageName = if (rtl) "اسم الحزمة" else "Package name"
-    val versionName = if (rtl) "اسم الإصدار" else "Version name"
-    val versionCode = if (rtl) "رقم الإصدار" else "Version code"
-    val orientation = if (rtl) "الاتجاه" else "Orientation"
-    val orientationAuto = if (rtl) "تلقائي" else "Auto"
-    val orientationPortrait = if (rtl) "عمودي" else "Portrait"
-    val orientationLandscape = if (rtl) "أفقي" else "Landscape"
-    val iconMark = if (rtl) "الأيقونة" else "Icon"
-    val markGearLayers = if (rtl) "دائرة مسننة" else "Gear"
-    val markLayers = if (rtl) "طبقات" else "Layers"
-    val markCircle = if (rtl) "دائرة" else "Circle"
-    val signingKey = if (rtl) "مفتاح التوقيع" else "Signing key"
-    val noKeyDebugHint = if (rtl) "بلا مفتاح: يُوقَّع بمفتاح التصحيح المحلي." else "No key chosen: signed with the local debug key."
-    val createKey = if (rtl) "إنشاء مفتاح" else "Create key"
-    val keyAlias = if (rtl) "اسم المفتاح" else "Key alias"
-    val protectTitle = if (rtl) "حماية الحزمة" else "Package protection"
-    val protectToggle = if (rtl) "تشفير الموارد وحماية التلاعب" else "Encrypt the resources and refuse tampering"
-    val protectStrength = if (rtl) {
-        "أقصى قوة: AES‑256‑GCM للمحتوى، HKDF‑SHA256 للمفتاح، وبصمة SHA‑256 لكل ملف داخل الحزمة."
-    } else {
-        "Strongest available: AES‑256‑GCM over the content, HKDF‑SHA256 for the key, a SHA‑256 digest of every file in the package."
-    }
-    val protectLimit = if (rtl) {
-        "الأكواد تبقى قابلة للقراءة لأن أندرويد لا يشغّل إلا dex مقروءاً؛ لذلك تُحمى ببصمة تُكشف أي تعديل، لا تُخفى."
-    } else {
-        "The code stays readable because Android only runs a readable dex; it is protected by a digest that exposes any change, not by hiding it."
-    }
-    val keySource = if (rtl) "مصدر المفتاح" else "Key source"
-    val keySignature = if (rtl) "مرتبط بالتوقيع" else "Bound to the signature"
-    val keyEmbedded = if (rtl) "مفتاح مضمّن" else "Embedded key"
-    val onTamper = if (rtl) "عند التلاعب" else "On tampering"
-    val tamperLog = if (rtl) "التسجيل فقط" else "Log only"
-    val tamperSilent = if (rtl) "الخروج الصامت" else "Silent exit"
-    val tamperCrash = if (rtl) "الانهيار العشوائي" else "Random crash"
-    val keyPassword = if (rtl) "كلمة المرور" else "Key password"
-    val keyCreated = if (rtl) "أُنشئ المفتاح" else "Key created"
-    val keyFailed = if (rtl) "تعذّر إنشاء المفتاح" else "The key could not be created"
-    val capabilities = if (rtl) "ما يستطيع هذا الجهاز بناءه" else "What this device can build"
-    val capApk = if (rtl) "APK كامل، موقّع، يُثبَّت من هنا" else "A complete APK, signed, installable from here"
-    val capCheck = if (rtl) "يُقرأ الـAPK بعد بنائه: البيان والجدول والتصميم والتوقيع" else "The APK is read back: manifest, table, design, signature"
-    val capProject = if (rtl) "مشروع Gradle كامل يُفتح في Android Studio" else "A complete Gradle project for Android Studio"
-    val capBundle = if (rtl) "AAB يحتاج bundletool على JVM؛ المشروع المصدَّر يبنيه" else "An AAB needs bundletool on a JVM; the exported project builds it"
-    val copyLog = if (rtl) "نسخ السجل" else "Copy log"
-    val artifact = if (rtl) "الملف" else "File"
-    val signedWithKey = if (rtl) "موقّع بالمفتاح" else "Signed with the key"
-    val packageInvalid = if (rtl) "اسم الحزمة غير صالح: كلمات صغيرة تفصلها نقاط، مثل com.example.app" else "That package name is not valid: lower case words separated by dots, like com.example.app"
+    val buildSettings = t("App settings", "إعدادات التطبيق", "Настройки приложения")
+    val create = t("Create", "إنشاء", "Создать")
+    val kindApk = t("APK", "APK", "APK")
+    val kindProject = t("Studio project", "مشروع Studio", "Проект для Studio")
+    val kindBundle = t("AAB", "AAB", "AAB")
+    val packageName = t("Package name", "اسم الحزمة", "Имя пакета")
+    val versionName = t("Version name", "اسم الإصدار", "Название версии")
+    val versionCode = t("Version code", "رقم الإصدار", "Код версии")
+    val orientation = t("Orientation", "الاتجاه", "Ориентация")
+    val orientationAuto = t("Auto", "تلقائي", "Авто")
+    val orientationPortrait = t("Portrait", "عمودي", "Портрет")
+    val orientationLandscape = t("Landscape", "أفقي", "Альбом")
+    val iconMark = t("Icon", "الأيقونة", "Значок")
+    val markGearLayers = t("Gear", "دائرة مسننة", "Шестерня")
+    val markLayers = t("Layers", "طبقات", "Слои")
+    val markCircle = t("Circle", "دائرة", "Круг")
+    val signingKey = t("Signing key", "مفتاح التوقيع", "Ключ подписи")
+    val noKeyDebugHint = t("No key chosen: signed with the local debug key.", "بلا مفتاح: يُوقَّع بمفتاح التصحيح المحلي.", "Ключ не выбран: подписано локальным отладочным ключом.")
+    val createKey = t("Create key", "إنشاء مفتاح", "Создать ключ")
+    val keyAlias = t("Key alias", "اسم المفتاح", "Псевдоним ключа")
+    val protectTitle = t("Package protection", "حماية الحزمة", "Защита пакета")
+    val protectToggle = t("Encrypt the resources and refuse tampering", "تشفير الموارد وحماية التلاعب", "Шифровать ресурсы и отвергать подмену")
+    val protectStrength = t(
+        "Strongest available: AES‑256‑GCM over the content, HKDF‑SHA256 for the key, a SHA‑256 digest of every file in the package.",
+        "أقصى قوة: AES‑256‑GCM للمحتوى، HKDF‑SHA256 للمفتاح، وبصمة SHA‑256 لكل ملف داخل الحزمة.",
+        "Максимально доступная: AES‑256‑GCM для содержимого, HKDF‑SHA256 для ключа, отпечаток SHA‑256 каждого файла в пакете.",
+    )
+    val protectLimit = t(
+        "The code stays readable because Android only runs a readable dex; it is protected by a digest that exposes any change, not by hiding it.",
+        "الأكواد تبقى قابلة للقراءة لأن أندرويد لا يشغّل إلا dex مقروءاً؛ لذلك تُحمى ببصمة تُكشف أي تعديل، لا تُخفى.",
+        "Код остаётся читаемым, потому что Android запускает только читаемый dex; его защищает отпечаток, который выявляет любое изменение, а не скрывает его.",
+    )
+    val keySource = t("Key source", "مصدر المفتاح", "Источник ключа")
+    val keySignature = t("Bound to the signature", "مرتبط بالتوقيع", "Привязан к подписи")
+    val keyEmbedded = t("Embedded key", "مفتاح مضمّن", "Встроенный ключ")
+    val onTamper = t("On tampering", "عند التلاعب", "При подмене")
+    val tamperLog = t("Log only", "التسجيل فقط", "Только в журнал")
+    val tamperSilent = t("Silent exit", "الخروج الصامت", "Тихий выход")
+    val tamperCrash = t("Random crash", "الانهيار العشوائي", "Случайное падение")
+    val keyPassword = t("Key password", "كلمة المرور", "Пароль ключа")
+    val keyCreated = t("Key created", "أُنشئ المفتاح", "Ключ создан")
+    val keyFailed = t("The key could not be created", "تعذّر إنشاء المفتاح", "Ключ не удалось создать")
+    val capabilities = t("What this device can build", "ما يستطيع هذا الجهاز بناءه", "Что может собрать это устройство")
+    val capApk = t("A complete APK, signed, installable from here", "APK كامل، موقّع، يُثبَّت من هنا", "Полный APK, подписанный, устанавливается отсюда")
+    val capCheck = t("The APK is read back: manifest, table, design, signature", "يُقرأ الـAPK بعد بنائه: البيان والجدول والتصميم والتوقيع", "APK читается обратно: манифест, таблица, дизайн, подпись")
+    val capProject = t("A complete Gradle project for Android Studio", "مشروع Gradle كامل يُفتح في Android Studio", "Полный проект Gradle для Android Studio")
+    val capBundle = t("An AAB needs bundletool on a JVM; the exported project builds it", "AAB يحتاج bundletool على JVM؛ المشروع المصدَّر يبنيه", "Для AAB нужен bundletool на JVM; экспортированный проект его соберёт")
+    val copyLog = t("Copy log", "نسخ السجل", "Копировать журнал")
+    val artifact = t("File", "الملف", "Файл")
+    val signedWithKey = t("Signed with the key", "موقّع بالمفتاح", "Подписано ключом")
+    val packageInvalid = t("That package name is not valid: lower case words separated by dots, like com.example.app", "اسم الحزمة غير صالح: كلمات صغيرة تفصلها نقاط، مثل com.example.app", "Такое имя пакета недопустимо: слова в нижнем регистре через точки, например com.example.app")
 
     /* ---------- editor messages ---------- */
-    val needsScreen = if (rtl) "أضف شاشة أولاً" else "Add a screen first"
-    val partAdded = if (rtl) "تمت إضافة المكوّن" else "Part added"
-    val screenAdded = if (rtl) "تمت إضافة شاشة" else "Screen added"
-    val nothingToUndo = if (rtl) "لا شيء للتراجع عنه" else "Nothing to undo"
-    val designEmpty = if (rtl) "التصميم فارغ" else "The design is empty"
-    val tapToAdd = if (rtl) "المس مكوّناً لإضافته إلى الشاشة المحددة" else "Tap a part to add it to the selected screen"
+    val needsScreen = t("Add a screen first", "أضف شاشة أولاً", "Сначала добавьте экран")
+    val partAdded = t("Part added", "تمت إضافة المكوّن", "Компонент добавлен")
+    val screenAdded = t("Screen added", "تمت إضافة شاشة", "Экран добавлен")
+    val nothingToUndo = t("Nothing to undo", "لا شيء للتراجع عنه", "Нечего отменять")
+    val designEmpty = t("The design is empty", "التصميم فارغ", "Дизайн пуст")
+    val tapToAdd = t("Tap a part to add it to the selected screen", "المس مكوّناً لإضافته إلى الشاشة المحددة", "Нажмите компонент, чтобы добавить его на выбранный экран")
 
     /* ---------- defaults inside parts ---------- */
-    val navTabs: List<NavTab> = if (rtl) {
-        listOf(NavTab("home", "الرئيسية"), NavTab("search", "بحث"), NavTab("favorite", "المحفوظة"), NavTab("settings", "الإعدادات"))
-    } else {
-        listOf(NavTab("home", "Home"), NavTab("search", "Search"), NavTab("favorite", "Saved"), NavTab("settings", "Settings"))
+    val navTabs: List<NavTab> = when (lang) {
+        Lang.En -> listOf(NavTab("home", "Home"), NavTab("search", "Search"), NavTab("favorite", "Saved"), NavTab("settings", "Settings"))
+        Lang.Ar -> listOf(NavTab("home", "الرئيسية"), NavTab("search", "بحث"), NavTab("favorite", "المحفوظة"), NavTab("settings", "الإعدادات"))
+        Lang.Ru -> listOf(NavTab("home", "Главная"), NavTab("search", "Поиск"), NavTab("favorite", "Сохранённое"), NavTab("settings", "Настройки"))
     }
-    val tabLabels: List<String> = if (rtl) listOf("لك", "تتابع", "رائج", "جديد", "محفوظ") else listOf("For you", "Following", "Trending", "New", "Saved")
-    val selectOptions: List<String> = if (rtl) listOf("خيار 1", "خيار 2", "خيار 3") else listOf("Option 1", "Option 2", "Option 3")
-    val fabMenuTabs: List<NavTab> = if (rtl) {
-        listOf(NavTab("edit", "ملاحظة"), NavTab("photo_camera", "صورة"), NavTab("mic", "صوت"), NavTab("attach_file", "ملف"), NavTab("event", "موعد"))
-    } else {
-        listOf(NavTab("edit", "Note"), NavTab("photo_camera", "Photo"), NavTab("mic", "Audio"), NavTab("attach_file", "File"), NavTab("event", "Event"))
+    val tabLabels: List<String> = when (lang) {
+        Lang.En -> listOf("For you", "Following", "Trending", "New", "Saved")
+        Lang.Ar -> listOf("لك", "تتابع", "رائج", "جديد", "محفوظ")
+        Lang.Ru -> listOf("Для вас", "Подписки", "В тренде", "Новое", "Сохранённое")
     }
-    val splitMenuTabs: List<NavTab> = if (rtl) {
-        listOf(NavTab("schedule_send", "جدولة الإرسال"), NavTab("save", "حفظ مسودة"), NavTab("share", "مشاركة"))
-    } else {
-        listOf(NavTab("schedule_send", "Schedule send"), NavTab("save", "Save draft"), NavTab("share", "Share"))
+    val selectOptions: List<String> = when (lang) {
+        Lang.En -> listOf("Option 1", "Option 2", "Option 3")
+        Lang.Ar -> listOf("خيار 1", "خيار 2", "خيار 3")
+        Lang.Ru -> listOf("Вариант 1", "Вариант 2", "Вариант 3")
+    }
+    val fabMenuTabs: List<NavTab> = when (lang) {
+        Lang.En -> listOf(NavTab("edit", "Note"), NavTab("photo_camera", "Photo"), NavTab("mic", "Audio"), NavTab("attach_file", "File"), NavTab("event", "Event"))
+        Lang.Ar -> listOf(NavTab("edit", "ملاحظة"), NavTab("photo_camera", "صورة"), NavTab("mic", "صوت"), NavTab("attach_file", "ملف"), NavTab("event", "موعد"))
+        Lang.Ru -> listOf(NavTab("edit", "Заметка"), NavTab("photo_camera", "Фото"), NavTab("mic", "Звук"), NavTab("attach_file", "Файл"), NavTab("event", "Событие"))
+    }
+    val splitMenuTabs: List<NavTab> = when (lang) {
+        Lang.En -> listOf(NavTab("schedule_send", "Schedule send"), NavTab("save", "Save draft"), NavTab("share", "Share"))
+        Lang.Ar -> listOf(NavTab("schedule_send", "جدولة الإرسال"), NavTab("save", "حفظ مسودة"), NavTab("share", "مشاركة"))
+        Lang.Ru -> listOf(NavTab("schedule_send", "Отложенная отправка"), NavTab("save", "Сохранить черновик"), NavTab("share", "Поделиться"))
     }
 
     fun categoryLabel(c: Category): String = when (c) {
@@ -488,25 +515,26 @@ class Strings(val lang: Lang) {
     fun kindSupporting(k: Kind): String? = kindSupportings[k]
 
     fun variantLabel(v: Variant): String = when (v) {
-        Variant.Filled -> if (rtl) "ممتلئ" else "Filled"
-        Variant.Tonal -> if (rtl) "نغمي" else "Tonal"
-        Variant.Elevated -> if (rtl) "مرتفع" else "Elevated"
-        Variant.Outlined -> if (rtl) "محدّد" else "Outlined"
-        Variant.Text -> if (rtl) "نصي" else "Text"
+        Variant.Filled -> t("Filled", "ممتلئ", "Заполненный")
+        Variant.Tonal -> t("Tonal", "نغمي", "Тональный")
+        Variant.Elevated -> t("Elevated", "مرتفع", "Приподнятый")
+        Variant.Outlined -> t("Outlined", "محدّد", "Контурный")
+        Variant.Text -> t("Text", "نصي", "Текстовый")
     }
 
-    fun transitionLabel(t: Transition): String = when (t) {
-        Transition.Slide -> if (rtl) "انزلاق من اليمين" else "Slide from the right"
-        Transition.SlideLeft -> if (rtl) "انزلاق من اليسار" else "Slide from the left"
-        Transition.SlideUp -> if (rtl) "انزلاق من الأسفل" else "Slide up"
-        Transition.SlideDown -> if (rtl) "انزلاق من الأعلى" else "Slide down"
-        Transition.Fade -> if (rtl) "تلاشٍ" else "Fade"
-        Transition.Expand -> if (rtl) "توسّع" else "Expand"
-        Transition.None -> if (rtl) "بدون حركة" else "No animation"
+    fun transitionLabel(move: Transition): String = when (move) {
+        Transition.Slide -> t("Slide from the right", "انزلاق من اليمين", "Сдвиг справа")
+        Transition.SlideLeft -> t("Slide from the left", "انزلاق من اليسار", "Сдвиг слева")
+        Transition.SlideUp -> t("Slide up", "انزلاق من الأسفل", "Сдвиг снизу")
+        Transition.SlideDown -> t("Slide down", "انزلاق من الأعلى", "Сдвиг сверху")
+        Transition.Fade -> t("Fade", "تلاشٍ", "Затухание")
+        Transition.Expand -> t("Expand", "توسّع", "Раскрытие")
+        Transition.None -> t("No animation", "بدون حركة", "Без анимации")
     }
 
     private val kindLabels: Map<Kind, String>
-        get() = if (rtl) mapOf(
+        get() = when (lang) {
+            Lang.Ar -> mapOf(
             Kind.Box to "صندوق", Kind.BottomSheet to "ورقة سفلية", Kind.Button to "زر", Kind.IconButton to "زر أيقونة",
             Kind.Fab to "زر عائم", Kind.ExtendedFab to "زر عائم ممتد", Kind.Chip to "شريحة", Kind.TopAppBar to "شريط علوي",
             Kind.BottomNav to "شريط تنقل", Kind.NavRail to "شريط جانبي", Kind.SearchBar to "شريط بحث", Kind.Card to "بطاقة",
@@ -516,7 +544,8 @@ class Strings(val lang: Lang) {
             Kind.LoadingIndicator to "مؤشر تحميل", Kind.LinearProgress to "تقدم", Kind.CircularProgress to "تقدم دائري",
             Kind.SplitButton to "زر منقسم", Kind.FabMenu to "قائمة الزر العائم", Kind.Toolbar to "شريط أدوات", Kind.Tabs to "تبويبات",
             Kind.Radio to "زر اختيار", Kind.Carousel to "عرض شرائح", Kind.DatePicker to "منتقي التاريخ", Kind.TimePicker to "منتقي الوقت",
-        ) else mapOf(
+        )
+            Lang.En -> mapOf(
             Kind.Box to "Box", Kind.BottomSheet to "Bottom Sheet", Kind.Button to "Button", Kind.IconButton to "Icon Button",
             Kind.Fab to "FAB", Kind.ExtendedFab to "Extended FAB", Kind.Chip to "Chip", Kind.TopAppBar to "Top App Bar",
             Kind.BottomNav to "Navigation Bar", Kind.NavRail to "Navigation Rail", Kind.SearchBar to "Search Bar", Kind.Card to "Card",
@@ -527,129 +556,156 @@ class Strings(val lang: Lang) {
             Kind.SplitButton to "Split Button", Kind.FabMenu to "FAB Menu", Kind.Toolbar to "Toolbar", Kind.Tabs to "Tabs",
             Kind.Radio to "Radio Button", Kind.Carousel to "Carousel", Kind.DatePicker to "Date Picker", Kind.TimePicker to "Time Picker",
         )
+            Lang.Ru -> mapOf(
+            Kind.Box to "Контейнер", Kind.BottomSheet to "Нижняя панель", Kind.Button to "Кнопка", Kind.IconButton to "Кнопка-значок",
+            Kind.Fab to "Плавающая кнопка", Kind.ExtendedFab to "Расширенная плавающая кнопка", Kind.Chip to "Чип", Kind.TopAppBar to "Верхняя панель",
+            Kind.BottomNav to "Панель навигации", Kind.NavRail to "Боковая навигация", Kind.SearchBar to "Строка поиска", Kind.Card to "Карточка",
+            Kind.ListItem to "Элемент списка", Kind.Dialog to "Диалог", Kind.Snackbar to "Снекбар", Kind.TextField to "Текстовое поле",
+            Kind.Select to "Выпадающий список", Kind.Switch to "Переключатель", Kind.Checkbox to "Флажок", Kind.Slider to "Ползунок",
+            Kind.Text to "Текст", Kind.Image to "Изображение", Kind.Camera to "Камера", Kind.Map to "Карта", Kind.Divider to "Разделитель",
+            Kind.LoadingIndicator to "Индикатор загрузки", Kind.LinearProgress to "Прогресс", Kind.CircularProgress to "Круговой прогресс",
+            Kind.SplitButton to "Разделённая кнопка", Kind.FabMenu to "Меню плавающей кнопки", Kind.Toolbar to "Панель инструментов", Kind.Tabs to "Вкладки",
+            Kind.Radio to "Переключатель-радио", Kind.Carousel to "Карусель", Kind.DatePicker to "Выбор даты", Kind.TimePicker to "Выбор времени",
+        )
+        }
 
     private val kindSupportings: Map<Kind, String>
-        get() = if (rtl) mapOf(
-            Kind.Card to "نص فرعي يشرح البطاقة.",
-            Kind.ListItem to "نص فرعي",
-            Kind.Dialog to "هل تريد تنفيذ هذا الإجراء؟",
-            Kind.Snackbar to "تراجع",
-            Kind.TextField to "",
-            Kind.Select to "",
-        ) else mapOf(
-            Kind.Card to "Supporting text goes here.",
-            Kind.ListItem to "Subtext",
-            Kind.Dialog to "Do you want to do this?",
-            Kind.Snackbar to "Undo",
-            Kind.TextField to "",
-            Kind.Select to "",
-        )
+        get() = when (lang) {
+            Lang.En -> mapOf(
+                Kind.Card to "Supporting text goes here.",
+                Kind.ListItem to "Subtext",
+                Kind.Dialog to "Do you want to do this?",
+                Kind.Snackbar to "Undo",
+                Kind.TextField to "",
+                Kind.Select to "",
+            )
+            Lang.Ar -> mapOf(
+                Kind.Card to "نص فرعي يشرح البطاقة.",
+                Kind.ListItem to "نص فرعي",
+                Kind.Dialog to "هل تريد تنفيذ هذا الإجراء؟",
+                Kind.Snackbar to "تراجع",
+                Kind.TextField to "",
+                Kind.Select to "",
+            )
+            Lang.Ru -> mapOf(
+                Kind.Card to "Здесь вспомогательный текст.",
+                Kind.ListItem to "Подпись",
+                Kind.Dialog to "Вы хотите это сделать?",
+                Kind.Snackbar to "Отменить",
+                Kind.TextField to "",
+                Kind.Select to "",
+            )
+        }
 
     /* ---------- prompt generators' words ---------- */
-    fun quote(s: String) = if (rtl) "\u201C$s\u201D" else "\"$s\""
+    fun quote(s: String) = t("\"$s\"", "\u201C$s\u201D", "«$s»")
 
     /* ---------- settings, as cards ---------- */
-    val languageBody = if (rtl) "لغة الواجهة كلها، تُطبَّق فوراً." else "The language of the whole interface, applied at once."
-    val chooseLanguage = if (rtl) "اختر اللغة" else "Choose a language"
-    val searchLanguages = if (rtl) "ابحث في اللغات" else "Search languages"
-    val appearanceBody = if (rtl) "اللوحة والوضع الفاتح أو الداكن، واللون الديناميكي من خلفية الجهاز." else "The palette, light or dark, and the dynamic colour the device takes from its wallpaper."
-    val followSystemLabel = if (rtl) "AT اتبع النظام" else "Follow the system"
-    val aiSectionBody = if (rtl) "مفتاحك، ونقطتك، ونموذجك — ولكل مزوّد إعداداته المحفوظة." else "Your key, your endpoint, your model — each provider keeps its own."
-    val mcpSectionBody = if (rtl) "خوادم أدوات يتصل بها المساعد، فتقرأ وتكتب ما تسمح به أنت." else "Tool servers the assistant can reach, reading and writing only what you allow."
-    val developerTitle = if (rtl) "المطوّر: الدعم والتواصل" else "Developer: support and contact"
-    val developerName = if (rtl) "مصطفى أبو محمد" else "Mustafa Abu Muhammad"
-    val developerBody = if (rtl) "أسئلة، عطل، أو فكرة: من هنا." else "A question, a bug, or an idea: from here."
-    val contactEmail = if (rtl) "البريد" else "Email"
-    val contactUpdates = if (rtl) "قناة التحديثات Source Forging" else "Source Forging updates"
-    val contactChannel = if (rtl) "قناة تيليجرام" else "Telegram channel"
-    val contactGroup = if (rtl) "مجموعة الدعم" else "Support group"
-    val contactFacebook = if (rtl) "فيسبوك" else "Facebook"
-    val contactShamCash = if (rtl) "شام كاش" else "Sham Cash"
-    val copyAction = if (rtl) "نسخ" else "Copy"
-    val openAction = if (rtl) "فتح" else "Open"
+    val languageBody = t("The language of the whole interface, applied at once.", "لغة الواجهة كلها، تُطبَّق فوراً.", "Язык всего интерфейса, применяется сразу.")
+    val chooseLanguage = t("Choose a language", "اختر اللغة", "Выберите язык")
+    val searchLanguages = t("Search languages", "ابحث في اللغات", "Поиск языков")
+    val appearanceBody = t("The palette, light or dark, and the dynamic colour the device takes from its wallpaper.", "اللوحة والوضع الفاتح أو الداكن، واللون الديناميكي من خلفية الجهاز.", "Палитра, светлая или тёмная, и динамический цвет, который устройство берёт с обоев.")
+    val followSystemLabel = t("Follow the system", "AT اتبع النظام", "Как в системе")
+    val aiSectionBody = t("Your key, your endpoint, your model — each provider keeps its own.", "مفتاحك، ونقطتك، ونموذجك — ولكل مزوّد إعداداته المحفوظة.", "Ваш ключ, ваш адрес, ваша модель — у каждого провайдера свои.")
+    val mcpSectionBody = t("Tool servers the assistant can reach, reading and writing only what you allow.", "خوادم أدوات يتصل بها المساعد، فتقرأ وتكتب ما تسمح به أنت.", "Серверы инструментов, доступные ассистенту: он читает и пишет только то, что вы разрешите.")
+    val developerTitle = t("Developer: support and contact", "المطوّر: الدعم والتواصل", "Разработчик: поддержка и связь")
+    val developerName = t("Mustafa Abu Muhammad", "مصطفى أبو محمد", "Мустафа Абу Мухаммад")
+    val developerBody = t("A question, a bug, or an idea: from here.", "أسئلة، عطل، أو فكرة: من هنا.", "Вопрос, ошибка или идея — отсюда.")
+    val contactEmail = t("Email", "البريد", "Эл. почта")
+    val contactUpdates = t("Source Forging updates", "قناة التحديثات Source Forging", "Обновления Source Forging")
+    val contactChannel = t("Telegram channel", "قناة تيليجرام", "Канал в Telegram")
+    val contactGroup = t("Support group", "مجموعة الدعم", "Группа поддержки")
+    val contactFacebook = t("Facebook", "فيسبوك", "Facebook")
+    val contactShamCash = t("Sham Cash", "شام كاش", "Sham Cash")
+    val copyAction = t("Copy", "نسخ", "Копировать")
+    val openAction = t("Open", "فتح", "Открыть")
 
     /* ---------- the providers ---------- */
-    val searchProviders = if (rtl) "ابحث في المزوّدين" else "Search providers"
-    val providerConnected = if (rtl) "متصل" else "Connected"
-    val providerNotSet = if (rtl) "غير مُعد" else "Not set up"
-    val providerErrorState = if (rtl) "خطأ" else "Error"
-    val endpointLabel = if (rtl) "نقطة النهاية" else "Endpoint"
-    val showKey = if (rtl) "إظهار المفتاح" else "Show the key"
-    val hideKey = if (rtl) "إخفاء المفتاح" else "Hide the key"
-    val pasteKey = if (rtl) "لصق" else "Paste"
-    val resetEndpoint = if (rtl) "الرابط الافتراضي" else "Default endpoint"
-    val advancedSettings = if (rtl) "إعدادات متقدمة" else "Advanced"
-    val temperatureLabel = if (rtl) "الحرارة" else "Temperature"
-    val maxTokensLabel = if (rtl) "أقصى طول" else "Max tokens"
-    val timeoutLabel = if (rtl) "المهلة (ثانية)" else "Timeout (seconds)"
-    val streamingLabel = if (rtl) "البث المباشر" else "Stream the answer"
-    val streamingBody = if (rtl) "تظهر الكلمات وهي تُكتب بدل انتظار النهاية." else "Words appear as they are written instead of waiting for the end."
-    val systemPromptLabel = if (rtl) "تعليمات النظام" else "System instructions"
-    val modelsTitle = if (rtl) "النماذج" else "Models"
-    val fetchModels = if (rtl) "جلب النماذج" else "Fetch models"
-    val searchModels = if (rtl) "ابحث في النماذج" else "Search models"
-    val manualModel = if (rtl) "أدخل اسم النموذج يدوياً" else "Type a model name"
-    val noModels = if (rtl) "لم يُرجع المزوّد أي نموذج" else "The provider returned no model"
-    val contextLabel = if (rtl) "السياق" else "Context"
-    val imagesLabel = if (rtl) "صور" else "Images"
-    val toolsCapLabel = if (rtl) "أدوات" else "Tools"
-    val favoriteModels = if (rtl) "المفضلة" else "Favourites"
-    val latencyLabel = if (rtl) "زمن الاستجابة" else "Latency"
-    fun millisText(ms: Long) = if (rtl) "$ms مللي ثانية" else "$ms ms"
-    val keyNotNeeded = if (rtl) "هذا المزوّد لا يحتاج مفتاحاً" else "This provider needs no key"
-    val modelsNeedsEndpoint = if (rtl) "أدخل نقطة النهاية أولاً" else "Add the endpoint first"
+    val searchProviders = t("Search providers", "ابحث في المزوّدين", "Поиск провайдеров")
+    val providerConnected = t("Connected", "متصل", "Подключено")
+    val providerNotSet = t("Not set up", "غير مُعد", "Не настроено")
+    val providerErrorState = t("Error", "خطأ", "Ошибка")
+    val endpointLabel = t("Endpoint", "نقطة النهاية", "Адрес")
+    val showKey = t("Show the key", "إظهار المفتاح", "Показать ключ")
+    val hideKey = t("Hide the key", "إخفاء المفتاح", "Скрыть ключ")
+    val pasteKey = t("Paste", "لصق", "Вставить")
+    val resetEndpoint = t("Default endpoint", "الرابط الافتراضي", "Адрес по умолчанию")
+    val advancedSettings = t("Advanced", "إعدادات متقدمة", "Дополнительно")
+    val temperatureLabel = t("Temperature", "الحرارة", "Температура")
+    val maxTokensLabel = t("Max tokens", "أقصى طول", "Максимум токенов")
+    val timeoutLabel = t("Timeout (seconds)", "المهلة (ثانية)", "Тайм-аут (секунды)")
+    val streamingLabel = t("Stream the answer", "البث المباشر", "Потоковый ответ")
+    val streamingBody = t("Words appear as they are written instead of waiting for the end.", "تظهر الكلمات وهي تُكتب بدل انتظار النهاية.", "Слова появляются по мере написания, а не после завершения.")
+    val systemPromptLabel = t("System instructions", "تعليمات النظام", "Системные инструкции")
+    val modelsTitle = t("Models", "النماذج", "Модели")
+    val fetchModels = t("Fetch models", "جلب النماذج", "Загрузить модели")
+    val searchModels = t("Search models", "ابحث في النماذج", "Поиск моделей")
+    val manualModel = t("Type a model name", "أدخل اسم النموذج يدوياً", "Введите название модели")
+    val noModels = t("The provider returned no model", "لم يُرجع المزوّد أي نموذج", "Провайдер не вернул моделей")
+    val contextLabel = t("Context", "السياق", "Контекст")
+    val imagesLabel = t("Images", "صور", "Изображения")
+    val toolsCapLabel = t("Tools", "أدوات", "Инструменты")
+    val favoriteModels = t("Favourites", "المفضلة", "Избранное")
+    val latencyLabel = t("Latency", "زمن الاستجابة", "Задержка")
+    fun millisText(ms: Long) = t("$ms ms", "$ms مللي ثانية", "$ms мс")
+    val keyNotNeeded = t("This provider needs no key", "هذا المزوّد لا يحتاج مفتاحاً", "Этому провайдеру ключ не нужен")
+    val modelsNeedsEndpoint = t("Add the endpoint first", "أدخل نقطة النهاية أولاً", "Сначала добавьте адрес")
 
     /* ---------- MCP ---------- */
-    val mcpTitle = if (rtl) "خوادم MCP" else "MCP servers"
-    val noServersYet = if (rtl) "لا خوادم بعد. أضف خادماً ليعمل المساعد بأدواته." else "No servers yet. Add one so the assistant can use its tools."
-    val addServer = if (rtl) "إضافة خادم" else "Add a server"
-    val editServer = if (rtl) "تعديل الخادم" else "Edit the server"
-    val serverName = if (rtl) "الاسم" else "Name"
-    val serverUrl = if (rtl) "العنوان" else "URL"
-    val transportLabel = if (rtl) "النقل" else "Transport"
-    val transportHttp = if (rtl) "Streamable HTTP" else "Streamable HTTP"
-    val transportSse = if (rtl) "SSE (خوادم قديمة)" else "SSE (older servers)"
-    val authLabel = if (rtl) "المصادقة" else "Authentication"
-    val authNone = if (rtl) "بلا" else "None"
-    val authBearer = if (rtl) "Bearer" else "Bearer"
-    val authHeaders = if (rtl) "ترويسات مخصصة" else "Custom headers"
-    val authOauth = if (rtl) "OAuth 2.1 (رمز)" else "OAuth 2.1"
-    val headersLabel = if (rtl) "الترويسات" else "Headers"
-    val headerName = if (rtl) "الاسم" else "Name"
-    val headerValue = if (rtl) "القيمة" else "Value"
-    val addHeader = if (rtl) "إضافة ترويسة" else "Add a header"
-    val oauthTokenUrl = if (rtl) "رابط الرمز" else "Token URL"
-    val oauthClientId = if (rtl) "معرّف العميل" else "Client ID"
-    val oauthClientSecret = if (rtl) "سرّ العميل" else "Client secret"
-    val oauthScope = if (rtl) "النطاق" else "Scope"
-    val oauthGetToken = if (rtl) "جلب رمز" else "Get a token"
-    val connectNow = if (rtl) "اتصال" else "Connect"
-    val disconnectNow = if (rtl) "قطع" else "Disconnect"
-    val statusOffline = if (rtl) "غير متصل" else "Offline"
-    val statusConnecting = if (rtl) "يتصل…" else "Connecting…"
-    val statusReady = if (rtl) "جاهز" else "Ready"
-    val statusFailed = if (rtl) "فشل" else "Failed"
-    val toolsLabel = if (rtl) "الأدوات" else "Tools"
-    val resourcesLabel = if (rtl) "الموارد" else "Resources"
-    val promptsLabel = if (rtl) "القوالب" else "Prompts"
-    val approveTool = if (rtl) "سماح" else "Allow"
-    val denyTool = if (rtl) "منع" else "Deny"
-    val alwaysAllow = if (rtl) "اسمح دائماً بهذه الأداة" else "Always allow this tool"
-    val mcpLog = if (rtl) "السجل" else "Log"
-    val clearLog = if (rtl) "مسح السجل" else "Clear the log"
-    val noMcpLog = if (rtl) "لا استدعاءات بعد" else "No calls yet"
-    val serverSaved = if (rtl) "حُفظ الخادم" else "Server saved"
-    val serverDeleted = if (rtl) "حُذف الخادم" else "Server deleted"
-    val needsApproval = if (rtl) "ينتظر موافقتك" else "Waiting for your approval"
-    val toolRan = if (rtl) "نُفّذت الأداة" else "Tool ran"
-    val toolFailed = if (rtl) "فشلت الأداة" else "The tool failed"
-    val readResource = if (rtl) "قراءة" else "Read"
-    val usePrompt = if (rtl) "استخدام" else "Use"
-    val enabledLabel = if (rtl) "مفعّل" else "Enabled"
-    val mcpToolsHint = if (rtl) "تُرسل الأدوات المسموح بها إلى المساعد مع كل رسالة." else "Allowed tools travel with every message to the assistant."
+    val mcpTitle = t("MCP servers", "خوادم MCP", "Серверы MCP")
+    val noServersYet = t("No servers yet. Add one so the assistant can use its tools.", "لا خوادم بعد. أضف خادماً ليعمل المساعد بأدواته.", "Серверов пока нет. Добавьте, чтобы ассистент использовал его инструменты.")
+    val addServer = t("Add a server", "إضافة خادم", "Добавить сервер")
+    val editServer = t("Edit the server", "تعديل الخادم", "Изменить сервер")
+    val serverName = t("Name", "الاسم", "Название")
+    val serverUrl = t("URL", "العنوان", "URL")
+    val transportLabel = t("Transport", "النقل", "Транспорт")
+    val transportHttp = t("Streamable HTTP", "Streamable HTTP", "Streamable HTTP")
+    val transportSse = t("SSE (older servers)", "SSE (خوادم قديمة)", "SSE (старые серверы)")
+    val authLabel = t("Authentication", "المصادقة", "Аутентификация")
+    val authNone = t("None", "بلا", "Нет")
+    val authBearer = t("Bearer", "Bearer", "Bearer")
+    val authHeaders = t("Custom headers", "ترويسات مخصصة", "Свои заголовки")
+    val authOauth = t("OAuth 2.1", "OAuth 2.1 (رمز)", "OAuth 2.1")
+    val headersLabel = t("Headers", "الترويسات", "Заголовки")
+    val headerName = t("Name", "الاسم", "Название")
+    val headerValue = t("Value", "القيمة", "Значение")
+    val addHeader = t("Add a header", "إضافة ترويسة", "Добавить заголовок")
+    val oauthTokenUrl = t("Token URL", "رابط الرمز", "Адрес токена")
+    val oauthClientId = t("Client ID", "معرّف العميل", "Client ID")
+    val oauthClientSecret = t("Client secret", "سرّ العميل", "Client secret")
+    val oauthScope = t("Scope", "النطاق", "Область")
+    val oauthGetToken = t("Get a token", "جلب رمز", "Получить токен")
+    val connectNow = t("Connect", "اتصال", "Подключить")
+    val disconnectNow = t("Disconnect", "قطع", "Отключить")
+    val statusOffline = t("Offline", "غير متصل", "Офлайн")
+    val statusConnecting = t("Connecting…", "يتصل…", "Подключение…")
+    val statusReady = t("Ready", "جاهز", "Готово")
+    val statusFailed = t("Failed", "فشل", "Не удалось")
+    val toolsLabel = t("Tools", "الأدوات", "Инструменты")
+    val resourcesLabel = t("Resources", "الموارد", "Ресурсы")
+    val promptsLabel = t("Prompts", "القوالب", "Запросы")
+    val approveTool = t("Allow", "سماح", "Разрешить")
+    val denyTool = t("Deny", "منع", "Запретить")
+    val alwaysAllow = t("Always allow this tool", "اسمح دائماً بهذه الأداة", "Всегда разрешать этот инструмент")
+    val mcpLog = t("Log", "السجل", "Журнал")
+    val clearLog = t("Clear the log", "مسح السجل", "Очистить журнал")
+    val noMcpLog = t("No calls yet", "لا استدعاءات بعد", "Вызовов пока нет")
+    val serverSaved = t("Server saved", "حُفظ الخادم", "Сервер сохранён")
+    val serverDeleted = t("Server deleted", "حُذف الخادم", "Сервер удалён")
+    val needsApproval = t("Waiting for your approval", "ينتظر موافقتك", "Ожидание вашего разрешения")
+    val toolRan = t("Tool ran", "نُفّذت الأداة", "Инструмент выполнен")
+    val toolFailed = t("The tool failed", "فشلت الأداة", "Инструмент не сработал")
+    val readResource = t("Read", "قراءة", "Чтение")
+    val usePrompt = t("Use", "استخدام", "Использование")
+    val enabledLabel = t("Enabled", "مفعّل", "Включено")
+    val mcpToolsHint = t("Allowed tools travel with every message to the assistant.", "تُرسل الأدوات المسموح بها إلى المساعد مع كل رسالة.", "Разрешённые инструменты передаются с каждым сообщением ассистенту.")
 
-    val promptScreenWord = if (rtl) "شاشة" else "screen"
-    val promptSections = if (rtl) PromptWordsAr else PromptWordsEn
+    val promptScreenWord = t("screen", "شاشة", "экран")
+    val promptSections = when (lang) {
+        Lang.En -> PromptWordsEn
+        Lang.Ar -> PromptWordsAr
+        Lang.Ru -> PromptWordsRu
+    }
 }
 
 /** the headings and skeleton sentences of the generated prompt */
@@ -683,6 +739,22 @@ val PromptWordsEn = PromptWords(
     placementCenter = "The body is centered vertically in the content area.",
     placementBottom = "The body is pinned to the bottom of the content area, above the navigation bar.",
     placementSpread = "The body rows are spread evenly through the content area.",
+)
+
+val PromptWordsRu = PromptWords(
+    colorHeading = "## Цвета",
+    themeHeading = "## Форма, шрифт и движение",
+    layoutHeading = "## Структура экранов",
+    behaviorHeading = "## Поведение и навигация",
+    styleHeading = "## Заметки о компонентах",
+    generalHeading = "## Общие указания",
+    empty = "На экранах пока нет ни одного компонента.",
+    styleIntro = "Справочные заметки по использованным компонентам. Числа — значения по умолчанию Material 3 Expressive; используйте собственное поведение стандартных компонентов и подстраивайте под содержимое.",
+    loose = "Компоненты вне экранов (общие части или ссылки):",
+    placementTop = "Содержимое укладывается сверху области содержимого.",
+    placementCenter = "Содержимое центрируется по вертикали в области содержимого.",
+    placementBottom = "Содержимое прижато к низу области содержимого, над панелью навигации.",
+    placementSpread = "Строки содержимого распределяются равномерно по области содержимого.",
 )
 
 val PromptWordsAr = PromptWords(

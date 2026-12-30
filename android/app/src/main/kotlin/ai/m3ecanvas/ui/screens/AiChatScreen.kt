@@ -142,9 +142,9 @@ fun AiChatBody(model: AppModel, modifier: Modifier = Modifier, compact: Boolean 
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                         listOf(
-                            if (s.rtl) "صمّم تطبيق وصفات بثلاث شاشات" else "Design a recipes app with three screens",
-                            if (s.rtl) "أضف شاشة إعدادات بلوحة ألوان خضراء" else "Add a settings screen with a green palette",
-                            if (s.rtl) "اجعل هذا التصميم داكناً وبزوايا كاملة" else "Make this design dark with full corners",
+                            s.t("Design a recipes app with three screens", "صمّم تطبيق وصفات بثلاث شاشات", "Создай приложение рецептов с тремя экранами"),
+                            s.t("Add a settings screen with a green palette", "أضف شاشة إعدادات بلوحة ألوان خضراء", "Добавь экран настроек с зелёной палитрой"),
+                            s.t("Make this design dark with full corners", "اجعل هذا التصميم داكناً وبزوايا كاملة", "Сделай этот дизайн тёмным с полными скруглениями"),
                         ).forEach { example ->
                             Capsule(example, { model.sendChat(example) }, tonal = true, modifier = Modifier.fillMaxWidth())
                         }

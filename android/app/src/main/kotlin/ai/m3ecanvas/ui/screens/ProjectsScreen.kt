@@ -155,8 +155,14 @@ fun ProjectsScreen(model: AppModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(size = 38.dp)
                     Spacer(Modifier.weight(1f))
-                    /* the library is about projects: search below, one door to the assistant here */
+                    /* the assistant keeps its disc, the settings its own circle: two doors, one gap apart */
                     ai.m3ecanvas.ui.components.AiDisc(M3Icons.of("smart_toy"), s.ai, { model.go(Route.AiChat) }, size = 46.dp)
+                    Spacer(Modifier.width(8.dp))
+                    IconBtn(
+                        M3Icons.of("settings"), s.settings, { model.go(Route.Settings) },
+                        modifier = Modifier.testTag("projects-settings"),
+                        size = 46.dp,
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 AppField(

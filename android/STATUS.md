@@ -300,3 +300,29 @@ in-app APK build were not exercised on hardware; see `PARITY.md` for the full li
 Android — they are desktop ELF/JVM programs. They are not shipped, because files that can never run
 are worse than none. What ships is each stage's result, computed in process and cross-checked against
 the real SDK tools; see `BUILD.md`. **Not tested:** installing the built APK on a device.
+
+### Round 1.7.0 — three languages, a flag, and the exit where it belongs
+
+* **The designer strip.** The exit moved to the end of the row: in Arabic it is now the last circle
+  on the right, 12dp from the edge, with the five tools (⋮, download, play, redo, undo) to its left
+  and a gap before it; in English it leads the row on the left and the tools follow. Nothing overlaps.
+  `DesignerBarTest` reads the bounds of every button in both directions and asserts the order.
+* **The developer card** in Settings carries the independence flag, drawn in Compose (72×48dp, its own
+  corner radius, red band with the two green stars and the black band below). `SettingsFlagTest`
+  checks the size, the row it shares with the name, and the mirroring in Arabic.
+* **Russian** is the third language, after Arabic in the list: 450 entries, the whole `Strings`
+  surface (screens, buttons, menus, dialogs, errors, the AI guide, the build log labels) plus the
+  generated prompt — its headings, its sentences, its component notes and its per-component style
+  notes. `LanguageParityTest` now proves for Arabic *and* Russian that no entry is left in English
+  (only brand names, endonyms, `APK`/`AAB` and protocol names such as `OAuth 2.1` are allowed to
+  match). `RussianLanguageTest` proves the order, the left-to-right direction, the translated words,
+  the Russian prompt, and that the choice survives a restart.
+* Tests: 219 run, 0 failures. Debug APK 75,005,947 bytes; release APK 8,570,435 bytes (versionCode
+  15, versionName 1.7.0), signed with the debug key as the README says.
+
+**Not tested:** the language *picker dialog* cannot be driven in the Robolectric harness — the
+dialog never goes idle there (it does so before any Russian is involved, in English, so it is a
+harness limit and not this change); the picker's order is proven through `Lang.entries`, which the
+dialog renders in order, and the switch itself through `AppModel.setLanguage` and the recomposed UI.
+A physical device was not available, so the flag and the moved exit were checked in bounds, not by
+eye.

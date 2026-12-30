@@ -610,17 +610,17 @@ private fun InstallCard(
 /** why the system refused, in the interface language; kept here because core is shared with :runtime */
 private fun failureText(f: ai.m3ecanvas.install.InstallFailure, s: ai.m3ecanvas.core.Strings): String = when (f) {
     ai.m3ecanvas.install.InstallFailure.Blocked ->
-        if (s.rtl) "أندرويد منع التثبيت من هذا المصدر" else "Android blocked an install from this source"
+        s.t("Android blocked an install from this source", "أندرويد منع التثبيت من هذا المصدر", "Android заблокировал установку из этого источника")
     ai.m3ecanvas.install.InstallFailure.Aborted ->
-        if (s.rtl) "أُلغي التثبيت" else "The install was cancelled"
+        s.t("The install was cancelled", "أُلغي التثبيت", "Установка отменена")
     ai.m3ecanvas.install.InstallFailure.Invalid ->
-        if (s.rtl) "الملف غير صالح كحزمة أندرويد" else "The file is not a valid Android package"
+        s.t("The file is not a valid Android package", "الملف غير صالح كحزمة أندرويد", "Файл не является допустимым пакетом Android")
     ai.m3ecanvas.install.InstallFailure.Conflict ->
-        if (s.rtl) "نسخة أخرى من التطبيق مثبّتة بتوقيع مختلف" else "Another copy is installed with a different signature"
+        s.t("Another copy is installed with a different signature", "نسخة أخرى من التطبيق مثبّتة بتوقيع مختلف", "Другая копия установлена с иной подписью")
     ai.m3ecanvas.install.InstallFailure.Storage ->
-        if (s.rtl) "لا مساحة كافية" else "There is not enough space"
+        s.t("There is not enough space", "لا مساحة كافية", "Недостаточно места")
     ai.m3ecanvas.install.InstallFailure.Incompatible ->
-        if (s.rtl) "الحزمة لا تناسب هذا الجهاز" else "The package does not match this device"
+        s.t("The package does not match this device", "الحزمة لا تناسب هذا الجهاز", "Пакет не подходит этому устройству")
     ai.m3ecanvas.install.InstallFailure.Unknown ->
-        if (s.rtl) "سبب غير معروف من النظام" else "The system gave no clear reason"
+        s.t("The system gave no clear reason", "سبب غير معروف من النظام", "Система не назвала причину")
 }

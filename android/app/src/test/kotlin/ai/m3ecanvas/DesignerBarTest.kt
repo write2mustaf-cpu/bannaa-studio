@@ -2,6 +2,8 @@ package ai.m3ecanvas
 
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -102,5 +104,57 @@ class DesignerBarTest {
         more.assertWidthIsAtLeast(48.dp)
         more.assertHeightIsAtLeast(48.dp)
         compose.onNodeWithContentDescription(ai.m3ecanvas.core.Strings(Lang.En).exit).assertWidthIsAtLeast(48.dp)
+    }
+
+    private fun box(desc: String) = compose.onNodeWithContentDescription(desc).getUnclippedBoundsInRoot()
+
+    /** the row must not overlap, whichever way it is read */
+    private fun assertNoOverlap(order: List<androidx.compose.ui.unit.DpRect>) {
+        order.zipWithNext().forEach { (a, b) ->
+            assertTrue("these two touch or overlap: $a then $b", a.right.value <= b.left.value + 0.5f)
+        }
+    }
+
+    @Test
+    fun theExitStandsAloneAtTheRightEdgeInArabic() {
+        val m = open()
+        m.setLanguage("ar")
+        compose.waitForIdle()
+        val s = m.strings
+
+        val exit = compose.onNodeWithTag("designer-exit").getUnclippedBoundsInRoot()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        assertEquals("12dp from the right edge", 12f, (root.right - exit.right).value, 1f)
+
+        /* read from the left: more, download, play, redo, undo, then the exit on its own */
+        val order = listOf(
+            compose.onNodeWithTag("designer-more").getUnclippedBoundsInRoot(),
+            box(s.buildApk),
+            box(s.preview),
+            box(s.redo),
+            box(s.undo),
+            exit,
+        )
+        assertNoOverlap(order)
+        assertTrue("the tools leave a gap before the exit", order[4].right.value < order[5].left.value - 8f)
+    }
+
+    @Test
+    fun theExitLeadsTheRowInEnglish() {
+        val m = open()
+        val s = m.strings
+
+        val exit = compose.onNodeWithTag("designer-exit").getUnclippedBoundsInRoot()
+        assertEquals("12dp from the left edge", 12f, exit.left.value, 1f)
+
+        val order = listOf(
+            exit,
+            box(s.undo),
+            box(s.redo),
+            box(s.preview),
+            box(s.buildApk),
+            compose.onNodeWithTag("designer-more").getUnclippedBoundsInRoot(),
+        )
+        assertNoOverlap(order)
     }
 }

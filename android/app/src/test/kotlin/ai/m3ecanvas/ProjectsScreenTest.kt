@@ -1,9 +1,13 @@
 package ai.m3ecanvas
 
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -107,5 +111,36 @@ class ProjectsScreenTest {
         val open = compose.onAllNodesWithText(m.strings.openProjectAction)[0].getUnclippedBoundsInRoot()
         val apart = title.bottom <= open.top || title.right <= open.left
         assertTrue("at $qualifiers the name $title sits under the button $open", apart)
+    }
+
+    @Test
+    fun theGearSitsBesideTheAssistantAndOpensTheSettings() {
+        val m = modelWithProject()
+        compose.setContent { M3EApp(m) }
+        compose.waitForIdle()
+
+        val gear = compose.onNodeWithTag("projects-settings").getUnclippedBoundsInRoot()
+        val ai = compose.onAllNodesWithContentDescription(m.strings.ai)[0].getUnclippedBoundsInRoot()
+        assertEquals("both circles are the same size", ai.width.value, gear.width.value, 1f)
+        assertEquals("8dp apart", 8f, (gear.left - ai.right).value, 1f)
+
+        compose.onNodeWithTag("projects-settings").performClick()
+        compose.waitForIdle()
+        assertEquals("the gear opens the settings", Route.Settings, m.route)
+    }
+
+    @Test
+    fun inArabicTheGearTakesTheFarLeftAndTheAssistantSitsToItsRight() {
+        val m = modelWithProject()
+        m.setLanguage("ar")
+        compose.setContent { M3EApp(m) }
+        compose.waitForIdle()
+
+        val gear = compose.onNodeWithTag("projects-settings").getUnclippedBoundsInRoot()
+        val ai = compose.onAllNodesWithContentDescription(m.strings.ai)[0].getUnclippedBoundsInRoot()
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        assertEquals("the gear is the leftmost control", 12f, (gear.left - root.left).value, 1f)
+        assertEquals("the assistant is to its right", 8f, (ai.left - gear.right).value, 1f)
+        assertEquals("both circles are the same size", ai.width.value, gear.width.value, 1f)
     }
 }

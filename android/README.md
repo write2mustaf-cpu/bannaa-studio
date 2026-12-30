@@ -17,8 +17,8 @@ android/
         data/       Store (JSON + encrypted key), Templates, AiClient
         ui/         AppModel, App, theme/, canvas/ (CanvasStage, Renderer), components/, screens/
         build/      Toolchain, DesignSourceGen, BuildEngine, BuildProcessActivity
-      res/          themes, colours, strings (en/ar), gear-layers mark, launcher icons
-    src/test/       37 JVM + Robolectric tests
+      res/          themes, colours, strings (en/ar/ru), gear-layers mark, launcher icons
+    src/test/       219 JVM + Robolectric tests
 ```
 
 ## Build
@@ -46,6 +46,8 @@ The release build is signed with the debug keystore by default; replace the `sig
 * **Assistant** — any OpenAI-shaped endpoint with your own key, stored AES-GCM encrypted in the
   Android keystore. It can draft a whole design or edit the one on screen; the JSON answer is applied
   only after you press apply.
+* **Three languages** — English, Arabic (right to left) and Russian, switchable in Settings; every
+  screen, menu, dialog, error and the generated prompt follow the choice, and it survives a restart.
 * **Build** — a separate `:builder` process generates the design as a Kotlin project, checks the
   toolchain, runs aapt2 / the Kotlin compiler / d8 / apksig, logs every step, can be cancelled, and
   installs or shares the result.
@@ -73,6 +75,9 @@ signed in-app with `apksig` (v1/v2/v3).
 | `PantryTest` | all six templates, the Pantry screens, actions, JSON, prompts (en + ar), tidy |
 | `GeneratorTest` | the generated Kotlin project, assistant JSON parsing, key rules |
 | `ScreenLayoutTest` | composition at 320/360/412 dp, landscape three columns, preview, settings, build, assistant, Arabic RTL, SDK 29 and 34 |
+| `RussianLanguageTest` | Russian is the third language, reads left to right, every word is translated, the prompt is written in Russian, the choice survives a restart |
+| `SettingsFlagTest` | the developer card draws the independence flag 72×48dp on the title row without covering the name, mirrored in Arabic |
+| `DesignerBarTest` | the exit leads the strip in English and stands alone at the right edge in Arabic, the tools leave a gap before it, no two buttons overlap |
 | `InteractionTest` | tap-to-add, palette repaint, preview navigation, inspector edit |
 
 Requirement-by-requirement status, and the list of what was not verified, is in `../PARITY.md`.
