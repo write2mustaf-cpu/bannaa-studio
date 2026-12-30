@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the mark in the app: the launcher's ground and its three pieces, drawn at any size -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:pathData="M10,0h28a10,10 0 0 1 10,10v28a10,10 0 0 1 -10,10h-28a10,10 0 0 1 -10,-10v-28a10,10 0 0 1 10,-10z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#1C6BFF"
+                android:endX="48"
+                android:endY="48"
+                android:startColor="#5A2A93"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,13h17a2.5,2.5 0 0 1 2.5,2.5v2.5a2.5,2.5 0 0 1 -2.5,2.5h-17a2.5,2.5 0 0 1 -2.5,-2.5v-2.5a2.5,2.5 0 0 1 2.5,-2.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,23h9a2.5,2.5 0 0 1 2.5,2.5v7a2.5,2.5 0 0 1 -2.5,2.5h-9a2.5,2.5 0 0 1 -2.5,-2.5v-7a2.5,2.5 0 0 1 2.5,-2.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32,29m-5.5,0a5.5,5.5 0 1 0 11,0a5.5,5.5 0 1 0 -11,0" />
+</vector>

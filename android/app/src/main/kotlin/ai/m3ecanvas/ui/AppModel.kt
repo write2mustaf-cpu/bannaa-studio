@@ -1,0 +1,775 @@
+package ai.m3ecanvas.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import ai.m3ecanvas.core.Doc
+import ai.m3ecanvas.core.Frame
+import ai.m3ecanvas.core.Group
+import ai.m3ecanvas.core.Item
+import ai.m3ecanvas.core.Kind
+import ai.m3ecanvas.core.Lang
+import ai.m3ecanvas.core.PHONE_H
+import ai.m3ecanvas.core.PHONE_W
+import ai.m3ecanvas.core.PHONE_MARGIN
+import ai.m3ecanvas.core.ShapeAxis
+import ai.m3ecanvas.core.Theme
+import ai.m3ecanvas.core.ThemeDoc
+import ai.m3ecanvas.core.estimatedWidths
+import ai.m3ecanvas.core.frameOfGroup
+import ai.m3ecanvas.core.makeItem
+import ai.m3ecanvas.core.paletteOf
+import ai.m3ecanvas.core.pullInto
+import ai.m3ecanvas.core.stringsOf
+import ai.m3ecanvas.core.tidyFrame
+import ai.m3ecanvas.core.uid
+import ai.m3ecanvas.data.AiSettings
+import ai.m3ecanvas.data.BuildSettings
+import ai.m3ecanvas.data.AppSettings
+import ai.m3ecanvas.data.ProjectMeta
+import ai.m3ecanvas.data.Store
+import ai.m3ecanvas.data.ToolCallCard
+import ai.m3ecanvas.data.ToolSpec
+import ai.m3ecanvas.data.McpClient
+import ai.m3ecanvas.data.McpLogLine
+import ai.m3ecanvas.data.McpPrompt
+import ai.m3ecanvas.data.McpResource
+import ai.m3ecanvas.data.McpServer
+import ai.m3ecanvas.data.McpStatus
+import ai.m3ecanvas.data.McpTool
+import ai.m3ecanvas.data.blankDoc
+import ai.m3ecanvas.core.AI_EDIT_GUIDE
+import ai.m3ecanvas.core.AI_GUIDE
+import ai.m3ecanvas.core.DocJson
+import ai.m3ecanvas.core.DESKTOP_H
+import ai.m3ecanvas.core.DESKTOP_W
+import ai.m3ecanvas.core.isPhoneFrame
+import ai.m3ecanvas.data.AiClient
+import ai.m3ecanvas.data.ChatMessage
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
+enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code }
+
+class AppModel(app: Application) : AndroidViewModel(app) {
+
+    val store = Store(app)
+
+    var route by mutableStateOf(Route.Projects)
+        private set
+
+    var settings by mutableStateOf(store.settings())
+        private set
+
+    var metas by mutableStateOf(listOf<ProjectMeta>())
+        private set
+
+    var meta by mutableStateOf<ProjectMeta?>(null)
+        private set
+
+    var doc by mutableStateOf<Doc?>(null)
+        private set
+
+    /** the design before the last change, so undo and redo step through edits */
+    private val undoStack = ArrayDeque<Doc>()
+    private val redoStack = ArrayDeque<Doc>()
+
+    var favorites by mutableStateOf(listOf(Kind.Chip, Kind.Card, Kind.ListItem))
+        private set
+
+    var selectedFrameId by mutableStateOf<String?>(null)
+    var selectedPartId by mutableStateOf<String?>(null)
+    var favoritesVersion by mutableStateOf(0)
+
+    var notice by mutableStateOf<String?>(null)
+    var welcomeSeen by mutableStateOf(app.getSharedPreferences("m3e", 0).getBoolean("welcomeSeen", false))
+        private set
+
+    val strings get() = stringsOf(lang)
+
+    val lang: Lang get() = Lang.of(if (settings.language == "system") store.appLang().code else settings.language)
+
+    init {
+        refresh()
+        route = if (!welcomeSeen) Route.Welcome else Route.Projects
+    }
+
+    fun refresh() {
+        metas = store.metas()
+    }
+
+    /** after any write: the cached copies of the library are older than the files now */
+    private fun refreshAfterWrite() {
+        forgetDocs()
+        refresh()
+    }
+
+    /* a project's document is parsed once per revision: the library re-reads every card otherwise */
+    private val docCache = mutableMapOf<String, Pair<Long, Doc>>()
+
+    fun docFor(id: String, updatedAt: Long): Doc? = synchronized(docCache) {
+        docCache[id]?.takeIf { it.first == updatedAt }?.second
+    } ?: store.doc(id)?.also { loaded ->
+        synchronized(docCache) { docCache[id] = updatedAt to loaded }
+    }
+
+    fun forgetDocs() {
+        synchronized(docCache) { docCache.clear() }
+    }
+
+    /* ---------- navigation ---------- */
+    fun go(r: Route) {
+        route = r
+        if (r == Route.Projects) refresh()
+    }
+
+    /** the designer's exit: the work is written down before the library appears */
+    fun exitToProjects() {
+        persist()
+        go(Route.Projects)
+    }
+
+    fun finishWelcome() {
+        welcomeSeen = true
+        getApplication<Application>().getSharedPreferences("m3e", 0).edit().putBoolean("welcomeSeen", true).apply()
+        route = Route.Projects
+    }
+
+    /**
+     * The editor and the designer always have a project to work on: a door that leads somewhere must
+     * not bounce back to the library, so one is made when the library is empty.
+     */
+    private fun ensureProject(): Boolean {
+        if (doc != null) return true
+        val m = store.create(blankDoc(), strings.untitledProject)
+        refresh()
+        open(m.id)
+        return doc != null
+    }
+
+    fun openCode() {
+        if (ensureProject()) route = Route.Code
+    }
+
+    fun openDesigner() {
+        if (ensureProject()) route = Route.Designer
+    }
+
+    /** the open project's file folder; the editor and the build read the same tree */
+    fun workspace(): ai.m3ecanvas.data.ProjectFiles? = meta?.id?.let { store.workspace(it) }
+
+    /* ---------- settings ---------- */
+    fun updateSettings(block: (AppSettings) -> AppSettings) {
+        settings = block(settings)
+        store.saveSettings(settings)
+    }
+
+    fun setLanguage(code: String) = updateSettings { it.copy(language = code) }
+
+    fun setAi(ai: AiSettings) = updateSettings { it.copy(ai = ai) }
+
+    /* ---------- MCP: the servers, their health, what they offer, and the log ---------- */
+    var mcpServers by mutableStateOf(store.mcpServers())
+        private set
+
+    var mcpStatus by mutableStateOf<Map<String, McpStatus>>(emptyMap())
+        private set
+
+    var mcpTools by mutableStateOf<Map<String, List<McpTool>>>(emptyMap())
+        private set
+
+    var mcpResources by mutableStateOf<Map<String, List<McpResource>>>(emptyMap())
+        private set
+
+    var mcpPrompts by mutableStateOf<Map<String, List<McpPrompt>>>(emptyMap())
+        private set
+
+    var mcpLog by mutableStateOf(listOf<McpLogLine>())
+        private set
+
+    private val mcpClients = mutableMapOf<String, McpClient>()
+
+    fun saveServer(server: McpServer) {
+        val list = if (mcpServers.any { it.id == server.id }) {
+            mcpServers.map { if (it.id == server.id) server else it }
+        } else {
+            mcpServers + server
+        }
+        mcpServers = list
+        store.saveMcpServers(list)
+        mcpClients.remove(server.id)?.close()
+        mcpStatus = mcpStatus - server.id
+        if (server.enabled) connectServer(server.id)
+    }
+
+    fun deleteServer(id: String) {
+        mcpClients.remove(id)?.close()
+        val list = mcpServers.filterNot { it.id == id }
+        mcpServers = list
+        store.saveMcpServers(list)
+        mcpStatus = mcpStatus - id
+        mcpTools = mcpTools - id
+        mcpResources = mcpResources - id
+        mcpPrompts = mcpPrompts - id
+    }
+
+    /** connect now, and try again a few times if the server is not up yet */
+    fun connectServer(id: String) {
+        val server = mcpServers.firstOrNull { it.id == id } ?: return
+        mcpStatus = mcpStatus + (id to McpStatus.Connecting)
+        viewModelScope.launch {
+            var attempt = 0
+            while (attempt < 3) {
+                val client = McpClient(server, appVersion())
+                mcpClients[id]?.close()
+                mcpClients[id] = client
+                try {
+                    val ready = client.connect()
+                    mcpTools = mcpTools + (id to client.tools())
+                    mcpResources = mcpResources + (id to client.resources())
+                    mcpPrompts = mcpPrompts + (id to client.prompts())
+                    mcpStatus = mcpStatus + (id to ready)
+                    return@launch
+                } catch (e: Exception) {
+                    attempt++
+                    mcpStatus = mcpStatus + (id to McpStatus.Failed(e.message ?: e::class.java.simpleName))
+                    if (attempt < 3) kotlinx.coroutines.delay(2_000L * attempt)
+                }
+            }
+        }
+    }
+
+    fun disconnectServer(id: String) {
+        mcpClients.remove(id)?.close()
+        mcpStatus = mcpStatus + (id to McpStatus.Off)
+    }
+
+    /** turn one tool from "ask me" to "always allowed" and back */
+    fun setToolAutoApprove(serverId: String, tool: String, allowed: Boolean) {
+        val server = mcpServers.firstOrNull { it.id == serverId } ?: return
+        val next = if (allowed) server.autoApprove + tool else server.autoApprove - tool
+        saveServer(server.copy(autoApprove = next))
+    }
+
+    fun clearMcpLog() {
+        mcpLog = emptyList()
+    }
+
+    /** one approved call: run it, log it, and hand the answer back to the conversation */
+    fun runTool(serverId: String, tool: String, input: String) {
+        val server = mcpServers.firstOrNull { it.id == serverId } ?: return
+        viewModelScope.launch {
+            val client = mcpClients[serverId] ?: McpClient(server, appVersion()).also { mcpClients[serverId] = it }
+            val started = System.currentTimeMillis()
+            val result = runCatching { client.callTool(tool, input) }
+            val output = result.getOrElse { it.message ?: it::class.java.simpleName }
+            mcpLog = (listOf(
+                McpLogLine(started, server.name, tool, input, output, result.isSuccess),
+            ) + mcpLog).take(200)
+            chat = chat.map { m ->
+                if (m.calls.none { it.serverId == serverId && it.tool == tool }) m else m.copy(
+                    calls = m.calls.map { c ->
+                        if (c.serverId == serverId && c.tool == tool) c.copy(output = output, running = false) else c
+                    },
+                )
+            }
+            if (result.isSuccess) sendChat(toolResultLine(server.name, tool, output))
+        }
+    }
+
+    fun readResourceIntoChat(serverId: String, uri: String) {
+        val server = mcpServers.firstOrNull { it.id == serverId } ?: return
+        viewModelScope.launch {
+            val client = mcpClients[serverId] ?: McpClient(server, appVersion()).also { mcpClients[serverId] = it }
+            val started = System.currentTimeMillis()
+            val result = runCatching { client.readResource(uri) }
+            val text = result.getOrElse { it.message ?: "error" }
+            mcpLog = (listOf(McpLogLine(started, server.name, "resource $uri", "", text, result.isSuccess)) + mcpLog).take(200)
+            if (result.isSuccess) sendChat("Context from " + server.name + " (" + uri + "):\n" + text.take(4000))
+        }
+    }
+
+    private fun appVersion(): String =
+        runCatching { getApplication<Application>().packageManager.getPackageInfo(getApplication<Application>().packageName, 0).versionName }.getOrNull().orEmpty().ifBlank { "1.3.0" }
+
+    fun setBuild(b: BuildSettings) = updateSettings { it.copy(build = b) }
+
+    fun setPaletteKey(key: String) = updateSettings { it.copy(themePaletteKey = key) }
+
+    fun toggleFavorite(k: Kind) {
+        favorites = if (k in favorites) favorites - k else favorites + k
+        favoritesVersion++
+    }
+
+    /* ---------- projects ---------- */
+    fun open(id: String) {
+        val m = store.meta(id) ?: return
+        val loaded = store.doc(id) ?: blankDoc()
+        /* a document that had to come back from a backup says so once, instead of quietly changing */
+        if (store.lastRecovery == id) {
+            store.lastRecovery = null
+            notice = strings.restoredFromBackup
+        }
+        meta = m
+        doc = loaded
+        undoStack.clear(); redoStack.clear()
+        selectedFrameId = loaded.frames.firstOrNull()?.id
+        selectedPartId = null
+        route = Route.Designer
+    }
+
+    /** a new project starts empty: one screen, and the person fills it */
+    fun createNew() {
+        val m = store.create(blankDoc(), strings.newProject)
+        refresh()
+        open(m.id)
+    }
+
+
+    fun duplicateProject(id: String) {
+        store.duplicate(id, strings.copyOf)?.let { refreshAfterWrite() }
+    }
+
+    fun deleteProject(id: String) {
+        store.remove(id)
+        refresh()
+        notice = strings.projectDeleted
+    }
+
+    /** code pasted into the import sheet: the same project the code was copied from */
+    fun importText(text: String): Boolean = importBundle(ai.m3ecanvas.data.ProjectBundleCodec.readCode(text))
+
+    /** a zip or a .bnaa the person picked, put back exactly as it was */
+    fun importFile(bytes: ByteArray, name: String?): Boolean =
+        importBundle(ai.m3ecanvas.data.ProjectBundleCodec.readAny(bytes, name))
+
+    private fun importBundle(bundle: ai.m3ecanvas.data.ProjectBundle?): Boolean {
+        if (bundle == null || (bundle.doc.frames.isEmpty() && bundle.doc.groups.isEmpty())) {
+            notice = strings.importFailed
+            return false
+        }
+        val m = store.importBundle(bundle)
+        refresh()
+        notice = strings.projectAdded
+        open(m.id)
+        return true
+    }
+
+    /** what leaves the device for a project: document plus every file it holds */
+    fun bundleFor(id: String?): ai.m3ecanvas.data.ProjectBundle? = id?.let { store.bundleOf(it) }
+
+    fun renameProject(id: String, name: String) {
+        val d = store.doc(id) ?: return
+        val m = store.meta(id) ?: return
+        store.save(m, d.copy(title = name)); forgetDocs()
+        if (meta?.id == id) meta = store.meta(id)
+        refresh()
+    }
+
+    /* ---------- editing ---------- */
+    fun edit(record: Boolean = true, block: (Doc) -> Doc) {
+        val cur = doc ?: return
+        val next = block(cur)
+        if (next === cur) return
+        if (record) {
+            undoStack.addLast(cur)
+            if (undoStack.size > 60) undoStack.removeFirst()
+            redoStack.clear()
+        }
+        doc = next
+        persist()
+    }
+
+    private fun persist() {
+        val m = meta ?: return
+        val d = doc ?: return
+        meta = store.save(m, d); forgetDocs()
+        refresh()
+    }
+
+    val canUndo get() = undoStack.isNotEmpty()
+    val canRedo get() = redoStack.isNotEmpty()
+
+    fun undo() {
+        val cur = doc ?: return
+        val prev = undoStack.removeLastOrNull() ?: return
+        redoStack.addLast(cur)
+        doc = prev
+        persist()
+    }
+
+    fun redo() {
+        val cur = doc ?: return
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.addLast(cur)
+        doc = next
+        persist()
+    }
+
+    fun updateTheme(block: (Theme) -> Theme) = edit { d ->
+        d.copy(theme = ThemeDoc.of(block(d.themeOrDefault)))
+    }
+
+    fun setPalette(key: String) = edit { it.copy(paletteKey = key) }
+
+    fun setCustomPalette(p: ai.m3ecanvas.core.Palette) = edit { it.copy(customPalette = p, paletteKey = "custom") }
+
+    fun setDynamic(on: Boolean) = edit { it.copy(dynamicColor = on) }
+
+    fun setPlatform(p: String) = edit { it.copy(platform = p) }
+
+    fun setPromptOptions(list: List<String>) = edit { it.copy(promptOptions = list) }
+
+    fun setTitle(title: String) = edit { it.copy(title = title) }
+
+    fun setBrief(brief: String) = edit { it.copy(brief = brief) }
+
+    /** the parts drawn on one screen, in canvas order */
+    fun groupsOn(frameId: String, d: Doc? = doc): List<Group> {
+        if (d == null) return emptyList()
+        val widths = estimatedWidths(d.groups, d.themeOrDefault.emphasized)
+        return d.groups.filter { frameOfGroup(it, d.frames, widths)?.id == frameId }
+    }
+
+    /** the chip above a screen swaps it between the phone and the desktop preset */
+    fun toggleFrameDevice(frameId: String) {
+        updateFrame(frameId) { f ->
+            if (isPhoneFrame(f)) f.copy(w = DESKTOP_W, h = DESKTOP_H) else f.copy(w = null, h = null)
+        }
+    }
+
+    fun selectFirstPartOfKind(kind: Kind) {
+        val d = doc ?: return
+        val item = d.groups.flatMap { it.items }.firstOrNull { it.kind == kind } ?: return
+        selectedPartId = item.id
+    }
+
+    fun addPart(kind: Kind) {
+        val d = doc ?: return
+        val frame = d.frames.firstOrNull { it.id == selectedFrameId } ?: d.frames.firstOrNull()
+        if (frame == null) {
+            notice = strings.needsScreen
+            return
+        }
+        val it = makeItem(kind, strings)
+        val widths = estimatedWidths(d.groups, d.themeOrDefault.emphasized)
+        /* a new part lands under what is already on the screen, on the layout margin */
+        val mine = d.groups.filter { frameOfGroup(it, d.frames, widths)?.id == frame.id }
+        val bb = mine.map { ai.m3ecanvas.core.groupBounds(it, widths) }
+        val y = (bb.maxOfOrNull { r -> r.b } ?: (frame.y + 88)) + 16
+        val x = frame.x + (if (kind in ai.m3ecanvas.core.FULL_WIDTH) 0 else PHONE_MARGIN)
+        val g = Group(uid(), x, y, if (ai.m3ecanvas.core.spec(kind).connectAxis == ShapeAxis.Y) ShapeAxis.Y else ShapeAxis.X, listOf(it))
+        edit { cur -> cur.copy(groups = cur.groups + pullInto(g, frame, widths)) }
+        selectedFrameId = frame.id
+        selectedPartId = it.id
+        notice = strings.partAdded
+    }
+
+    /** a part let go over the canvas: it lands where the finger was, inside the nearest screen */
+    fun dropPart(kind: Kind, x: Int, y: Int) {
+        val d = doc ?: return
+        val frame = d.frames.minByOrNull { f ->
+            val fr = ai.m3ecanvas.core.frameRect(f)
+            val dx = when {
+                x < fr.l -> fr.l - x
+                x > fr.r -> x - fr.r
+                else -> 0
+            }
+            val dy = when {
+                y < fr.t -> fr.t - y
+                y > fr.b -> y - fr.b
+                else -> 0
+            }
+            dx + dy
+        } ?: run { notice = strings.needsScreen; return }
+        val fr = ai.m3ecanvas.core.frameRect(frame)
+        val item = makeItem(kind, strings)
+        val widths = estimatedWidths(d.groups, d.themeOrDefault.emphasized)
+        val g = Group(uid(), x, y, ShapeAxis.X, listOf(item))
+        val bb = ai.m3ecanvas.core.groupBounds(g, widths)
+        val w = bb.r - bb.l
+        val h = bb.b - bb.t
+        val nx = x.coerceIn(fr.l, (fr.r - w).coerceAtLeast(fr.l))
+        val ny = y.coerceIn(fr.t, (fr.b - h).coerceAtLeast(fr.t))
+        val placed = g.copy(x = nx, y = ny)
+        edit { cur -> cur.copy(groups = cur.groups + pullInto(placed, frame, estimatedWidths(cur.groups, cur.themeOrDefault.emphasized))) }
+        selectedFrameId = frame.id
+        selectedPartId = item.id
+        notice = strings.partAdded
+    }
+
+    fun updatePart(id: String, block: (Item) -> Item) = edit { d ->
+        d.copy(groups = d.groups.map { g -> g.copy(items = g.items.map { if (it.id == id) block(it) else it }) })
+    }
+
+    fun deletePart(id: String) {
+        selectedPartId = null
+        edit { d -> d.copy(groups = d.groups.filterNot { g -> g.items.any { it.id == id } }) }
+    }
+
+    fun movePart(id: String, dx: Int, dy: Int) = edit { d ->
+        d.copy(groups = d.groups.map { g -> if (g.items.any { it.id == id }) g.copy(x = g.x + dx, y = g.y + dy) else g })
+    }
+
+    /** a dragged size handle: the width every part honours, the height only where the part has one */
+    fun resizePart(id: String, width: Int?, height: Int?) = updatePart(id) { item ->
+        item.copy(
+            size = width?.coerceIn(48, 1200) ?: item.size,
+            size2 = if (height != null && ai.m3ecanvas.core.resizeHeightHonoured(item.kind)) {
+                height.coerceIn(48, 1600)
+            } else {
+                item.size2
+            },
+        )
+    }
+
+    fun moveGroup(id: String, x: Int, y: Int) = edit { d ->
+        d.copy(groups = d.groups.map { g -> if (g.id == id) g.copy(x = x, y = y) else g })
+    }
+
+    /** bring the selected part forward or back in the canvas order */
+    fun reorderPart(id: String, up: Boolean) = edit { d ->
+        val idx = d.groups.indexOfFirst { g -> g.items.any { it.id == id } }
+        if (idx < 0) return@edit d
+        val target = if (up) (idx + 1).coerceAtMost(d.groups.size - 1) else (idx - 1).coerceAtLeast(0)
+        if (target == idx) return@edit d
+        val list = d.groups.toMutableList()
+        val g = list.removeAt(idx)
+        list.add(target, g)
+        d.copy(groups = list)
+    }
+
+    fun addFrame() = edit { d ->
+        val last = d.frames.lastOrNull()
+        val x = if (last == null) 0 else ai.m3ecanvas.core.frameRect(last).r + ai.m3ecanvas.core.FRAME_GAP
+        val f = Frame(uid(), "${strings.screenWord} ${d.frames.size + 1}", x, 0)
+        d.copy(frames = d.frames + f)
+    }.also {
+        selectedFrameId = doc?.frames?.lastOrNull()?.id
+        notice = strings.screenAdded
+    }
+
+    /** a page made from an event: added, named, selected, and its id handed back so the event can point at it */
+    fun addFrameLinked(): String? {
+        val d = doc ?: return null
+        val last = d.frames.lastOrNull()
+        val x = if (last == null) 0 else ai.m3ecanvas.core.frameRect(last).r + ai.m3ecanvas.core.FRAME_GAP
+        val f = Frame(uid(), "${strings.screenWord} ${d.frames.size + 1}", x, 0)
+        edit { it.copy(frames = it.frames + f) }
+        selectedFrameId = f.id
+        notice = strings.eventAdded
+        return f.id
+    }
+
+    fun updateFrame(id: String, block: (Frame) -> Frame) = edit { d ->
+        d.copy(frames = d.frames.map { if (it.id == id) block(it) else it })
+    }
+
+    fun deleteFrame(id: String) = edit { d ->
+        if (d.frames.size <= 1) d
+        else d.copy(
+            frames = d.frames.filterNot { it.id == id },
+            groups = d.groups.filterNot { g -> frameOfGroup(g, d.frames, estimatedWidths(d.groups, d.themeOrDefault.emphasized))?.id == id },
+        )
+    }
+
+    private var tidyBefore: List<Group>? = null
+
+    val canUndoTidy get() = tidyBefore != null
+
+    fun tidy() {
+        val d = doc ?: return
+        val frame = d.frames.firstOrNull { it.id == selectedFrameId } ?: d.frames.firstOrNull() ?: return
+        val widths = estimatedWidths(d.groups, d.themeOrDefault.emphasized)
+        val next = tidyFrame(d.groups, frame, d.frames, widths) ?: return
+        tidyBefore = d.groups
+        edit { cur -> cur.copy(groups = next) }
+        notice = strings.tidied
+    }
+
+    fun undoTidy() {
+        val before = tidyBefore ?: return
+        tidyBefore = null
+        edit { cur -> cur.copy(groups = before) }
+    }
+
+    fun clearCanvas() = edit { d ->
+        val f = d.frames.firstOrNull() ?: return@edit d
+        d.copy(groups = emptyList(), frames = listOf(f.copy(x = 0, y = 0)))
+    }.also { selectedPartId = null }
+
+    fun addDrop(kind: Kind, frameId: String, x: Int, y: Int) {
+        val d = doc ?: return
+        val frame = d.frames.firstOrNull { it.id == frameId } ?: return
+        val item = makeItem(kind, strings)
+        val g = Group(uid(), x, y, if (ai.m3ecanvas.core.spec(kind).connectAxis == ShapeAxis.Y) ShapeAxis.Y else ShapeAxis.X, listOf(item))
+        edit { cur -> cur.copy(groups = cur.groups + pullInto(g, frame, estimatedWidths(cur.groups, cur.themeOrDefault.emphasized))) }
+        selectedPartId = item.id
+        selectedFrameId = frameId
+    }
+
+    /** the items in the designer's z order, for the layers panel */
+    fun layerGroups(d: Doc): List<Group> {
+        val widths = estimatedWidths(d.groups, d.themeOrDefault.emphasized)
+        val frame = d.frames.firstOrNull { it.id == selectedFrameId } ?: d.frames.firstOrNull()
+        if (frame == null) return emptyList()
+        return d.groups.filter { frameOfGroup(it, d.frames, widths)?.id == frame.id }
+    }
+
+    fun applyDocText(text: String): Boolean = try {
+        val next = DocJson.decodeFromString(Doc.serializer(), text)
+        if (next.frames.isEmpty()) false else { replaceDoc(next); true }
+    } catch (e: Exception) {
+        false
+    }
+
+    fun replaceDoc(next: Doc, record: Boolean = true) {
+        edit(record) { next }
+        selectedFrameId = next.frames.firstOrNull()?.id
+    }
+
+    fun paletteFor(d: Doc) = paletteOf(d.paletteKey, d.customPalette, d.themeOrDefault)
+
+    fun screenSizeOf(frame: Frame) = ai.m3ecanvas.core.frameSizeOf(frame)
+
+    fun announce(text: String) {
+        notice = text
+    }
+
+    /* ---------- the assistant ---------- */
+    var chat by mutableStateOf(listOf<ChatMessage>())
+        private set
+
+    var aiBusy by mutableStateOf(false)
+        private set
+
+    var aiError by mutableStateOf<String?>(null)
+        private set
+
+    private val client = AiClient()
+
+    /* streaming arrives on a worker thread; the conversation is state, and state belongs to the main one */
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun clearChat() {
+        chat = emptyList()
+        aiError = null
+    }
+
+    fun sendChat(prompt: String) {
+        val text = prompt.trim()
+        if (text.isEmpty() || aiBusy) return
+        val ai = settings.ai
+        if (!client.hasKey(ai)) {
+            aiError = strings.keyMissing
+            return
+        }
+        aiError = null
+        chat = chat + ChatMessage("user", text)
+        if (settings.ai.advanced.stream) chat = chat + ChatMessage("assistant", "")
+        aiBusy = true
+        var followUp: String? = null
+        viewModelScope.launch {
+            try {
+                val d = doc
+                val system = if (d == null || d.groups.isEmpty()) {
+                    AI_GUIDE + "\n\nWrite every label, title and note in " + (if (lang.rtl) "Arabic" else "English") + "."
+                } else {
+                    AI_EDIT_GUIDE + "\n\n" + AI_GUIDE
+                }
+                val user = if (d == null) {
+                    "Sketch this app: " + text
+                } else {
+                    "The current document:\n" + DocJson.encodeToString(Doc.serializer(), d) + "\n\nRequest:\n" + text
+                }
+                val history = chat.takeLast(8).map { AiClient.Message(it.role, it.text) }
+                val ground = ai.advanced.systemPrompt.trim()
+                val fullSystem = if (ground.isBlank()) system else system + "\n\n" + ground
+                /* streaming paints the answer as it arrives; the final text is the whole of it */
+                var live = ""
+                var streaming = ai.advanced.stream
+                val specs = mutableListOf<ToolSpec>()
+                val byWire = mutableMapOf<String, Pair<McpServer, McpTool>>()
+                mcpServers.filter { it.enabled && mcpStatus[it.id] is McpStatus.Ready }.forEach { srv ->
+                    mcpTools[srv.id].orEmpty().forEach { tool ->
+                        val wire = wireName(srv, tool)
+                        specs += ToolSpec(wire, tool.title.ifBlank { tool.name }, tool.description.ifBlank { tool.name }, tool.schema)
+                        byWire[wire] = srv to tool
+                    }
+                }
+                val turn = client.chatTurn(ai, fullSystem, history + AiClient.Message("user", user), specs) { delta ->
+                    main.post {
+                        if (streaming) {
+                            live += delta
+                            chat = chat.dropLast(1) + ChatMessage("assistant", live)
+                        }
+                    }
+                }
+                streaming = false
+                if (ai.advanced.stream) chat = chat.dropLast(1)
+                val design = client.parseDoc(turn.text)
+                val prose = if (design != null) design.brief.ifBlank { strings.aiDesignReady } else turn.text.trim()
+                val cards = turn.calls.mapNotNull { call ->
+                    byWire[call.wireName]?.let { (srv, tool) ->
+                        ToolCallCard(srv.id, srv.name, tool.name, call.arguments, running = tool.name in srv.autoApprove)
+                    }
+                }
+                chat = chat + ChatMessage("assistant", prose.ifBlank { strings.aiDesignReady }, design, calls = cards)
+                /* the tools the person already trusts run without a second question */
+                val trusted = cards.filter { c -> mcpServers.firstOrNull { it.id == c.serverId }?.autoApprove?.contains(c.tool) == true }
+                if (trusted.isNotEmpty()) {
+                    val lines = StringBuilder()
+                    trusted.forEach { c ->
+                        val client = mcpClients[c.serverId] ?: mcpServers.firstOrNull { it.id == c.serverId }?.let { McpClient(it, appVersion()) }
+                        val started = System.currentTimeMillis()
+                        val outcome = runCatching { client?.callTool(c.tool, c.input) ?: "" }
+                        val out = outcome.getOrElse { it.message ?: "error" }
+                        mcpLog = (listOf(McpLogLine(started, c.server, c.tool, c.input, out, outcome.isSuccess)) + mcpLog).take(200)
+                        chat = chat.map { m ->
+                            if (m.calls.none { it.serverId == c.serverId && it.tool == c.tool }) m else m.copy(
+                                calls = m.calls.map { k -> if (k.serverId == c.serverId && k.tool == c.tool) k.copy(output = out, running = false) else k },
+                            )
+                        }
+                        lines.append(toolResultLine(c.server, c.tool, out)).append("\n")
+                    }
+                    followUp = lines.toString()
+                }
+            } catch (e: Exception) {
+                aiError = e.message ?: strings.connectionFailed
+            } finally {
+                aiBusy = false
+            }
+            followUp?.let { results -> kotlinx.coroutines.delay(120); sendChat(results) }
+        }
+    }
+
+    /** the model names a tool flat; the server is folded into the name so two servers can share one */
+    private fun wireName(server: McpServer, tool: McpTool): String {
+        val slug = (server.name.ifBlank { server.id }).lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifBlank { "srv" }
+        return (slug + "__" + tool.name).replace(Regex("[^a-zA-Z0-9_-]"), "_").take(64)
+    }
+
+    private fun toolResultLine(server: String, tool: String, output: String): String =
+        "Tool result from " + server + "." + tool + ":\n" + output.take(4000)
+
+    fun applyChatDesign(message: ChatMessage) {
+        val d = message.design ?: return
+        if (doc == null) {
+            val m = store.create(d, d.title.ifBlank { strings.untitledProject })
+            refresh()
+            open(m.id)
+        } else {
+            val merged = d.copy(
+                title = doc?.title?.takeIf { it.isNotBlank() } ?: d.title,
+                paletteKey = d.paletteKey,
+                theme = d.theme ?: doc?.theme,
+            )
+            replaceDoc(merged)
+        }
+        chat = chat.map { if (it === message) it.copy(applied = true) else it }
+        route = Route.Designer
+    }
+}

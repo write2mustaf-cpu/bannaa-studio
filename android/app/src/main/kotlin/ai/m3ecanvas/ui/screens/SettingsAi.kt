@@ -1,0 +1,465 @@
+package ai.m3ecanvas.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import kotlin.math.absoluteValue
+import androidx.compose.foundation.text.KeyboardOptions
+import ai.m3ecanvas.data.AiClient
+import ai.m3ecanvas.data.AiSettings
+import ai.m3ecanvas.data.ConnResult
+import ai.m3ecanvas.core.Strings
+import ai.m3ecanvas.data.Provider
+import ai.m3ecanvas.data.RemoteModel
+import ai.m3ecanvas.ui.AppModel
+import ai.m3ecanvas.ui.components.AppCard
+import ai.m3ecanvas.ui.components.AppDialog
+import ai.m3ecanvas.ui.components.AppField
+import ai.m3ecanvas.ui.components.Capsule
+import ai.m3ecanvas.ui.components.M3Icons
+import ai.m3ecanvas.ui.components.PrimaryCapsule
+import ai.m3ecanvas.ui.components.ThinRule
+import ai.m3ecanvas.ui.components.TextPill
+import ai.m3ecanvas.ui.theme.Radii
+import kotlinx.coroutines.launch
+
+/**
+ * The assistant's own card: a grid of providers, and for the chosen one its endpoint, its key and
+ * its model — each kept apart from the others. The advanced settings and the connection test sit
+ * under it, so a failure says why and how long it took.
+ */
+@Composable
+fun AiSettingsCard(model: AppModel) {
+    val s = model.strings
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+
+    var ai by remember(model.settings.ai) { mutableStateOf(model.settings.ai) }
+    var query by remember { mutableStateOf("") }
+    var showKey by remember { mutableStateOf(false) }
+    var advanced by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<ConnResult?>(null) }
+    var modelsOpen by remember { mutableStateOf(false) }
+
+    fun commit(next: AiSettings) {
+        ai = next.remember()
+        model.setAi(ai)
+    }
+
+    val providers = AiClient.PROVIDERS.filter {
+        query.isBlank() || it.label.contains(query, true) || it.key.contains(query, true)
+    }
+
+    SettingsCard(s.ai, "smart_toy", s.aiSectionBody) {
+        AppField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(s.searchProviders) },
+            leadingIcon = { Icon(M3Icons.of("search"), null, Modifier.size(18.dp)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        providers.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { p ->
+                    ProviderTile(
+                        provider = p,
+                        selected = ai.provider == p.key,
+                        state = providerState(ai, p, result),
+                        s = s,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            result = null
+                            commit(ai.forProvider(p.key, p.baseUrl, p.model))
+                        },
+                    )
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
+        ThinRule()
+        Spacer(Modifier.height(8.dp))
+
+        AppField(
+            value = ai.baseUrl,
+            onValueChange = { commit(ai.copy(baseUrl = it)) },
+            label = { Text(s.endpointLabel) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Capsule(s.resetEndpoint, {
+                val p = AiClient.provider(ai.provider)
+                commit(ai.copy(baseUrl = p.baseUrl))
+            }, tonal = true, icon = M3Icons.of("refresh"))
+            Capsule(s.modelsTitle, { modelsOpen = true }, tonal = true, icon = M3Icons.of("layers"))
+        }
+        Spacer(Modifier.height(6.dp))
+
+        AppField(
+            value = ai.model,
+            onValueChange = { commit(ai.copy(model = it)) },
+            label = { Text(s.model) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(6.dp))
+
+        AppField(
+            value = ai.key,
+            onValueChange = { commit(ai.copy(key = it)) },
+            label = { Text(s.apiKey) },
+            singleLine = true,
+            visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Capsule(if (showKey) s.hideKey else s.showKey, { showKey = !showKey }, tonal = true, icon = M3Icons.of("info"))
+            Capsule(s.pasteKey, {
+                val text = clipboard.getText()?.text.orEmpty()
+                if (text.isNotBlank()) commit(ai.copy(key = text.trim()))
+            }, tonal = true, icon = M3Icons.of("content_copy"))
+        }
+        Text(
+            if (AiClient.provider(ai.provider).needsKey) s.keyStoredEncrypted else s.keyNotNeeded,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 6.dp),
+        )
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Capsule(s.getKey, {
+                val p = AiClient.provider(ai.provider)
+                if (p.keysUrl.isNotBlank()) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(p.keysUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }, tonal = true, icon = M3Icons.of("link"), modifier = Modifier.weight(1f))
+            Capsule(s.advancedSettings, { advanced = !advanced }, selected = advanced, icon = M3Icons.of("tune"), modifier = Modifier.weight(1f))
+        }
+
+        if (advanced) {
+            Spacer(Modifier.height(8.dp))
+            Text(s.temperatureLabel + ": " + String.format("%.1f", ai.advanced.temperature), style = MaterialTheme.typography.bodySmall)
+            Slider(
+                value = ai.advanced.temperature,
+                onValueChange = { commit(ai.copy(advanced = ai.advanced.copy(temperature = it))) },
+                valueRange = 0f..2f,
+                steps = 19,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppField(
+                    value = ai.advanced.maxTokens.toString(),
+                    onValueChange = { v -> v.filter { it.isDigit() }.toIntOrNull()?.let { n -> commit(ai.copy(advanced = ai.advanced.copy(maxTokens = n))) } },
+                    label = { Text(s.maxTokensLabel) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+                AppField(
+                    value = ai.advanced.timeoutSeconds.toString(),
+                    onValueChange = { v -> v.filter { it.isDigit() }.toIntOrNull()?.let { n -> commit(ai.copy(advanced = ai.advanced.copy(timeoutSeconds = n))) } },
+                    label = { Text(s.timeoutLabel) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Switch(
+                checked = ai.advanced.stream,
+                onCheckedChange = { on -> commit(ai.copy(advanced = ai.advanced.copy(stream = on))) },
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Text(s.streamingLabel, style = MaterialTheme.typography.bodyMedium)
+            Text(s.streamingBody, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(6.dp))
+            AppField(
+                value = ai.advanced.systemPrompt,
+                onValueChange = { commit(ai.copy(advanced = ai.advanced.copy(systemPrompt = it))) },
+                label = { Text(s.systemPromptLabel) },
+                minLines = 2,
+                maxLines = 5,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        PrimaryCapsule(
+            if (testing) s.aiThinking else s.testConnection,
+            {
+                if (!testing) {
+                    testing = true
+                    result = null
+                    scope.launch {
+                        result = AiClient().test(ai)
+                        testing = false
+                    }
+                }
+            },
+            icon = M3Icons.of("run"),
+            enabled = !testing,
+        )
+        result?.let { r ->
+            Column(Modifier.padding(top = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        M3Icons.of(if (r.ok) "check_circle" else "info"),
+                        null,
+                        Modifier.size(16.dp),
+                        tint = if (r.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (r.ok) s.connectionOk else s.connectionFailed,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (r.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(s.latencyLabel + ": " + s.millisText(r.millis), style = MaterialTheme.typography.labelSmall)
+                }
+                Text(
+                    r.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+    }
+
+    if (modelsOpen) {
+        ModelsDialog(
+            s = s,
+            ai = ai,
+            onPick = { id -> commit(ai.copy(model = id)); modelsOpen = false },
+            onFavorite = { id -> commit(ai.toggleFavorite(id)) },
+            onDismiss = { modelsOpen = false },
+        )
+    }
+}
+
+/** the dot beside a provider's name: ready, never set up, or the last test said no */
+private enum class ProviderState { Ready, Unset, Error }
+
+private fun providerState(ai: AiSettings, p: Provider, result: ConnResult?): ProviderState {
+    if (result != null && !result.ok && ai.provider == p.key) return ProviderState.Error
+    val configured = ai.isConfigured(p.key) || (ai.provider == p.key && ai.baseUrl.isNotBlank() && ai.model.isNotBlank())
+    val hasKey = if (ai.provider == p.key) ai.key.isNotBlank() else ai.saved[p.key]?.key?.isNotBlank() == true
+    return if (configured && (hasKey || !p.needsKey)) ProviderState.Ready else ProviderState.Unset
+}
+
+@Composable
+private fun ProviderTile(
+    provider: Provider,
+    selected: Boolean,
+    state: ProviderState,
+    s: Strings,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Surface(
+        onClick = onClick,
+        shape = Radii.tile,
+        color = bg,
+        contentColor = fg,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = modifier,
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProviderMark(provider.label, selected)
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(provider.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(
+                    when (state) {
+                        ProviderState.Ready -> s.providerConnected
+                        ProviderState.Unset -> s.providerNotSet
+                        ProviderState.Error -> s.providerErrorState
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (state) {
+                        ProviderState.Ready -> if (selected) fg else MaterialTheme.colorScheme.primary
+                        ProviderState.Error -> MaterialTheme.colorScheme.error
+                        ProviderState.Unset -> if (selected) fg else MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** a provider's initial in its own colour: no logo files, and it reads at a glance */
+@Composable
+private fun ProviderMark(label: String, onPrimary: Boolean) {
+    val hue = (label.hashCode().absoluteValue % 360).toFloat()
+    val color = if (onPrimary) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f) else Color.hsl(hue, 0.45f, 0.55f)
+    Box(
+        Modifier.size(28.dp).background(color, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label.take(1).uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (onPrimary) MaterialTheme.colorScheme.onPrimary else Color.White,
+        )
+    }
+}
+
+/** the provider's own model list: search, favourites, whatever capabilities it publishes */
+@Composable
+private fun ModelsDialog(
+    s: Strings,
+    ai: AiSettings,
+    onPick: (String) -> Unit,
+    onFavorite: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var models by remember { mutableStateOf<List<RemoteModel>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var manual by remember { mutableStateOf("") }
+
+    LaunchedEffect(ai.provider, ai.baseUrl) {
+        loading = true
+        error = null
+        val outcome = runCatching { AiClient().models(ai) }
+        models = outcome.getOrDefault(emptyList())
+        error = outcome.exceptionOrNull()?.message
+        loading = false
+    }
+
+    val favorites = ai.favoritesOf(ai.provider).toSet()
+    val shown = models.filter { query.isBlank() || it.id.contains(query, true) }
+        .sortedWith(compareByDescending<RemoteModel> { it.id in favorites }.thenBy { it.id })
+
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(s.modelsTitle) },
+        text = {
+            Column {
+                AppField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(s.searchModels) },
+                    leadingIcon = { Icon(M3Icons.of("search"), null, Modifier.size(18.dp)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                when {
+                    loading -> Text(s.loading, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                    error != null && models.isEmpty() -> Text(
+                        s.connectionFailed + ": " + error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    models.isEmpty() -> Text(s.noModels, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
+                LazyColumn(Modifier.fillMaxWidth().height(300.dp).padding(top = 6.dp)) {
+                    items(shown, key = { it.id }) { m ->
+                        Surface(
+                            onClick = { onPick(m.id) },
+                            shape = Radii.tile,
+                            color = if (m.id == ai.model) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            contentColor = if (m.id == ai.model) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        ) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(m.id, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                    val caps = buildList {
+                                        m.context?.let { add(s.contextLabel + " " + compact(it)) }
+                                        m.vision?.let { if (it) add(s.imagesLabel) }
+                                        m.tools?.let { if (it) add(s.toolsCapLabel) }
+                                    }
+                                    if (caps.isNotEmpty()) {
+                                        Text(
+                                            caps.joinToString(" · "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (m.id == ai.model) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                IconButton(onClick = { onFavorite(m.id) }) {
+                                    Icon(
+                                        M3Icons.of(if (m.id in favorites) "star" else "star_border"),
+                                        s.favoriteModels,
+                                        Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                AppField(
+                    value = manual,
+                    onValueChange = { manual = it },
+                    placeholder = { Text(s.manualModel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (manual.isNotBlank()) {
+                    Capsule(s.done, { onPick(manual.trim()) }, tonal = true, icon = M3Icons.of("check"), modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        },
+        confirmButton = { TextPill(onClick = onDismiss) { Text(s.close) } },
+    )
+}
+
+private fun compact(n: Int): String = when {
+    n >= 1_000_000 -> (n / 1_000_000) .toString() + "M"
+    n >= 1000 -> (n / 1000).toString() + "K"
+    else -> n.toString()
+}

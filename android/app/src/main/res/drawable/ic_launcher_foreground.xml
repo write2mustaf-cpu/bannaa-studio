@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- three white pieces that stack into a screen: a bar, a card, and the button that builds it -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32,30h44a6,6 0 0 1 6,6v7a6,6 0 0 1 -6,6h-44a6,6 0 0 1 -6,-6v-7a6,6 0 0 1 6,-6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32,55h24a6,6 0 0 1 6,6v17a6,6 0 0 1 -6,6h-24a6,6 0 0 1 -6,-6v-17a6,6 0 0 1 6,-6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M68,66m-12,0a12,12 0 1 0 24,0a12,12 0 1 0 -24,0" />
+</vector>

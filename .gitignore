@@ -1,0 +1,10 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/runtime/build/
+android/macrobenchmark/build/
+android/local.properties
+android/keystore.properties
+.idea/
+*.iml
+.DS_Store

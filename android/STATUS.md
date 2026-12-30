@@ -1,0 +1,302 @@
+# Where the app stands
+
+The requirement list is large, so it is being done in the order the request gave, with proof for each
+step before the next one starts. This file is the honest scoreboard.
+
+## Done, with evidence
+
+### 1. The APK is built on the device (no toolchain, no network)
+
+* `build/apk/Axml.kt`, `Arsc.kt`, `Png.kt`, `Manifest.kt`, `ApkAssembler.kt` — the manifest, the
+  resource table, the icon and the zip are written byte by byte; apksig signs it.
+* `runtime/` module — a 1495-class dex renderer (plain `View`, no Compose) compiled with the app and
+  carried as `assets/runtime/classes*.dex`; a built APK runs it against `assets/m3e/design.json`.
+* Verified with the SDK tools: `aapt2 dump badging`, `aapt2 dump resources`, `aapt2 dump xmltree`,
+  `apksigner verify`, `zipalign -c`, `dexdump`. See `BUILD.md`.
+* Tests: `ApkBuildTest` (3) builds a signed APK, refuses a bad package name, exports the Studio
+  project and explains the AAB limit. `RuntimeTest` (3) draws, taps through a button and goes back.
+* The build screen now shows what the device can really do, takes package/version/orientation/icon,
+  creates signing keys on the device, and has a copyable log. The old "aapt2, Kotlin, D8,
+  android.jar ship inside the app" text is gone — it was not true.
+
+Totals after that step: **43 unit tests**; after the phase 1 fix: **49, all passing**.
+
+### Phase 2 — every door leads to the room it names (1.0.4)
+
+**What was broken.** `Route.Code` was requested from one place only — the welcome card — and only
+when a project was already open; the welcome is shown once, and `open()` lands on the designer, so the
+editor was unreachable after the first launch. The same welcome card silently fell back to the library.
+Three more controls named one thing and did another: the rail's "GitHub" tile opened the settings, the
+projects screen's "language" icon opened a link dialog, and the "visual designer" card opened the
+library.
+
+**What changed.**
+
+* `AppModel.openCode()` / `openDesigner()` create a project when the library is empty, so no door
+  bounces back. `Route.Code`'s guard is gone from `App.kt`.
+* Four real ways in: welcome card, project card menu, designer overflow (phones), designer rail
+  (tablets). The fake GitHub tile is now the code tile.
+* Library safety: `Store` keeps the previous version of every project in `backups/` (one snapshot per
+  minute, five kept), a document that no longer decodes is restored from the newest backup and says so
+  through `lastRecovery` → a notice, deleting keeps a copy first, and `index.json` carries a `version`
+  that older files are migrated to while the original is kept.
+* Projects screen: top bar is the logo, the search and one assistant button; import, open-from-link,
+  export-all and the storage note moved to the settings' library section; the card footer no longer
+  lays buttons over the name; deleting asks first.
+
+**Proof.** `StoreRecoveryTest` (5), `NavigationTest` (5), `ProjectsScreenTest` (6) — the last one
+measures the name and the open button on 320/360/412dp and asserts they do not intersect.
+Full suite: **102 tests, 0 failures, 0 errors** (11 skipped with a stated reason).
+`aapt2 dump badging`: `versionCode='5' versionName='1.0.4'`; signed, SHA-256 of the APK
+`6a0c09d2cda3767c88fcc69c0782c07d0e6cfe435ef50c2053dfce4a02b4b44a`.
+
+**Still not true, and not claimed.** The code editor edits the project document as JSON, not Kotlin
+files; the on-device APK build still runs the bundled renderer, not compiled user code; nothing here
+was installed on a real phone.
+
+### Phase 3 — the project is files, and the editor is a real one (1.0.5)
+
+**What was there.** One text box holding `design.json`. No files, no tabs, no way to open the Kotlin
+the app itself generates, no search, no undo, no autosave — and whatever you typed went nowhere except
+back into the design.
+
+**What changed.**
+
+* `data/ProjectFiles.kt` — a project is a folder: the generated Gradle project plus `design.json`.
+  Written once on first open (`ensure`), never regenerated behind the person's back; `regenerate`
+  saves the old files to a zip first and keeps the last three; paths that climb out of the folder are
+  refused; `zip()` for sharing.
+* `ui/editor/CodeText.kt` — a one-pass highlighter for Kotlin, JSON, XML, Markdown and properties
+  (comments, strings, numbers, keywords, annotations, tags), line starts, find-all and replace-all,
+  and `EditHistory` for undo/redo. It never edits the text, so a wrong guess costs a colour.
+* `ui/screens/CodeEditorScreen.kt` — file tree (240dp column on wide windows, a sheet on a phone),
+  tabs with close, monospace editor with a synced line-number gutter, find/replace bar with a match
+  count and previous/next, undo/redo in the top bar, autosave 700 ms after typing stops with a
+  saved/not-saved label, new file by path, share the project as a zip, and Apply for `design.json`.
+* The build reads the same folder: `BuildRequest.workspaceDir` makes `BuildEngine` copy the edited
+  files instead of generating them, and refresh `design.json` inside the copy.
+
+**Proof.** `CodeTextTest` (10), `ProjectFilesTest` (6), `CodeEditorTest` (6, including 320dp and a
+wide landscape window), `ApkBuildTest.theFilesEditedInTheEditorAreTheOnesThatLeaveThePhone`.
+Full suite: **125 tests, 0 failures, 0 errors** (11 skipped).
+Release 1.0.5 / `versionCode 6`, 8,047,059 bytes, signed, SHA-256
+`788824c1ac74796b607d35c51e0f099603bc03ab251f5d6f52167223791326b3`.
+
+**Still not true, and not claimed.** No Kotlin compiler runs on the phone: the on-device APK still
+carries the bundled renderer and renders `design.json`. The editor has no completion, no LSP and no
+git. Nothing in this phase was typed on a real device.
+
+### Phase 1 — the signing crash is fixed
+
+**Root cause.** `SigningKeys` registered BouncyCastle only when the name "BC" was free
+(`if (Security.getProvider("BC") == null) addProvider(...)`). Android already ships a cut-down
+BouncyCastle under the name "BC", so on every phone the real provider was **never** registered, and
+the very next line — `JcaContentSignerBuilder("SHA256withRSA").setProvider("BC")` — asked the
+platform's stripped provider for a signature it does not implement. BouncyCastle normalises the JCA
+name to its own form, hence the reported `no such algorithm: SHA256WITHRSA for provider BC`. The unit
+tests passed because on a JVM the name *is* free, so the real provider was registered and the defect
+was invisible.
+
+**Fix.** No provider is named any more: `JcaContentSignerBuilder("SHA256withRSA").build(key)` resolves
+through the platform's own providers (AndroidOpenSSL on a phone, SunRsaSign on the JVM). The BouncyCastle
+registration was removed; BouncyCastle is still used for the ASN.1 certificate structure only. The key
+material, the alias, the PKCS#12 file and the certificate subject are unchanged.
+
+**Evidence.**
+
+* `SigningProviderTest` puts a provider that answers nothing in the "BC" slot — the state a phone is
+  in — and then: (1) shows pinning "BC" fails with the exact reported message, (2) creates a key and
+  verifies its certificate, (3) signs an APK and has **apksig itself** verify it (`isVerified`, v2/v3,
+  one signer certificate), (4) proves the APK carries the launcher activity the manifest declares.
+  All four pass; before the fix, (2) and (3) failed with `no such algorithm: SHA256WITHRSA for provider BC`.
+* `apksigner verify -v --print-certs` on the built APK: `Verifies`, v3, `CN=Two Screens` — the device
+  key, unchanged. `zipalign -c -v 4`: `Verification successful`. `aapt2 dump badging`: `minSdk 29`,
+  `launchable-activity ai.m3ecanvas.runtime.RuntimeActivity`.
+* `RuntimeActivityTest` starts the activity a built APK starts: it inflates, paints real pixels under
+  Robolectric's native graphics, and shows a message instead of a blank window when a design is missing.
+* Suite: **49 tests, 0 failures**.
+
+**Not verified.** No phone or emulator is available here, so `adb install` and a real launch are still
+unverified; the install-time checks above are file-level (apksig, aapt2, zipalign) and activity-level
+(Robolectric), not hardware.
+
+### Phase 2 — no built-in projects, and one place handles the insets
+
+**The templates are gone.** `data/Templates.kt` is deleted, `Store.seedIfEmpty` is deleted, the six
+demo projects are no longer written on first run, the Templates row and its cards are removed from the
+projects screen, and the `templates` label is removed from both languages. A new library is empty and
+shows a real starting point: logo, "No projects yet", one line of guidance, and a filled capsule
+"Create project" (the same action as the floating button).
+
+**Existing libraries are untouched.** The seeding code was deleted rather than repurposed, and nothing
+in the update path writes or deletes a project file: `LibraryTest` creates a project, builds a second
+`AppModel` over the same store (what an update does) and asserts the title list and the document bytes
+are identical.
+
+**The raised buttons were a real inset bug.** `MainActivity` calls `enableEdgeToEdge()`, but
+`Scaffold(topBar = { … })` only pads a real `TopAppBar`; every screen here builds its own top row, so
+those rows were drawn under the status bar. The insets are now applied once, at the App root
+(`Box(Modifier.fillMaxSize().safeDrawingPadding())`), every child `Scaffold` gets
+`contentWindowInsets = WindowInsets(0, 0, 0, 0)` so nothing is padded twice, and the two screens that
+had their own `windowInsetsPadding(safeDrawing)` lost it.
+
+**Evidence.**
+
+* `InsetsTest` composes the real App on a `ComponentActivity` with edge-to-edge on, pushes a 36dp
+  status bar and a 66dp navigation bar into the window, draws the window to a bitmap and counts
+  painted pixels in both strips: **0** in English and in Arabic. With the root padding removed the same
+  test reports **2808** painted pixels under the status bar, in both languages.
+* `/tmp/insets-ar.png` at 360dp is right-to-left, Arabic, and shows the empty library.
+* `LibraryTest`: a fresh install has no projects; the first `createNew()` works; a user project survives
+  an update untouched.
+* Suite: **53 tests, 0 failures** (`:app` 48, `:runtime` 5).
+
+**Not verified.** Screens other than the projects screen are covered by the same root padding and by
+the existing layout tests, but the pixel check runs on the projects screen only (and the welcome and
+assistant screens were re-checked by layout test, not by pixels). No phone here, so the empty state and
+the inset fix are unverified on real hardware.
+
+### Section 1 — the built app answers the finger
+
+The APK the builder makes never compiles generated code: `BuildEngine.buildApk` packages the prebuilt
+runtime dex plus `design.json`, and `RuntimeActivity` shows it with `DesignView`. So the whole
+interaction surface of every produced app is one class, and that class only knew `item.action` and
+`item.actions["tab:i"]`. A search bar, a chip, a switch, a slider, a card, a list item or an app bar
+icon did nothing at all, and no field could be typed into. That is the root cause of "the app does not
+respond", and it applies to every design the tool has ever produced.
+
+What `DesignView` now does, per part:
+
+| control | behaviour |
+|---|---|
+| SearchBar, TextField | becomes a real text editor (`onCheckIsTextEditor` / `onCreateInputConnection`), keyboard opens, text is drawn as it is typed, backspace and done work, the label returns as a hint when the field is left empty |
+| Chip, Switch, Checkbox, Radio | toggles, and the drawing shows the new state (a chosen chip is filled and ticked) |
+| Tabs, BottomNav, NavRail | moves to the pressed tab and keeps it, then follows `tab:i` if the design has a destination |
+| Slider | jumps to where the finger landed |
+| TopAppBar | the leading icon and the trailing icon each take their own action |
+| anything else | shows a press highlight under the finger, then follows `action` if one exists |
+| every part | the touch target is at least 48dp even when the part is smaller |
+
+Preview parity: the Compose preview's search bar is now a `BasicTextField` with the label as hint and
+its text kept across recomposition, and the preview draws a chosen chip with the same fill and tick.
+
+Tests: `InteractionParityTest` (5) presses a search bar and types through the real `InputConnection`,
+toggles a chip and compares pixels, presses the second tab, holds a card down and compares pixels, and
+walks three screens forward and back. `PreviewInteractionTest` types into the preview search bar.
+Suite: **59 tests, 0 failures**.
+
+### Section 1, second pass — the export and the overlays
+
+A compile check for the exported project now exists: `GeneratedSourceCompilesTest` runs the exported
+`MainActivity.kt` / `DesignData.kt` / `DesignTheme.kt` through the Kotlin compiler with the Compose
+plugin, on the app's own classpath. It failed on the first run, which proved the export had been
+shipping broken source all along:
+
+| defect in the exported project | cause | fix |
+|---|---|---|
+| `unresolved reference 'align'` ×3 | `PartView` was a plain `@Composable`, so `Modifier.align` had no `BoxScope` | the body is wrapped in `Box(Modifier.fillMaxSize())` |
+| `null cannot be a value of a non-null type 'Function1<Float, Unit>'` | `Slider(onValueChange = null)` | a real handler keeps the value |
+| nothing in the exported app answered | only `action` was wired, `Part` carried no identity | `Part` gains `id`, the activity keeps `texts/toggles/picks/values` maps, and the search bar is a `BasicTextField`, the switch/checkbox/radio toggle, the chip toggles, the tabs move, the slider moves, targets are at least 48dp |
+
+The compile test now passes and writes real class files, and `GeneratorTest.theExportedActivityWiresControls`
+asserts each of those controls is present in the generated source.
+
+Overlays in the built app: a dialog, a bottom sheet or a snackbar leaves on a tap and comes back when
+the screen is entered again; a select cycles through its options; a date picker fills in today and a
+time picker the current time. `InteractionParityTest.anOverlayLeavesWhenTouched` covers the sheet.
+
+Still not interactive in the built app: menus that expand (`fabMenu`, `splitButton`) and the
+carousel. Everything else answers.
+
+### Section 2, third pass — the preview
+
+Three defects in the preview, each proved by a test that now guards it:
+
+| what was wrong | cause in the code | fix | test |
+|---|---|---|---|
+| a screen taller than the phone could not be scrolled | the scroll container had the content's own height, so its scroll range was zero and the frame clipped the rest | the phone frame is the viewport, the screen inside it scrolls | `PreviewScreenTest.theLongScreenScrolls` |
+| tapping a filter chip navigated instead of choosing | `checkedState` was read but never written; the chip only called `action()` | `PartView` gained `onToggle`; chips/switches/checks set their state and report it to accessibility (`selected`, `toggleableState`) | `aChipChoosesAndStays` |
+| the timer's pause and reset sat under a transparent full-size box | an overlay `Box` with `clickableTap` was placed over every icon button whenever any timer existed, swallowing unrelated taps | the overlay is gone; icon presses carry their icon name through `onIconPress`, and only the timer's own screen reads them | `theTimerCountsPausesAndResets` |
+| the timer could belong to another screen | the first `mm:ss` text in the whole document was taken | it is searched inside the shown screen only | same test |
+| icon buttons were unnamed for a screen reader | `Icon(..., contentDescription = null)` | the icon's name is its description | same test presses "pause" and "refresh" by name |
+
+### Section 2, fourth pass — the items drag, and the panel that could not be opened
+
+The Items list reordered with two small arrow buttons only. The reference drags the row itself, and
+the arrows were the last thing standing between the panel and the spec:
+
+| what was wrong | cause in the code | fix | test |
+|---|---|---|---|
+| items could only be nudged with buttons | `ItemsEditor` drew a 18dp `drag_handle` icon with no gesture | the icon became `DragHandle`: a 48dp grip, one swap per 32dp travelled, and the same two moves exposed as `customActions` so a switch or keyboard still reorders | `TabReorderTest` |
+
+While writing that test one more hole showed up, and it was bigger than the arrows: at 840dp and wider
+the rail had no Properties tile, and picking a part on the canvas only stored `selectedPartId`, so the
+right-hand column kept showing the palette and **the property panel was unreachable on tablets and in
+landscape**. `CanvasArea` now takes an `onInspect` callback, the rail gained the missing
+`tune / Properties` tile, and the panel follows a tap on the canvas. Suite: **86 tests, 0 failures**.
+
+## Still to do (in the order agreed)
+
+2. **Templates removed, blank projects only.** `Templates.kt` is still referenced by `ProjectsScreen`,
+   the seed on first run and five tests (`PantryTest` builds its fixture from `Templates.pantry`).
+   Removing it means rewriting that fixture as an explicit design and replacing the template grid
+   with the empty-state + "new blank project" flow.
+3. **Designer rules** — sections that collapse, the exact component catalogue, theme tabs and motion,
+   property panel variants, alignment guides, curved dotted links, tidy/undo-tidy, zoom.
+4. **Preview** — large phone, real navigation, scrolling, the Back / screen name / Close card, plus
+   the Pantry walkthrough (Home → Recipe → Cooking with a running timer).
+5. **Prompt tab**, **onboarding**, **RTL polish**, **phone insets and three-column layouts**.
+6. **Language and settings pass** — every string in both languages, no hard-coded English.
+7. `PARITY.md` rewritten item by item, then the 320/360/412 dp checks and a real-device run.
+
+## Not verified
+
+No emulator or device was available here (no KVM, no adb target). Nothing has been installed or
+launched on Android; the runtime is exercised through Robolectric's native graphics only.
+
+### Round 1.1.0 — Bannaa Studio, templates, and a canvas with no tools
+
+* **Identity.** The app is `بنّاء ستوديو – Bannaa Studio` everywhere: launcher label (Arabic in
+  `values-ar`), the logo, the settings footer, the build log and the generated source headers. New
+  adaptive icon (`ic_launcher_background/foreground/monochrome` + round variant).
+* **Home.** A card opens its project on one tap (a full-size transparent target with its own
+  semantics, so the name and the buttons stay readable). Creating a project offers six templates —
+  Reading list (amber), Budget (teal), Trips (coral), Workout log (blue), Plant care (green), Pantry
+  (purple) — plus a blank one. `core/Templates.kt` builds them with the designer's own layout rules,
+  so each is a real three- or two-screen design with working links, not a picture.
+* **Designer.** The tool strip is gone. Dragging works without choosing a tool, empty space pans, two
+  fingers zoom around the pinch centre, a picked-up part lifts with a shadow while its screen glows,
+  a guide ticks the hand once when it takes hold, and a part cannot leave its screen. Selection shows
+  48dp resize grips (width everywhere it is honoured, height only on parts that have a free height).
+  The floating bar is the zoom alone; add screen, preview, tidy, undo tidy, clear and the code editor
+  live in ⋮. Parts can be dragged out of the parts panel onto the canvas in the wide layout; tapping
+  still adds.
+* **Tests.** 140 run, 11 skipped, 0 failures (`TemplatesTest` 6, `HomeScreenTest` 3, `CanvasDropTest` 6).
+* **Build.** Signed release APK 1.1.0 (versionCode 7), 8,117,843 bytes,
+  SHA-256 `c841a9741d71dc3f7c23ec37ad6ec502046f712dd1145cbc7337413e38671c33`.
+
+**Not tested:** a physical device (no KVM here) — the launcher icon, the feel of the drag, and the
+in-app APK build were not exercised on hardware; see `PARITY.md` for the full list.
+
+### Round 1.1.1 — the build reads its own APK before it says done
+
+* `build/apk/AxmlRead.kt` — a binary XML reader (string pool, resource map, element and attribute
+  nodes, typed values). The manifest used to be written and never read again.
+* `build/ApkCheck.kt` — seven checks run after signing: entries, four-byte alignment of stored
+  entries, manifest (package, versionCode, versionName, label resolved through the resource table,
+  MAIN/LAUNCHER), resource table header, design decoding back to a `Doc` with the same screen count,
+  `dex\n` magic, and apksig's `ApkVerifier` against the key that signed it.
+* `BuildEngine` fails the build with the failing check's message instead of returning `ok`.
+* The build screen shows a "the APK is read back" capability row in both languages.
+* `android/.gitignore` had `build/`, which silently excluded the whole `ai.m3ecanvas.build` package
+  (ten files) from git. It is now `/build/`, `/app/build/`, `/runtime/build/`, and the package is
+  tracked.
+* Tests: 145 run, 11 skipped, 0 failures. `ApkCheckTest` (5) proves a good build passes and that a
+  tampered byte, a wrong version, a wrong package or a wrong screen count each fail.
+* Release 1.1.1 (versionCode 8), 8,200,071 bytes,
+  SHA-256 `b292e012e660c257b7f11c2a6699d8b7ddc0829470746257f2a13ac61c6885b8`.
+
+**On the toolchain itself:** `aapt2`, `d8`, `apksigner`, `zipalign` and `kotlinc` cannot run on
+Android — they are desktop ELF/JVM programs. They are not shipped, because files that can never run
+are worse than none. What ships is each stage's result, computed in process and cross-checked against
+the real SDK tools; see `BUILD.md`. **Not tested:** installing the built APK on a device.

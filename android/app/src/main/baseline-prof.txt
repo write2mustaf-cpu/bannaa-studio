@@ -1,0 +1,16 @@
+HSPLai/m3ecanvas/app/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLai/m3ecanvas/ui/AppModel;-><init>(Landroid/app/Application;)V
+HSPLai/m3ecanvas/ui/AppModel;->refresh()V
+HSPLai/m3ecanvas/ui/AppModel;->go(Lai/m3ecanvas/ui/Route;)V
+HSPLai/m3ecanvas/data/Store;-><init>(Landroid/content/Context;)V
+HSPLai/m3ecanvas/data/Store;->index()Lai/m3ecanvas/data/ProjectIndex;
+HSPLai/m3ecanvas/data/Store;->metas()Ljava/util/List;
+HSPLai/m3ecanvas/data/Store;->settings()Lai/m3ecanvas/data/AppSettings;
+HSPLai/m3ecanvas/core/Strings;-><init>(Lai/m3ecanvas/core/Lang;)V
+HSPLai/m3ecanvas/ui/screens/ProjectsScreenKt;->ProjectsScreen(Lai/m3ecanvas/ui/AppModel;Landroidx/compose/runtime/Composer;I)V
+HSPLai/m3ecanvas/ui/theme/ThemeKt;->M3ETheme(ZLai/m3ecanvas/core/Palette;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/platform/**->**(**)**
+HSPLandroidx/compose/foundation/lazy/**->**(**)**
+HSPLandroidx/compose/material3/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**

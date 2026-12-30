@@ -1,0 +1,4 @@
+-keep class ai.m3ecanvas.runtime.** { *; }
+-keepclassmembers class ai.m3ecanvas.core.** { *; }
+-keepattributes *Annotation*, InnerClasses, Signature
+-dontwarn kotlinx.serialization.**
