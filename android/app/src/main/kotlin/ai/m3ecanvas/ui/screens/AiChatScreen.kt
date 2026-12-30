@@ -21,6 +21,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import ai.m3ecanvas.data.AiClient
+import ai.m3ecanvas.ui.components.ProviderLogo
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import ai.m3ecanvas.ui.components.AppCard
 import ai.m3ecanvas.ui.components.AppField
@@ -67,6 +74,93 @@ fun AssistantFace(size: Int = 40) {
     }
 }
 
+/**
+ * Who answers, and with what: the provider's own mark, its name, the model in use, a one-tap switch
+ * to any other provider, and — when nothing is set up — the way into that provider's settings.
+ */
+@Composable
+private fun ChatProviderHeader(model: AppModel, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val s = model.strings
+    val ai = model.settings.ai
+    val p = AiClient.provider(ai.provider)
+    val configured = ai.key.isNotBlank() || !p.needsKey
+    var open by remember { mutableStateOf(false) }
+    Row(
+        modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProviderLogo(p.key, p.label, if (compact) 28.dp else 32.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { open = true }.padding(vertical = 4.dp),
+        ) {
+            Text(
+                p.label,
+                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (configured) ai.model.ifBlank { s.providerNotSet } else s.providerUnsetHint,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!configured) {
+            Capsule(s.setUpProvider, { model.go(Route.Settings) }, tonal = true, icon = M3Icons.of("settings"))
+            Spacer(Modifier.width(4.dp))
+        }
+        Box {
+            IconBtn(M3Icons.of("expand_more"), s.quickSwitch, { open = true }, size = if (compact) 32.dp else 40.dp)
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                /* the models pinned for this provider come first: a model is one tap away too */
+                val pinned = model.settings.ai.favoritesOf(ai.provider)
+                if (pinned.isNotEmpty()) {
+                    pinned.forEach { m ->
+                        DropdownMenuItem(
+                            text = { Text(m, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = {
+                                Icon(
+                                    M3Icons.of(if (m == ai.model) "check" else "layers"),
+                                    null,
+                                    Modifier.size(16.dp),
+                                    tint = if (m == ai.model) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            onClick = {
+                                open = false
+                                model.setAi(ai.copy(model = m).remember())
+                            },
+                        )
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                }
+                AiClient.PROVIDERS.forEach { q ->
+                    DropdownMenuItem(
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ProviderLogo(q.key, q.label, 20.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(q.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        },
+                        trailingIcon = {
+                            if (q.key == ai.provider) Icon(M3Icons.of("check"), null, Modifier.size(16.dp))
+                        },
+                        onClick = {
+                            open = false
+                            model.setAi(model.settings.ai.forProvider(q.key, q.baseUrl, q.model).remember())
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun AiChatScreen(model: AppModel) {
     val s = model.strings
@@ -79,12 +173,7 @@ fun AiChatScreen(model: AppModel) {
                     model.go(if (model.doc != null) Route.Designer else Route.Projects)
                 })
                 Spacer(Modifier.width(4.dp))
-                AssistantFace(32)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("M3E AI", style = MaterialTheme.typography.titleMedium)
-                    Text(s.ai, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                ChatProviderHeader(model, Modifier.weight(1f))
                 IconBtn(M3Icons.of("add"), s.aiNewChat, { model.clearChat() })
                 IconBtn(M3Icons.of("settings"), s.settings, { model.go(Route.Settings) })
             }
@@ -98,11 +187,10 @@ fun AiChatScreen(model: AppModel) {
 fun AiPanel(model: AppModel, embedded: Boolean = true) {
     val s = model.strings
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            AssistantFace(28)
-            Spacer(Modifier.width(8.dp))
-            Text(s.ai, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ChatProviderHeader(model, compact = true, modifier = Modifier.weight(1f))
             IconBtn(M3Icons.of("add"), s.aiNewChat, { model.clearChat() }, size = 32.dp)
+            Spacer(Modifier.width(4.dp))
         }
         AiChatBody(model, Modifier.fillMaxSize(), compact = true)
     }

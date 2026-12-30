@@ -65,7 +65,6 @@ class AiClient {
 
     private fun trim(u: String) = u.trim().trimEnd('/')
 
-    private fun isLocal(u: String) = Regex("^https?://(localhost|127\\.0\\.0\\.1|10\\.0\\.2\\.2|\\[::1])(:|/|$)", RegexOption.IGNORE_CASE).containsMatchIn(u.trim())
 
     fun hasKey(s: AiSettings) = s.key.isNotBlank() || isLocal(s.baseUrl) || !provider(s.provider).needsKey
 
@@ -157,10 +156,15 @@ class AiClient {
         }
     }
 
-    private fun endpoint(s: AiSettings): String {
+    internal fun endpoint(s: AiSettings): String {
         val base = trim(s.baseUrl)
         if (base.endsWith("/chat/completions") || base.endsWith("/v1/messages")) return base
-        return if (provider(s.provider).kind == Kind.Anthropic) "$base/v1/messages" else "$base/chat/completions"
+        val tail = if (provider(s.provider).kind == Kind.Anthropic) "/v1/messages" else "/chat/completions"
+        val url = "$base$tail"
+        /* Azure answers a deployment through an api-version, and takes it in the query */
+        if (provider(s.provider).kind != Kind.Azure || url.contains("api-version")) return url
+        val version = s.apiVersion.ifBlank { "2024-10-21" }
+        return if (url.contains('?')) "$url&api-version=$version" else "$url?api-version=$version"
     }
 
     /** the text out of a completed (non-streamed) answer */
@@ -254,7 +258,8 @@ class AiClient {
         val p = provider(s.provider)
         val (url, headers) = when (p.kind) {
             Kind.Anthropic -> "$base/v1/models?limit=100" to anthropicHeaders(s)
-            Kind.Azure -> "$base/models?api-version=2024-10-21" to (if (s.key.isBlank()) emptyMap() else mapOf("api-key" to s.key.trim()))
+            Kind.Azure -> "$base/models?api-version=${s.apiVersion.ifBlank { "2024-10-21" }}" to
+                (if (s.key.isBlank()) emptyMap() else mapOf("api-key" to s.key.trim()))
             Kind.Ollama -> "${base.removeSuffix("/v1")}/api/tags" to emptyMap()
             else -> "$base/models" to openAiHeaders(s)
         }
@@ -307,8 +312,10 @@ class AiClient {
             ConnResult(true, System.currentTimeMillis() - started, reply.trim().take(80))
         } catch (e: Exception) {
             val raw = e.message ?: e::class.java.simpleName
-            val code = when (raw) {
-                "model", "endpoint", "insecure" -> raw
+            val spoke = raw.firstOrNull()?.isDigit() == true   // "401: ..." means the server answered
+            val code = when {
+                raw in setOf("model", "endpoint", "insecure") -> raw
+                !spoke && isLoopback(s.baseUrl) -> "lan"
                 else -> ""
             }
             ConnResult(false, System.currentTimeMillis() - started, raw, code)
@@ -426,6 +433,45 @@ class AiClient {
     }
 
     companion object {
+    /** the host part of an address, without scheme, port or path */
+    fun hostOf(u: String): String {
+        val t = u.trim()
+        val afterScheme = t.substringAfter("://", t)
+        val hostPort = afterScheme.substringBefore('/')
+        if (hostPort.startsWith("[")) return hostPort.substringBefore(']').removePrefix("[").lowercase()
+        return hostPort.substringBefore(':').lowercase()
+    }
+
+    /**
+     * A server on the same machine or the same network. Plain http is tolerated there and nowhere
+     * else: the phone's own loopback, the emulator's host alias, and the private ranges a Wi-Fi
+     * network hands out — the addresses LM Studio and Ollama actually listen on.
+     */
+    fun isLocal(u: String): Boolean {
+        val host = hostOf(u)
+        if (host.isEmpty()) return false
+        if (host == "localhost" || host == "::1" || host.endsWith(".local")) return true
+        val parts = host.split('.')
+        if (parts.size == 4 && parts.all { it.toIntOrNull() != null }) {
+            val a = parts[0].toInt()
+            val b = parts[1].toInt()
+            return when {
+                a == 127 -> true
+                a == 10 -> true
+                a == 192 && b == 168 -> true
+                a == 172 && b in 16..31 -> true
+                a == 169 && b == 254 -> true
+                else -> false
+            }
+        }
+        return false
+    }
+
+    /** a phone's "localhost" is the phone: the computer is somewhere else on the Wi-Fi */
+    fun isLoopback(u: String): Boolean {
+        val host = hostOf(u)
+        return host == "localhost" || host == "::1" || host == "127.0.0.1" || host.startsWith("127.")
+    }
         val PROVIDERS = listOf(
             Provider("openai", "OpenAI", "https://api.openai.com/v1", "gpt-4.1", "https://platform.openai.com/api-keys"),
             Provider("claude", "Anthropic Claude", "https://api.anthropic.com", "claude-sonnet-4-5", "https://console.anthropic.com/settings/keys", Kind.Anthropic),

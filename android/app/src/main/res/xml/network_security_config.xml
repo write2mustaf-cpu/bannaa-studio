@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A model server on the local network speaks plain http: LM Studio listens on
+  http://<computer>:1234/v1 and Ollama on http://<computer>:11434. Android refuses cleartext by
+  default, and a domain list cannot name an address that changes with every Wi-Fi network, so
+  cleartext is permitted here and the app itself refuses http to anything that is not a loopback or
+  a private address (AiClient.isLocal). Remote providers stay on https.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -357,3 +357,36 @@ eye.
 by the intent that is started, not by watching it appear; the tamper card was proven by the digest
 comparison, not by installing a re-signed build. Phase 3 of the request (the full inspector rework,
 new component families, maps and charts) was **not** done — see the delivery report.
+
+### Round 1.9.0 — twenty providers with their own marks, and the phone that is not the computer
+
+* **The marks.** Seventeen providers carry a vector mark drawn for this app (`res/drawable/provider_*`),
+  each in its own brand colour on a soft disc so a black logo still reads on a dark surface. Ollama,
+  LM Studio and the custom slot keep a monogram — "O", "LM", and the gear — because a llama, a
+  wordmark and a generic provider have no honest geometric stand-in. `ProviderSettingsTest` asserts
+  the count (17 marks, 3 monograms) so a missing file cannot pass unnoticed.
+* **The card.** One shape for all twenty: two columns, 20 dp corners, a shadow that lifts on selection,
+  colours that animate rather than jump, and the theme's primary (purple in the default palette) for
+  the selected one.
+* **The chat header.** The provider's mark, its name and the model in use sit above every conversation,
+  in the full screen and in the designer's panel. Tapping the header opens one menu: the models pinned
+  for this provider first, then all twenty providers, with a tick on the current one. A provider with
+  no key shows "Set up" instead of a model name and leads to its settings. The choice is written through
+  `setAi`, so it survives a restart.
+* **LM Studio on a phone — the real cause.** `isLocal` only knew `localhost`, `127.0.0.1`, `10.0.2.2`
+  and `[::1]`. A phone pointed at its computer (`http://192.168.1.20:1234/v1`) was therefore treated as
+  an insecure remote host and refused, and even when the address was accepted Android blocks cleartext
+  HTTP. Now: loopback, `*.local`, 127/8, 10/8, 192.168/16, 172.16–31/12 and 169.254/16 count as local;
+  `network_security_config.xml` permits cleartext while `isSecure` still refuses plain http to anything
+  public; a failure with no answer from a loopback address carries the code `lan`, and the settings
+  screen explains, under the endpoint, that localhost is the phone, with the shape of the address that
+  works and the switch to turn on in LM Studio. A server that answers 401 keeps its own words — the
+  hint only appears when nobody answered.
+* **Azure** keeps the deployment name in Model and gained an API version field of its own
+  (`ai.apiVersion`, per provider), which the chat and model-list URLs carry.
+* Tests: 238 run, 27 skipped, 0 failures. Release APK 8,619,943 bytes, versionCode 17, 1.9.0.
+
+**Not tested:** no device, so the marks and the two-column card were verified by compiling and by
+resource inspection in the release APK, not by looking at them; no real LM Studio or Ollama server was
+reachable from here, so the LAN path is proven by the address rules and the error codes, not by a
+successful local call.

@@ -16,7 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
@@ -34,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -42,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import kotlin.math.absoluteValue
 import androidx.compose.foundation.text.KeyboardOptions
+import ai.m3ecanvas.data.Kind
 import ai.m3ecanvas.data.AiClient
 import ai.m3ecanvas.data.AiSettings
 import ai.m3ecanvas.data.ConnResult
@@ -55,6 +61,7 @@ import ai.m3ecanvas.ui.components.AppField
 import ai.m3ecanvas.ui.components.Capsule
 import ai.m3ecanvas.ui.components.M3Icons
 import ai.m3ecanvas.ui.components.PrimaryCapsule
+import ai.m3ecanvas.ui.components.ProviderLogo
 import ai.m3ecanvas.ui.components.ThinRule
 import ai.m3ecanvas.ui.components.TextPill
 import ai.m3ecanvas.ui.theme.Radii
@@ -130,6 +137,14 @@ fun AiSettingsCard(model: AppModel) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (AiClient.provider(ai.provider).kind == Kind.Ollama || AiClient.isLoopback(ai.baseUrl)) {
+            Text(
+                s.localServerHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp).testTag("local-server-hint"),
+            )
+        }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Capsule(s.resetEndpoint, {
                 val p = AiClient.provider(ai.provider)
@@ -146,6 +161,22 @@ fun AiSettingsCard(model: AppModel) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (AiClient.provider(ai.provider).kind == Kind.Azure) {
+            Text(
+                s.azureDeploymentHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            AppField(
+                value = ai.apiVersion,
+                onValueChange = { commit(ai.copy(apiVersion = it)) },
+                label = { Text(s.apiVersionLabel) },
+                placeholder = { Text("2024-10-21") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("api-version-field"),
+            )
+        }
         Spacer(Modifier.height(6.dp))
 
         AppField(
@@ -266,6 +297,7 @@ fun AiSettingsCard(model: AppModel) {
                         "model" -> s.aiNoModel
                         "endpoint" -> s.aiNoEndpoint
                         "insecure" -> s.aiInsecure
+                        "lan" -> s.lanRefused
                         else -> r.message
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -306,21 +338,29 @@ private fun ProviderTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val bg by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        label = "tile-bg",
+    )
+    val fg by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        label = "tile-fg",
+    )
+    val lift by animateDpAsState(if (selected) 4.dp else 1.dp, label = "tile-lift")
+    val shape = RoundedCornerShape(20.dp)
     Surface(
         onClick = onClick,
-        shape = Radii.tile,
+        shape = shape,
         color = bg,
         contentColor = fg,
         border = BorderStroke(
             1.dp,
             if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
         ),
-        modifier = modifier,
+        modifier = modifier.shadow(lift, shape, clip = false),
     ) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProviderMark(provider.label, selected)
+            ProviderLogo(provider.key, provider.label, 30.dp, onPrimary = selected)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(provider.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -339,23 +379,6 @@ private fun ProviderTile(
                 )
             }
         }
-    }
-}
-
-/** a provider's initial in its own colour: no logo files, and it reads at a glance */
-@Composable
-private fun ProviderMark(label: String, onPrimary: Boolean) {
-    val hue = (label.hashCode().absoluteValue % 360).toFloat()
-    val color = if (onPrimary) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f) else Color.hsl(hue, 0.45f, 0.55f)
-    Box(
-        Modifier.size(28.dp).background(color, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label.take(1).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (onPrimary) MaterialTheme.colorScheme.onPrimary else Color.White,
-        )
     }
 }
 

@@ -37,6 +37,8 @@ data class AiConfig(
     val baseUrl: String = "",
     val model: String = "",
     val key: String = "",
+    /** Azure only: the api-version its deployment answers to */
+    val apiVersion: String = "",
 )
 
 /** what every provider call shares: the sampling and the papers that travel with each request */
@@ -53,6 +55,8 @@ data class AiSettings(
     val baseUrl: String = "https://api.openai.com/v1",
     val model: String = "gpt-5.6-luna",
     val key: String = "",
+    /** Azure only: the api-version its deployment answers to */
+    val apiVersion: String = "",
     val advanced: AiAdvanced = AiAdvanced(),
     /** every provider's saved endpoint/model/key, by provider key */
     val saved: Map<String, AiConfig> = emptyMap(),
@@ -70,11 +74,12 @@ data class AiSettings(
             baseUrl = c?.baseUrl?.takeIf { it.isNotBlank() } ?: defaultUrl,
             model = c?.model?.takeIf { it.isNotBlank() } ?: defaultModel,
             key = c?.key.orEmpty(),
+            apiVersion = c?.apiVersion?.takeIf { it.isNotBlank() } ?: "",
         )
     }
 
     /** store what is on screen into its provider's slot */
-    fun remember(): AiSettings = copy(saved = saved + (provider to AiConfig(baseUrl, model, key)))
+    fun remember(): AiSettings = copy(saved = saved + (provider to AiConfig(baseUrl, model, key, apiVersion)))
 
     fun favoritesOf(providerKey: String): List<String> = favorites[providerKey].orEmpty()
 
@@ -155,6 +160,7 @@ class Store(context: Context) {
             baseUrl = prefs.getString("ai.baseUrl", "https://api.openai.com/v1") ?: "https://api.openai.com/v1",
             model = prefs.getString("ai.model", "gpt-5.6-luna") ?: "gpt-5.6-luna",
             key = crypto.open(prefs.getString("ai.key", "") ?: ""),
+            apiVersion = prefs.getString("ai.apiVersion", "") ?: "",
             advanced = AiAdvanced(
                 temperature = prefs.getFloat("ai.temperature", 0.7f),
                 maxTokens = prefs.getInt("ai.maxTokens", 4096),
@@ -191,6 +197,7 @@ class Store(context: Context) {
             putString("ai.baseUrl", s.ai.baseUrl)
             putString("ai.model", s.ai.model)
             putString("ai.key", crypto.seal(s.ai.key))
+            putString("ai.apiVersion", s.ai.apiVersion)
             putFloat("ai.temperature", s.ai.advanced.temperature)
             putInt("ai.maxTokens", s.ai.advanced.maxTokens)
             putInt("ai.timeout", s.ai.advanced.timeoutSeconds)
@@ -200,6 +207,7 @@ class Store(context: Context) {
                 putString("ai.$key.baseUrl", c.baseUrl)
                 putString("ai.$key.model", c.model)
                 putString("ai.$key.key", crypto.seal(c.key))
+                putString("ai.$key.apiVersion", c.apiVersion)
             }
             s.ai.favorites.forEach { (key, list) -> putString("ai.$key.favorites", list.joinToString("\n")) }
             putString("build.package", s.build.packageName)
@@ -225,8 +233,9 @@ class Store(context: Context) {
             val url = (v as? String).orEmpty()
             val model = prefs.getString("ai.$key.model", "").orEmpty()
             val sealed = prefs.getString("ai.$key.key", "").orEmpty()
+            val apiVersion = prefs.getString("ai.$key.apiVersion", "").orEmpty()
             if (url.isBlank() && model.isBlank() && sealed.isBlank()) return@forEach
-            out[key] = AiConfig(url, model, crypto.open(sealed))
+            out[key] = AiConfig(url, model, crypto.open(sealed), apiVersion)
         }
         return out
     }

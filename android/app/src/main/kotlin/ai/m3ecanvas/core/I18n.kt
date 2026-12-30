@@ -383,6 +383,29 @@ class Strings(val lang: Lang) {
         Lang.Ar -> "السطر $line · $message"
         Lang.Ru -> "Строка $line · $message"
     }
+    val azureDeploymentHint = t(
+        "Put the deployment name in Model, and the resource address in Endpoint.",
+        "ضع اسم النشر في «النموذج»، وعنوان المورد في «نقطة النهاية».",
+        "Укажите имя развёртывания в поле «Модель», а адрес ресурса — в «Конечная точка».",
+    )
+    val apiVersionLabel = t("API version", "إصدار API", "Версия API")
+    val quickSwitch = t("Switch provider", "تبديل المزود", "Сменить провайдера")
+    val setUpProvider = t("Set up", "إعداد", "Настроить")
+    val providerUnsetHint = t(
+        "This provider has no key or address yet.",
+        "هذا المزود بلا مفتاح أو عنوان بعد.",
+        "У этого провайдера ещё нет ключа или адреса.",
+    )
+    val localServerHint = t(
+        "On a phone, localhost is the phone itself. Enter the computer's address on the same Wi-Fi — for example http://192.168.1.20:1234/v1 — turn on “Serve on Local Network” in LM Studio (Ollama: set OLLAMA_HOST=0.0.0.0), and keep the /v1 suffix.",
+        "على الهاتف، localhost هو الهاتف نفسه. أدخل عنوان الكمبيوتر على نفس شبكة Wi-Fi — مثلاً http://192.168.1.20:1234/v1 — وفعّل «Serve on Local Network» في LM Studio (وفي Ollama اضبط OLLAMA_HOST=0.0.0.0)، وأبقِ اللاحقة /v1.",
+        "На телефоне localhost — это сам телефон. Введите адрес компьютера в той же сети Wi-Fi, например http://192.168.1.20:1234/v1, включите «Serve on Local Network» в LM Studio (в Ollama задайте OLLAMA_HOST=0.0.0.0) и сохраните суффикс /v1.",
+    )
+    val lanRefused = t(
+        "The address points at this phone, not at your computer.",
+        "العنوان يشير إلى هذا الهاتف لا إلى حاسوبك.",
+        "Адрес указывает на этот телефон, а не на ваш компьютер.",
+    )
     val tamperedTitle = t("This copy is not the signed one", "هذه النسخة ليست النسخة الموقّعة", "Эта копия не подписана официальным ключом")
     val tamperedBody = t(
         "The certificate of this app does not match the key it was built with. Install the official APK before trusting what it builds.",
