@@ -738,7 +738,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             try {
                 val d = doc
                 val system = if (d == null || d.groups.isEmpty()) {
-                    AI_GUIDE + "\n\nWrite every label, title and note in " + (when (lang) { Lang.En -> "English"; Lang.Ar -> "Arabic"; Lang.Ru -> "Russian" }) + "."
+                    AI_GUIDE + "\n\nWrite every label, title and note in " + (when (lang) {
+                        Lang.En -> "English"; Lang.Ar -> "Arabic"; Lang.Ru -> "Russian"
+                        Lang.Hi -> "Hindi"; Lang.Ja -> "Japanese"
+                    }) + "."
                 } else {
                     AI_EDIT_GUIDE + "\n\n" + AI_GUIDE
                 }

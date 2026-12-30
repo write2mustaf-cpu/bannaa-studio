@@ -37,7 +37,8 @@ class RussianLanguageTest {
 
     @Test
     fun russianFollowsArabicAndReadsLeftToRight() {
-        assertEquals(listOf(Lang.En, Lang.Ar, Lang.Ru), Lang.entries)
+        /* the five shipped languages, in the order the picker shows them */
+        assertEquals(listOf(Lang.En, Lang.Ar, Lang.Ru, Lang.Hi, Lang.Ja), Lang.entries)
         assertEquals("Русский", Lang.Ru.label)
         assertEquals("ru", Lang.Ru.code)
         assertFalse(Lang.Ru.rtl)

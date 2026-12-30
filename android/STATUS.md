@@ -428,3 +428,30 @@ step for writing tools and a log — it was not reworked. Phase 6 (Hindi `values
 `values-ja`) was **not** started: `I18n.kt` holds ~400 strings in a three-language `t(en, ar, ru)`
 helper, and translating all of them properly is not something that can be done honestly in the time
 left. No device or emulator was available, so nothing here was seen on a screen.
+
+### Round 1.11.0 — Hindi and Japanese, and nothing left in English
+
+**How it was built.** The app's words live in `core/I18n.kt` as `t(en, ar, ru)` values rather than in
+`values-*` resources, because the language is switched inside the running app. Hindi and Japanese are
+therefore keyed by the English text: `hiStrings` and `jaStrings` (two new files) hold one entry per
+English word, and `t()` reads them for `Lang.Hi` / `Lang.Ja`, falling back to English — never to Arabic
+or Russian — when an entry is missing. A new string now costs one line in `I18n.kt` and two in the
+dictionaries, instead of a fourth and fifth argument at every call site.
+
+**Coverage.** 488 English words, all 488 translated into both languages (`I18nKeys.kt` holds the list
+the test reads). Beyond `t()`: `screensMany`, `problemAt`, the navigation and tab defaults, the
+component names (`kindLabels`), the supporting placeholder texts, the five list defaults
+(`selectOptions`, `fabMenuTabs`, `splitMenuTabs`, …), and the whole generated prompt
+(`PromptWordsHi`, `PromptWordsJa`, plus the theme sentence, the target line and the three guidance
+bullets) — every `when (lang)` in the project now has its five branches, which the compiler enforced.
+
+**Tests.** 251 run, 27 skipped, 0 failures. `TranslationTest` asserts that no word is missing in
+either language, that every `$placeholder` survives translation, that the five languages are in the
+picker in order, that neither new language is right-to-left, and that the words a designer meets first
+are really in Devanagari and in kana/kanji. `RussianLanguageTest`'s three-language assertion was
+updated to the five.
+
+**Not done:** Android's per-app language (`locales_config.xml`) is not used by this app at all — the
+in-app switcher is the mechanism, and the choice is persisted with the other settings, so it survives a
+restart. No device was available: nothing here was seen on a screen, so text clipping in Devanagari or
+Japanese at 320 dp, and the RTL/LTR mixing, are untested.

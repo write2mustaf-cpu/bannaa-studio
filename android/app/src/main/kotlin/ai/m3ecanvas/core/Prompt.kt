@@ -29,6 +29,8 @@ private fun pick(lang: Lang, en: String, ar: String, ru: String): String = when 
     Lang.En -> en
     Lang.Ar -> ar
     Lang.Ru -> ru
+    Lang.Hi -> hiStrings[en] ?: en
+    Lang.Ja -> jaStrings[en] ?: en
 }
 
 private fun sizeLabel(f: Frame, platform: String, lang: Lang): String {
@@ -94,6 +96,8 @@ fun buildPrompt(doc: Doc, s: Strings, lang: Lang): String {
         Lang.Ar -> "الهدف: $target، $mode."
         Lang.Ru -> "Цель: $target, $mode."
         Lang.En -> "Target: $target, $mode."
+        Lang.Hi -> "लक्ष्य: $target, $mode."
+        Lang.Ja -> "対象: $target、$mode。"
     }
     out += if (platform == "web") {
         pick(lang, "Implement it as a web app that runs in the browser.", "نفّذه كتطبيق ويب يعمل في المتصفح.", "Сделай это веб-приложением, которое работает в браузере.")
@@ -147,6 +151,8 @@ fun buildPrompt(doc: Doc, s: Strings, lang: Lang): String {
         Lang.Ar -> "اللوحة ${pal.label}. اضبط الأدوار التالية في مخطط Material 3 $schemeName$contrastNote، وكل ألوان الواجهة تُقرأ من هذه الأدوار:"
         Lang.Ru -> "Тема — ${pal.label}. Задай эти роли в $schemeName схеме Material 3$contrastNote, и читай все цвета интерфейса из этих ролей:"
         Lang.En -> "The theme is ${pal.label}. Set these roles in the $schemeName Material 3 scheme$contrastNote, and read every color in the UI from these roles:"
+        Lang.Hi -> "थीम ${pal.label} है। इन भूमिकाओं को $schemeName Material 3 स्कीम$contrastNote में सेट करें, और इंटरफ़ेस का हर रंग इन्हीं भूमिकाओं से पढ़ें:"
+        Lang.Ja -> "テーマは ${pal.label} です。これらのロールを $schemeName の Material 3 スキーム$contrastNote に設定し、UI のすべての色をこのロールから取ってください："
     }
     val roles = listOf(
         "primary" to pal.primary, "onPrimary" to pal.onPrimary, "primaryContainer" to pal.primaryContainer,
@@ -327,6 +333,16 @@ fun buildPrompt(doc: Doc, s: Strings, lang: Lang): String {
             "- Use the standard Material 3 components wherever they fit, and animate the moves between screens.",
             "- Keep every tap target at least 48dp, and handle WindowInsets once: nothing under the status bar, the navigation bar or the keyboard.",
             "- In portrait, panels are bottom sheets; in landscape and on tablets, three columns.",
+        )
+        Lang.Hi -> listOf(
+            "- जहाँ संभव हो मानक Material 3 घटक इस्तेमाल करें, और स्क्रीन बदलते समय गति जोड़ें।",
+            "- हर लक्ष्य कम से कम 48dp रखें, और WindowInsets का एक ही बार सम्मान करें: स्टेटस बार, नेविगेशन बार या कीबोर्ड के नीचे कोई सामग्री नहीं।",
+            "- खड़े मोड में पैनल के लिए निचली शीट इस्तेमाल करें, और आड़े मोड व टैबलेट में तीन कॉलम।",
+        )
+        Lang.Ja -> listOf(
+            "- 可能なところでは標準の Material 3 コンポーネントを使い、画面遷移にはモーションを付けます。",
+            "- すべてのタップ領域は 48dp 以上にし、WindowInsets は一度だけ扱います：ステータスバー、ナビゲーションバー、キーボードの下に内容を置きません。",
+            "- 縦向きではパネルをボトムシートに、横向きとタブレットでは 3 列にします。",
         )
     }
     if ("deliverable" in chosen) {
