@@ -520,6 +520,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         edit { d -> d.copy(groups = d.groups.filterNot { g -> g.items.any { it.id == id } }) }
     }
 
+    /** the layer a part belongs to, for the inspector's position sliders */
+    fun groupOf(id: String): Group? = doc?.groups?.firstOrNull { g -> g.items.any { it.id == id } }
+
+    /** an exact position in canvas dp; the sliders cannot produce a value outside the canvas */
+    fun placeGroup(id: String, x: Int, y: Int) = edit { d ->
+        val nx = x.coerceIn(0, 4000)
+        val ny = y.coerceIn(0, 8000)
+        d.copy(groups = d.groups.map { g -> if (g.id == id) g.copy(x = nx, y = ny) else g })
+    }
+
     fun movePart(id: String, dx: Int, dy: Int) = edit { d ->
         d.copy(groups = d.groups.map { g -> if (g.items.any { it.id == id }) g.copy(x = g.x + dx, y = g.y + dy) else g })
     }

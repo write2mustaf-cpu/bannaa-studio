@@ -455,3 +455,33 @@ updated to the five.
 in-app switcher is the mechanism, and the choice is persisted with the other settings, so it survives a
 restart. No device was available: nothing here was seen on a screen, so text clipping in Devanagari or
 Japanese at 320 dp, and the RTL/LTR mixing, are untested.
+
+### Round 1.12.0 — the inspector's missing groups, honoured by the renderer
+
+**What was missing and is now there.** The panel had size, style, colour, corners, align, text, items
+and events, but nothing for *position*, *margins*, *padding*, *border*, *shadow* or *font* — the six
+the brief lists. They are now data on `Item` (`marginH`, `marginV`, `padH`, `padV`, `borderWidth`,
+`borderColor`, `elevation`, `fontFamily`), all nullable, so a project saved before this round opens
+byte-identical and draws exactly as it did.
+
+**Honoured, not decorative.** `Renderer.Part` gained one wrapper: margins inset the part inside its
+box, then a shadow (`Modifier.shadow`, through the part's own `itemShape`), then a border in the
+chosen token colour, then padding around the content — in that order, so a border sits between the
+margin and the padding as a designer expects. `familyOf()` maps the three families, and `Kind.Text`
+reads it. `position` edits the layer's `x`/`y` through `placeGroup`, clamped to the canvas.
+
+**Words.** Fourteen new strings (`Spacing`, `Margins`, `Padding`, `Horizontal`, `Vertical`, `Border`,
+`Shadow`, `Elevation`, `Font`, `Default`, `Serif`, `Monospace`, `Position`, `Reset`) in all five
+languages; the dictionaries and `usedEnglish` were regenerated, now 501 words, and `TranslationTest`
+still finds no gap.
+
+**Tests.** 256 run, 27 skipped, 0 failures. `InspectorFieldsTest` (5) proves the new fields survive a
+save and come back, that a blank project still has them null and `familyOf` falls back rather than
+crashing, that an exact position is clamped (0 … 8000), that the panel finds a part's layer, and that
+the inspector really draws Spacing, Margins, Padding, Border, Shadow, Font and Position for a selected
+part (Compose assertions, not a screenshot).
+
+**Still not verified.** No device: whether 32 dp of padding leaves a 48 dp touch target on a 320 dp
+screen, how the shadow looks in dark mode, and whether Devanagari text with a serif family clips — were
+not seen on a screen. Margins here are the part's inset inside its own box; the *screen* margin is
+still the layer's x/y.

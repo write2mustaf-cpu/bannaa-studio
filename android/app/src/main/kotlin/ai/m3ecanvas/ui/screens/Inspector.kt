@@ -290,6 +290,58 @@ private fun DesignTab(model: AppModel, item: Item) {
                 label = s.cornerBottom, value = item.radiusBottom ?: sp.radius, min = 0, max = 56, suffix = "dp",
             ) { v -> model.updatePart(item.id) { it.copy(radiusBottom = v) } }
         }
+        SectionTitle(s.spacingSection)
+        NumberSlider(
+            label = "${s.marginsLabel} · ${s.horizontal}", value = item.marginH ?: 0, min = 0, max = 32, suffix = "dp",
+        ) { v -> model.updatePart(item.id) { it.copy(marginH = v) } }
+        NumberSlider(
+            label = "${s.marginsLabel} · ${s.vertical}", value = item.marginV ?: 0, min = 0, max = 32, suffix = "dp",
+        ) { v -> model.updatePart(item.id) { it.copy(marginV = v) } }
+        NumberSlider(
+            label = "${s.paddingLabel} · ${s.horizontal}", value = item.padH ?: 0, min = 0, max = 32, suffix = "dp",
+        ) { v -> model.updatePart(item.id) { it.copy(padH = v) } }
+        NumberSlider(
+            label = "${s.paddingLabel} · ${s.vertical}", value = item.padV ?: 0, min = 0, max = 32, suffix = "dp",
+        ) { v -> model.updatePart(item.id) { it.copy(padV = v) } }
+
+        SectionTitle(s.borderSection)
+        NumberSlider(
+            label = s.borderWidth, value = item.borderWidth ?: 0, min = 0, max = 8, suffix = "dp",
+        ) { v -> model.updatePart(item.id) { it.copy(borderWidth = v) } }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("primary", "outline", "outlineVariant", "secondary", "error").forEach { token ->
+                Capsule(token, { model.updatePart(item.id) { it.copy(borderColor = token) } }, selected = item.borderColor == token)
+            }
+        }
+
+        SectionTitle(s.shadowSection)
+        NumberSlider(
+            label = s.elevation, value = item.elevation ?: 0, min = 0, max = 24, suffix = "dp",
+        ) { v -> model.updatePart(item.id) { it.copy(elevation = v) } }
+
+        if (item.kind == Kind.Text || sp.hasLabel || sp.hasSupporting) {
+            SectionTitle(s.fontsSection)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(null to s.familyDefault, "serif" to s.familySerif, "mono" to s.familyMono).forEach { (key, label) ->
+                    Capsule(label, { model.updatePart(item.id) { it.copy(fontFamily = key) } }, selected = item.fontFamily == key, modifier = Modifier.weight(1f))
+                }
+            }
+            SwitchRow(s.fontsSection, checked = item.bold) { on ->
+                model.updatePart(item.id) { it.copy(bold = on) }
+            }
+        }
+
+        val owner = remember(item.id) { model.groupOf(item.id) }
+        if (owner != null) {
+            SectionTitle(s.positionSection)
+            NumberSlider(
+                label = "X", value = owner.x, min = 0, max = 800, suffix = "dp",
+            ) { v -> model.placeGroup(owner.id, v, owner.y) }
+            NumberSlider(
+                label = "Y", value = owner.y, min = 0, max = 2400, suffix = "dp",
+            ) { v -> model.placeGroup(owner.id, owner.x, v) }
+        }
+
         SectionTitle(s.alignSection)
         AlignSlider(item.contentAlign ?: item.textAlign, alignNames(s)) { align ->
             model.updatePart(item.id) { it.copy(contentAlign = align, textAlign = align) }

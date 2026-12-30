@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +82,14 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /** the corner treatment of a part on the canvas: the document's shape scale applied to its own radii */
+/** the three families a design may ask for; anything else keeps the default face */
+fun familyOf(name: String?): FontFamily? = when (name) {
+    "serif" -> FontFamily.Serif
+    "mono" -> FontFamily.Monospace
+    "cursive" -> FontFamily.Cursive
+    else -> null
+}
+
 fun itemShape(item: Item, theme: Theme): RoundedCornerShape {
     val r = baseRadii(item, theme)
     return RoundedCornerShape(r.tl.dp, r.tr.dp, r.br.dp, r.bl.dp)
@@ -131,13 +141,24 @@ fun PartView(
     /* a long press only exists where the part carries one, so nothing changes for older designs */
     val longPress: (() -> Unit)? = item.longAction?.let { a -> { onLongAction?.invoke(a) } }
 
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val margins = Modifier.padding(horizontal = (item.marginH ?: 0).dp, vertical = (item.marginV ?: 0).dp)
+    val padded = Modifier.padding(horizontal = (item.padH ?: 0).dp, vertical = (item.padV ?: 0).dp)
+    val framed = if ((item.elevation ?: 0) > 0) Modifier.shadow((item.elevation ?: 0).dp, shape, clip = false) else Modifier
+    val edged = if ((item.borderWidth ?: 0) > 0) {
+        Modifier.border((item.borderWidth ?: 0).dp, (item.borderColor?.let(c) ?: borderColor), shape)
+    } else {
+        Modifier
+    }
+
+    Box(modifier.fillMaxSize().then(margins), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().then(framed).then(edged).then(padded), contentAlignment = Alignment.Center) {
         when (item.kind) {
             Kind.Text -> {
                 Text(
                     item.label,
                     fontSize = (item.size ?: 28).sp,
                     fontWeight = if (item.bold) FontWeight.Bold else FontWeight.Normal,
+                    fontFamily = familyOf(item.fontFamily),
                     color = item.textColor?.takeIf { ColorScience.isHex(it) }?.let { c(it) } ?: p.onSurface.toColor(),
                     textAlign = when (item.textAlign) {
                         "center" -> TextAlign.Center
@@ -884,6 +905,7 @@ fun PartView(
             }
         }
     }
+        }
 }
 
 /** a tap without the ripple: the sketches are pictures of controls, not the controls themselves */

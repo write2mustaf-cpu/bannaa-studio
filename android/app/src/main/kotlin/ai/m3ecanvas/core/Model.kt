@@ -138,6 +138,16 @@ data class Item(
     val inline: Boolean = false,
     val horizontal: Boolean = false,
     val fill: String? = null,
+    /* the spacing and the frame a part draws for itself, all in dp and all optional so older files
+       keep the exact look they were saved with */
+    val marginH: Int? = null,
+    val marginV: Int? = null,
+    val padH: Int? = null,
+    val padV: Int? = null,
+    val borderWidth: Int? = null,
+    val borderColor: String? = null,
+    val elevation: Int? = null,
+    val fontFamily: String? = null,
     val iconFill: String? = null,
     val src: String? = null,
     val action: Action? = null,

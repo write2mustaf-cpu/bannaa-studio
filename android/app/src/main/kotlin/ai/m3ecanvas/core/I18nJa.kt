@@ -3,6 +3,20 @@ package ai.m3ecanvas.core
 /** The Japanese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object jaStrings {
     val all: Map<String, String> = mapOf(
+    "Spacing" to "間隔",
+    "Margins" to "余白",
+    "Padding" to "内側の余白",
+    "Horizontal" to "横",
+    "Vertical" to "縦",
+    "Border" to "枠線",
+    "Shadow" to "影",
+    "Elevation" to "高さ",
+    "Font" to "フォント",
+    "Default" to "既定",
+    "Serif" to "セリフ",
+    "Monospace" to "等幅",
+    "Position" to "位置",
+    "Reset" to "リセット",
     "Supporting text goes here." to "補助テキストがここに入ります。",
     "Subtext" to "サブテキスト",
     "Do you want to do this?" to "これを実行しますか？",
