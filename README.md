@@ -31,8 +31,8 @@ The signed build is attached to the release:
 
 | File | What it is |
 |---|---|
-| `bannaa-1.13.0-release.apk` | signed release build (R8, resources shrunk) |
-| `bannaa-1.13.0-debug.apk` | debug build, unshrunk, for inspecting |
+| `bannaa-1.14.0-release.apk` | signed release build (R8, resources shrunk) |
+| `bannaa-1.14.0-debug.apk` | debug build, unshrunk, for inspecting |
 
 Every build is attached to its [release](https://github.com/write2mustaf-cpu/bannaa-studio/releases/latest).
 

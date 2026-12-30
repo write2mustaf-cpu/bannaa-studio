@@ -223,6 +223,12 @@ data class Theme(
 
 /** the scheme a document renders with: none of its own, or dark / higher contrast from its seed */
 /** the three contrast steps the settings offer, by the word they are stored under */
+fun contrastKeyOf(c: ColorScience.Contrast): String = when (c) {
+    ColorScience.Contrast.Medium -> "medium"
+    ColorScience.Contrast.High -> "high"
+    else -> "standard"
+}
+
 fun contrastOf(key: String): ColorScience.Contrast = when (key) {
     "medium" -> ColorScience.Contrast.Medium
     "high" -> ColorScience.Contrast.High

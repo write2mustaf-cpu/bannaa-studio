@@ -1,5 +1,12 @@
 package ai.m3ecanvas
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -11,7 +18,13 @@ import ai.m3ecanvas.core.Lang
 import ai.m3ecanvas.ui.AppModel
 import ai.m3ecanvas.ui.Route
 import ai.m3ecanvas.ui.App as M3EApp
+import ai.m3ecanvas.ui.screens.AiPanel
 import ai.m3ecanvas.ui.screens.DESIGN_SURFACE
+import ai.m3ecanvas.ui.screens.Inspector
+import ai.m3ecanvas.ui.screens.LayersPanel
+import ai.m3ecanvas.ui.screens.PartsPanel
+import ai.m3ecanvas.ui.screens.ThemePanel
+import ai.m3ecanvas.ui.theme.M3ETheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +106,49 @@ class TouchTargetTest {
         assertTrue("$route: placed outside the window: ${outside.map(::describe)}", outside.isEmpty())
         assertTrue("$route: nothing pressable at all", nodes.isNotEmpty())
     }
+
+    /** a panel body, drawn the way the designer's bottom sheet draws it */
+    private fun checkSheet(name: String, prepare: (AppModel) -> Unit = {}, content: @Composable (AppModel) -> Unit) {
+        val m = model()
+        prepare(m)
+        compose.setContent {
+            M3ETheme(
+                palette = m.paletteFor(m.doc!!),
+                documentTheme = m.doc!!.themeOrDefault,
+                appLang = m.lang,
+                dark = false,
+                dynamicColor = false,
+            ) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    Box(Modifier.padding(16.dp)) { content(m) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val density = compose.density.density
+        val nodes = pressables()
+        val tooSmall = nodes.filter { it.size.width / density < minSide || it.size.height / density < minSide }
+        assertTrue("$name panel: smaller than 48dp: ${tooSmall.map(::describe)}", tooSmall.isEmpty())
+        assertTrue("$name panel: nothing pressable at all", nodes.isNotEmpty())
+    }
+
+    @Test
+    fun partsPanel() = checkSheet("parts") { m -> PartsPanel(m, Modifier) }
+
+    @Test
+    fun themePanel() = checkSheet("theme") { m -> ThemePanel(m, Modifier) }
+
+    @Test
+    fun layersPanel() = checkSheet("layers") { m -> LayersPanel(m, Modifier) }
+
+    @Test
+    fun inspectorPanel() = checkSheet(
+        "inspector",
+        prepare = { it.selectFirstPartOfKind(it.doc!!.groups.flatMap { g -> g.items }.first().kind) },
+    ) { m -> Inspector(m, Modifier) }
+
+    @Test
+    fun assistantPanel() = checkSheet("assistant") { m -> AiPanel(m, embedded = true) }
 
     @Test
     fun projects() = checkScreen(Route.Projects)

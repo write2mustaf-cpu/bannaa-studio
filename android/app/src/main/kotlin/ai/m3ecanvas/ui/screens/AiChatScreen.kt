@@ -92,7 +92,9 @@ private fun ChatProviderHeader(model: AppModel, modifier: Modifier = Modifier, c
         ProviderLogo(p.key, p.label, if (compact) 28.dp else 32.dp)
         Spacer(Modifier.width(8.dp))
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { open = true }.padding(vertical = 4.dp),
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                .clickable { open = true }.padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 p.label,

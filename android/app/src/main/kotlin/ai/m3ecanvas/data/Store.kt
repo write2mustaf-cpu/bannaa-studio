@@ -340,7 +340,12 @@ class Store(context: Context) {
         if (f.exists()) DocJson.decodeFromString<Doc>(f.readText()) else null
     }.getOrNull()
 
+    /** how many documents this store has written: the coalescing test counts them */
+    var saves: Int = 0
+        private set
+
     fun save(meta: ProjectMeta, doc: Doc, edited: Boolean = true): ProjectMeta {
+        saves++
         val stamped = meta.copy(
             title = doc.title.trim(),
             screens = doc.frames.size,

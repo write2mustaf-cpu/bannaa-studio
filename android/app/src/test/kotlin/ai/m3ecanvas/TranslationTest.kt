@@ -37,17 +37,21 @@ class TranslationTest {
     }
 
     @Test
-    fun theFiveLanguagesReadInTheirOwnScript() {
-        assertEquals(5, Lang.entries.size)
+    fun theSevenLanguagesReadInTheirOwnScript() {
+        assertEquals(7, Lang.entries.size)
         val hi = Strings(Lang.Hi)
         val ja = Strings(Lang.Ja)
         assertEquals("खोजें", hi.search)
         assertEquals("検索", ja.search)
         assertEquals("हटाएँ", hi.delete)
         assertEquals("削除", ja.delete)
+        assertEquals("검색", Strings(Lang.Ko).search)
+        assertEquals("搜索", Strings(Lang.Zh).search)
         /* a string nobody has translated yet falls back to English, never to Arabic or Russian */
         assertEquals("an untranslated word", hi.t("an untranslated word", "غير مترجم", "не переведено"))
         assertEquals("an untranslated word", ja.t("an untranslated word", "غير مترجم", "не переведено"))
+        assertEquals("an untranslated word", Strings(Lang.Ko).t("an untranslated word", "غير مترجم", "не переведено"))
+        assertEquals("an untranslated word", Strings(Lang.Zh).t("an untranslated word", "غير مترجم", "не переведено"))
     }
 
     @Test

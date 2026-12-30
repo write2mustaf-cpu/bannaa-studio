@@ -31,6 +31,8 @@ private fun pick(lang: Lang, en: String, ar: String, ru: String): String = when 
     Lang.Ru -> ru
     Lang.Hi -> hiStrings[en] ?: en
     Lang.Ja -> jaStrings[en] ?: en
+    Lang.Ko -> koStrings[en] ?: en
+    Lang.Zh -> zhStrings[en] ?: en
 }
 
 private fun sizeLabel(f: Frame, platform: String, lang: Lang): String {
@@ -98,6 +100,8 @@ fun buildPrompt(doc: Doc, s: Strings, lang: Lang): String {
         Lang.En -> "Target: $target, $mode."
         Lang.Hi -> "लक्ष्य: $target, $mode."
         Lang.Ja -> "対象: $target、$mode。"
+        Lang.Ko -> "목표: $target, $mode."
+        Lang.Zh -> "目标：$target，$mode。"
     }
     out += if (platform == "web") {
         pick(lang, "Implement it as a web app that runs in the browser.", "نفّذه كتطبيق ويب يعمل في المتصفح.", "Сделай это веб-приложением, которое работает в браузере.")
@@ -153,6 +157,8 @@ fun buildPrompt(doc: Doc, s: Strings, lang: Lang): String {
         Lang.En -> "The theme is ${pal.label}. Set these roles in the $schemeName Material 3 scheme$contrastNote, and read every color in the UI from these roles:"
         Lang.Hi -> "थीम ${pal.label} है। इन भूमिकाओं को $schemeName Material 3 स्कीम$contrastNote में सेट करें, और इंटरफ़ेस का हर रंग इन्हीं भूमिकाओं से पढ़ें:"
         Lang.Ja -> "テーマは ${pal.label} です。これらのロールを $schemeName の Material 3 スキーム$contrastNote に設定し、UI のすべての色をこのロールから取ってください："
+        Lang.Ko -> "테마는 ${pal.label}입니다. 다음 역할을 $schemeName Material 3 배색$contrastNote 에 설정하고, UI의 모든 색을 이 역할에서 가져오세요:"
+        Lang.Zh -> "主题为 ${pal.label}。在 $schemeName Material 3 配色$contrastNote 中设置以下角色，并让界面中的所有颜色都取自这些角色："
     }
     val roles = listOf(
         "primary" to pal.primary, "onPrimary" to pal.onPrimary, "primaryContainer" to pal.primaryContainer,
@@ -343,6 +349,16 @@ fun buildPrompt(doc: Doc, s: Strings, lang: Lang): String {
             "- 可能なところでは標準の Material 3 コンポーネントを使い、画面遷移にはモーションを付けます。",
             "- すべてのタップ領域は 48dp 以上にし、WindowInsets は一度だけ扱います：ステータスバー、ナビゲーションバー、キーボードの下に内容を置きません。",
             "- 縦向きではパネルをボトムシートに、横向きとタブレットでは 3 列にします。",
+        )
+        Lang.Ko -> listOf(
+            "- 가능한 곳에서는 표준 Material 3 구성 요소를 사용하고, 화면 전환에 모션을 넣으세요.",
+            "- 모든 탭 영역을 48dp 이상으로 유지하고 WindowInsets는 한 번만 처리하세요: 상태 표시줄, 내비게이션 바, 키보드 아래에 내용을 두지 않습니다.",
+            "- 세로에서는 패널을 하단 시트로, 가로와 태블릿에서는 3열로 배치하세요.",
+        )
+        Lang.Zh -> listOf(
+            "- 在合适的地方使用标准 Material 3 组件，并为界面切换加入动效。",
+            "- 每个点击目标至少 48dp，并且只处理一次 WindowInsets：内容不放在状态栏、导航栏或键盘下方。",
+            "- 竖屏时面板用底部工作表，横屏和平板时用三列。",
         )
     }
     if ("deliverable" in chosen) {

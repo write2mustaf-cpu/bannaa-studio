@@ -1,13 +1,15 @@
 package ai.m3ecanvas.core
 
 
-/** The interface languages the app ships: English, Arabic (right-to-left), Russian, Hindi and Japanese. */
+/** The interface languages the app ships: English, Arabic (right-to-left), Russian, Hindi, Japanese, Korean and Simplified Chinese. */
 enum class Lang(val code: String, val label: String, val rtl: Boolean) {
     En("en", "English", false),
     Ar("ar", "العربية", true),
     Ru("ru", "Русский", false),
     Hi("hi", "हिन्दी", false),
-    Ja("ja", "日本語", false);
+    Ja("ja", "日本語", false),
+    Ko("ko", "한국어", false),
+    Zh("zh-CN", "简体中文", false);
 
     companion object {
         fun of(code: String?) = entries.firstOrNull { it.code == code } ?: En
@@ -35,6 +37,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> ru
         Lang.Hi -> hiStrings[en] ?: en
         Lang.Ja -> jaStrings[en] ?: en
+        Lang.Ko -> koStrings[en] ?: en
+        Lang.Zh -> zhStrings[en] ?: en
     }
 
     /** the words this language still shows in English: the parity test fails while this is not empty */
@@ -42,6 +46,8 @@ class Strings(val lang: Lang) {
         fun missing(lang: Lang): List<String> = when (lang) {
             Lang.Hi -> hiStrings.missing
             Lang.Ja -> jaStrings.missing
+            Lang.Ko -> koStrings.missing
+            Lang.Zh -> zhStrings.missing
             else -> emptyList()
         }
     }
@@ -147,6 +153,8 @@ class Strings(val lang: Lang) {
         Lang.Ar -> "$n شاشات"
         Lang.Hi -> "$n स्क्रीन"
         Lang.Ja -> "$n 画面"
+        Lang.Ko -> "$n 화면"
+        Lang.Zh -> "$n 个界面"
         Lang.Ru -> "$n " + when {
             n % 10 == 1 && n % 100 != 11 -> "экран"
             n % 10 in 2..4 && n % 100 !in 12..14 -> "экрана"
@@ -428,6 +436,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> "Строка $line · $message"
         Lang.Hi -> "पंक्ति $line · $message"
         Lang.Ja -> "$line 行目 · $message"
+        Lang.Ko -> "${line}줄 · $message"
+        Lang.Zh -> "第 $line 行 · $message"
     }
     val azureDeploymentHint = t(
         "Put the deployment name in Model, and the resource address in Endpoint.",
@@ -581,6 +591,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> listOf(NavTab("home", "Главная"), NavTab("search", "Поиск"), NavTab("favorite", "Сохранённое"), NavTab("settings", "Настройки"))
         Lang.Hi -> listOf(NavTab("home", "होम"), NavTab("search", "खोज"), NavTab("favorite", "सहेजे"), NavTab("settings", "सेटिंग्स"))
         Lang.Ja -> listOf(NavTab("home", "ホーム"), NavTab("search", "検索"), NavTab("favorite", "保存済み"), NavTab("settings", "設定"))
+        Lang.Ko -> listOf(NavTab("home", "홈"), NavTab("search", "검색"), NavTab("favorite", "저장됨"), NavTab("settings", "설정"))
+        Lang.Zh -> listOf(NavTab("home", "首页"), NavTab("search", "搜索"), NavTab("favorite", "已保存"), NavTab("settings", "设置"))
     }
     val tabLabels: List<String> = when (lang) {
         Lang.En -> listOf("For you", "Following", "Trending", "New", "Saved")
@@ -588,6 +600,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> listOf("Для вас", "Подписки", "В тренде", "Новое", "Сохранённое")
         Lang.Hi -> listOf("आपके लिए", "फ़ॉलोइंग", "ट्रेंडिंग", "नया", "सहेजे")
         Lang.Ja -> listOf("あなた向け", "フォロー中", "急上昇", "新着", "保存済み")
+        Lang.Ko -> listOf("추천", "팔로잉", "인기", "새 소식", "저장됨")
+        Lang.Zh -> listOf("为你推荐", "关注", "热门", "最新", "已保存")
     }
     val selectOptions: List<String> = when (lang) {
         Lang.En -> listOf("Option 1", "Option 2", "Option 3")
@@ -595,6 +609,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> listOf("Вариант 1", "Вариант 2", "Вариант 3")
         Lang.Hi -> listOf("विकल्प 1", "विकल्प 2", "विकल्प 3")
         Lang.Ja -> listOf("選択肢 1", "選択肢 2", "選択肢 3")
+        Lang.Ko -> listOf("옵션 1", "옵션 2", "옵션 3")
+        Lang.Zh -> listOf("选项 1", "选项 2", "选项 3")
     }
     val fabMenuTabs: List<NavTab> = when (lang) {
         Lang.En -> listOf(NavTab("edit", "Note"), NavTab("photo_camera", "Photo"), NavTab("mic", "Audio"), NavTab("attach_file", "File"), NavTab("event", "Event"))
@@ -602,6 +618,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> listOf(NavTab("edit", "Заметка"), NavTab("photo_camera", "Фото"), NavTab("mic", "Звук"), NavTab("attach_file", "Файл"), NavTab("event", "Событие"))
         Lang.Hi -> listOf(NavTab("edit", "नोट"), NavTab("photo_camera", "फ़ोटो"), NavTab("mic", "ऑडियो"), NavTab("attach_file", "फ़ाइल"), NavTab("event", "ईवेंट"))
         Lang.Ja -> listOf(NavTab("edit", "メモ"), NavTab("photo_camera", "写真"), NavTab("mic", "音声"), NavTab("attach_file", "ファイル"), NavTab("event", "予定"))
+        Lang.Ko -> listOf(NavTab("edit", "메모"), NavTab("photo_camera", "사진"), NavTab("mic", "오디오"), NavTab("attach_file", "파일"), NavTab("event", "일정"))
+        Lang.Zh -> listOf(NavTab("edit", "备注"), NavTab("photo_camera", "照片"), NavTab("mic", "音频"), NavTab("attach_file", "文件"), NavTab("event", "日程"))
     }
     val splitMenuTabs: List<NavTab> = when (lang) {
         Lang.En -> listOf(NavTab("schedule_send", "Schedule send"), NavTab("save", "Save draft"), NavTab("share", "Share"))
@@ -609,6 +627,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> listOf(NavTab("schedule_send", "Отложенная отправка"), NavTab("save", "Сохранить черновик"), NavTab("share", "Поделиться"))
         Lang.Hi -> listOf(NavTab("schedule_send", "बाद में भेजें"), NavTab("save", "ड्राफ़्ट सहेजें"), NavTab("share", "साझा करें"))
         Lang.Ja -> listOf(NavTab("schedule_send", "後で送信"), NavTab("save", "下書きを保存"), NavTab("share", "共有"))
+        Lang.Ko -> listOf(NavTab("schedule_send", "예약 전송"), NavTab("save", "임시 저장"), NavTab("share", "공유"))
+        Lang.Zh -> listOf(NavTab("schedule_send", "定时发送"), NavTab("save", "保存草稿"), NavTab("share", "分享"))
     }
 
     fun categoryLabel(c: Category): String = when (c) {
@@ -659,6 +679,8 @@ class Strings(val lang: Lang) {
         get() = when (lang) {
             Lang.Hi -> englishKindLabels.mapValues { (_, v) -> hiStrings[v] ?: v }
             Lang.Ja -> englishKindLabels.mapValues { (_, v) -> jaStrings[v] ?: v }
+            Lang.Ko -> englishKindLabels.mapValues { (_, v) -> koStrings[v] ?: v }
+            Lang.Zh -> englishKindLabels.mapValues { (_, v) -> zhStrings[v] ?: v }
             Lang.Ar -> mapOf(
             Kind.Box to "صندوق", Kind.BottomSheet to "ورقة سفلية", Kind.Button to "زر", Kind.IconButton to "زر أيقونة",
             Kind.Fab to "زر عائم", Kind.ExtendedFab to "زر عائم ممتد", Kind.Chip to "شريحة", Kind.TopAppBar to "شريط علوي",
@@ -707,6 +729,8 @@ class Strings(val lang: Lang) {
         get() = when (lang) {
             Lang.Hi -> englishKindSupportings.mapValues { (_, v) -> hiStrings[v] ?: v }
             Lang.Ja -> englishKindSupportings.mapValues { (_, v) -> jaStrings[v] ?: v }
+            Lang.Ko -> englishKindSupportings.mapValues { (_, v) -> koStrings[v] ?: v }
+            Lang.Zh -> englishKindSupportings.mapValues { (_, v) -> zhStrings[v] ?: v }
             Lang.En -> englishKindSupportings
             Lang.Ar -> mapOf(
                 Kind.Card to "نص فرعي يشرح البطاقة.",
@@ -836,6 +860,8 @@ class Strings(val lang: Lang) {
         Lang.Ru -> PromptWordsRu
         Lang.Hi -> PromptWordsHi
         Lang.Ja -> PromptWordsJa
+        Lang.Ko -> PromptWordsKo
+        Lang.Zh -> PromptWordsZh
     }
 }
 
@@ -938,3 +964,35 @@ val PromptWordsAr = PromptWords(
 
 /** the strings a language is read by, built once */
 fun stringsOf(lang: Lang): Strings = Strings(lang)
+
+val PromptWordsKo = PromptWords(
+    colorHeading = "## 색상",
+    themeHeading = "## 모양, 글꼴, 움직임",
+    layoutHeading = "## 화면 구성",
+    behaviorHeading = "## 동작과 탐색",
+    styleHeading = "## 구성 요소 참고",
+    generalHeading = "## 일반 지침",
+    empty = "아직 화면에 배치된 부품이 없습니다.",
+    styleIntro = "사용한 구성 요소의 참고 사항입니다. 숫자는 M3 Expressive 기본값입니다. 표준 구성 요소의 고유 동작을 따르고 내용에 맞게 조정하세요.",
+    loose = "화면 밖에 있는 부품(공용 조각이나 참조):",
+    placementTop = "본문은 콘텐츠 영역 위쪽부터 쌓입니다.",
+    placementCenter = "본문은 콘텐츠 영역의 세로 가운데에 놓입니다.",
+    placementBottom = "본문은 콘텐츠 영역 아래, 내비게이션 바 위에 붙습니다.",
+    placementSpread = "본문 행은 콘텐츠 영역에 고르게 퍼집니다.",
+)
+
+val PromptWordsZh = PromptWords(
+    colorHeading = "## 颜色",
+    themeHeading = "## 形状、字体与动效",
+    layoutHeading = "## 界面结构",
+    behaviorHeading = "## 行为与导航",
+    styleHeading = "## 组件说明",
+    generalHeading = "## 通用指引",
+    empty = "界面上还没有放置任何组件。",
+    styleIntro = "所用组件的参考说明。数字是 M3 Expressive 的默认值；请遵循标准组件自身的行为，并按内容调整。",
+    loose = "位于界面之外的组件（共享片段或引用）：",
+    placementTop = "正文从内容区顶部向下堆叠。",
+    placementCenter = "正文在内容区中垂直居中。",
+    placementBottom = "正文固定在内容区底部，位于导航栏之上。",
+    placementSpread = "正文各行在内容区中均匀分布。",
+)

@@ -22,7 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import ai.m3ecanvas.core.Doc
+import ai.m3ecanvas.core.Palette
 import ai.m3ecanvas.core.Palettes
+import ai.m3ecanvas.data.AppSettings
 import ai.m3ecanvas.core.Theme
 import ai.m3ecanvas.core.contrastOf
 import ai.m3ecanvas.core.paletteOf
@@ -37,23 +40,38 @@ import ai.m3ecanvas.ui.screens.WelcomeScreen
 import ai.m3ecanvas.ui.theme.M3ETheme
 import kotlinx.coroutines.delay
 
+/** the brightness the interface is drawn in: the settings first, then the project, then the phone */
+@Composable
+fun resolvedDark(settings: AppSettings, doc: Doc?): Boolean {
+    val systemDark = isSystemInDarkTheme()
+    return when (settings.darkMode) {
+        "dark" -> true
+        "light" -> false
+        else -> if (doc != null && !doc.themeOrDefault.bothModes) doc.themeOrDefault.dark else systemDark
+    }
+}
+
+/**
+ * The palette every screen, sheet, bar and icon is drawn in. The settings own it and the project's
+ * theme only supplies the axes the settings do not carry, so a swatch can never show a tick while
+ * the interface keeps another colour.
+ */
+fun resolvedPalette(settings: AppSettings, doc: Doc?, dark: Boolean): Palette =
+    paletteOf(
+        settings.themePaletteKey,
+        doc?.customPalette,
+        (doc?.themeOrDefault ?: Theme.DEFAULT).copy(
+            dark = dark,
+            bothModes = settings.darkMode == "system",
+            contrast = contrastOf(settings.contrast),
+        ),
+    )
+
 @Composable
 fun App(model: AppModel) {
     val docTheme = model.doc?.themeOrDefault ?: Theme.DEFAULT
-    val systemDark = isSystemInDarkTheme()
-    /* an explicit brightness in the settings wins; "both" leaves the choice to the project or the phone */
-    val dark = when (model.settings.darkMode) {
-        "dark" -> true
-        "light" -> false
-        else -> if (model.doc != null && !docTheme.bothModes) docTheme.dark else systemDark
-    }
-    /* the palette is toned for the brightness actually in force, not for the project's own default */
-    val palette = model.doc?.let { d -> paletteOf(d.paletteKey, d.customPalette, d.themeOrDefault.copy(dark = dark)) }
-        ?: paletteOf(
-        model.settings.themePaletteKey,
-        null,
-        Theme(dark = dark, bothModes = model.settings.darkMode == "system", contrast = contrastOf(model.settings.contrast)),
-    )
+    val dark = resolvedDark(model.settings, model.doc)
+    val palette = resolvedPalette(model.settings, model.doc, dark)
     val direction = if (model.lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
@@ -62,7 +80,7 @@ fun App(model: AppModel) {
             documentTheme = docTheme,
             appLang = model.lang,
             dark = dark,
-            dynamicColor = model.doc?.dynamicColor ?: model.settings.dynamicColor,
+            dynamicColor = model.settings.dynamicColor,
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 // One place handles the window insets for every screen: nothing is drawn under the

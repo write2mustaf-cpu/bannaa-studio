@@ -21,6 +21,8 @@ import ai.m3ecanvas.core.ThemeDoc
 import ai.m3ecanvas.core.estimatedWidths
 import ai.m3ecanvas.core.frameOfGroup
 import ai.m3ecanvas.core.makeItem
+import ai.m3ecanvas.core.contrastKeyOf
+import ai.m3ecanvas.core.contrastOf
 import ai.m3ecanvas.core.paletteOf
 import ai.m3ecanvas.core.pullInto
 import ai.m3ecanvas.core.stringsOf
@@ -50,7 +52,14 @@ import ai.m3ecanvas.core.isPhoneFrame
 import ai.m3ecanvas.data.AiClient
 import ai.m3ecanvas.data.ChatMessage
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** how long the document waits for the hand to stop before it is written */
+private const val WRITE_SETTLE_MS = 80L
 
 enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code }
 
@@ -132,6 +141,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** the designer's exit: the work is written down before the library appears */
     fun exitToProjects() {
         persist()
+        flushWrites()
         go(Route.Projects)
     }
 
@@ -166,8 +176,47 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /* ---------- settings ---------- */
     fun updateSettings(block: (AppSettings) -> AppSettings) {
-        settings = block(settings)
-        store.saveSettings(settings)
+        val before = settings
+        val next = block(before)
+        if (next == before) return
+        settings = next
+        store.saveSettings(next)
+        if (before.themePaletteKey != next.themePaletteKey || before.darkMode != next.darkMode ||
+            before.contrast != next.contrast || before.dynamicColor != next.dynamicColor
+        ) {
+            mirrorAppearanceIntoDoc(next)
+        }
+    }
+
+    /**
+     * The palette, the brightness, the contrast and the dynamic colour are one choice, not two.
+     * The settings own it; the open project follows, so the canvas, its miniatures and the
+     * interface can never show different appearances.
+     */
+    private fun mirrorAppearanceIntoDoc(s: AppSettings) {
+        val dark = s.darkMode == "dark"
+        val both = s.darkMode == "system"
+        val contrast = contrastOf(s.contrast)
+        edit(record = false) { d ->
+            val current = d.themeOrDefault
+            val themed = current.copy(dark = dark, bothModes = both, contrast = contrast)
+            if (d.paletteKey == s.themePaletteKey && d.dynamicColor == s.dynamicColor && themed == current) d
+            else d.copy(paletteKey = s.themePaletteKey, dynamicColor = s.dynamicColor, theme = ThemeDoc.of(themed))
+        }
+    }
+
+    /** the same choice made from the designer's theme panel: the settings take it up */
+    private fun mirrorAppearanceIntoSettings(paletteKey: String? = null, theme: Theme? = null, dynamic: Boolean? = null) {
+        val next = settings.copy(
+            themePaletteKey = paletteKey ?: settings.themePaletteKey,
+            darkMode = theme?.let { if (it.bothModes) "system" else if (it.dark) "dark" else "light" }
+                ?: settings.darkMode,
+            contrast = theme?.let { contrastKeyOf(it.contrast) } ?: settings.contrast,
+            dynamicColor = dynamic ?: settings.dynamicColor,
+        )
+        if (next == settings) return
+        settings = next
+        store.saveSettings(next)
     }
 
     fun setLanguage(code: String) = updateSettings { it.copy(language = code) }
@@ -302,6 +351,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun setPaletteKey(key: String) = updateSettings { it.copy(themePaletteKey = key) }
 
+    fun setDarkMode(mode: String) = updateSettings { it.copy(darkMode = mode) }
+
+    fun setContrast(key: String) = updateSettings { it.copy(contrast = key) }
+
+    fun setDynamicColor(on: Boolean) = updateSettings { it.copy(dynamicColor = on) }
+
     fun toggleFavorite(k: Kind) {
         favorites = if (k in favorites) favorites - k else favorites + k
         favoritesVersion++
@@ -386,11 +441,49 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
+    /**
+     * The document is written once the hand stops moving. A slider drag or a typed word produced a
+     * full file write and a whole index rewrite per frame before this; the write now runs off the
+     * main thread, and everything that must see the file — leaving the designer, undo, a build,
+     * an export — calls [flushWrites] first.
+     */
+    private var pendingWrite: Doc? = null
+    private var writeJob: Job? = null
+
     private fun persist() {
+        if (meta == null || doc == null) return
+        pendingWrite = doc
+        if (writeJob?.isActive == true) return
+        writeJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(WRITE_SETTLE_MS)
+            val m = meta ?: return@launch
+            val d = pendingWrite ?: return@launch
+            pendingWrite = null
+            val saved = runCatching { store.save(m, d) }.getOrNull() ?: return@launch
+            withContext(Dispatchers.Main) {
+                if (meta?.id == saved.id) meta = saved
+                forgetDocs()
+                refresh()
+            }
+        }
+    }
+
+    /** write what is queued, now, on this thread: the caller is about to read the file */
+    fun flushWrites() {
+        val d = pendingWrite ?: return
+        pendingWrite = null
+        writeJob?.cancel()
+        writeJob = null
         val m = meta ?: return
-        val d = doc ?: return
-        meta = store.save(m, d); forgetDocs()
+        val saved = runCatching { store.save(m, d) }.getOrNull() ?: return
+        if (meta?.id == saved.id) meta = saved
+        forgetDocs()
         refresh()
+    }
+
+    override fun onCleared() {
+        flushWrites()
+        super.onCleared()
     }
 
     val canUndo get() = undoStack.isNotEmpty()
@@ -402,6 +495,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         redoStack.addLast(cur)
         doc = prev
         persist()
+        flushWrites()
     }
 
     fun redo() {
@@ -410,20 +504,33 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         undoStack.addLast(cur)
         doc = next
         persist()
+        flushWrites()
     }
 
-    fun updateTheme(block: (Theme) -> Theme) = edit { d ->
-        /* "both" means follow the phone, so it can never be on at the same time as "dark"; a panel
-           that forgot to switch one off would otherwise leave the app stuck in dark mode */
-        val next = block(d.themeOrDefault)
-        d.copy(theme = ThemeDoc.of(if (next.bothModes) next.copy(dark = false) else next))
+    fun updateTheme(block: (Theme) -> Theme) {
+        edit { d ->
+            /* "both" means follow the phone, so it can never be on at the same time as "dark"; a panel
+               that forgot to switch one off would otherwise leave the app stuck in dark mode */
+            val next = block(d.themeOrDefault)
+            d.copy(theme = ThemeDoc.of(if (next.bothModes) next.copy(dark = false) else next))
+        }
+        doc?.let { mirrorAppearanceIntoSettings(theme = it.themeOrDefault) }
     }
 
-    fun setPalette(key: String) = edit { it.copy(paletteKey = key) }
+    fun setPalette(key: String) {
+        edit { it.copy(paletteKey = key) }
+        mirrorAppearanceIntoSettings(paletteKey = key)
+    }
 
-    fun setCustomPalette(p: ai.m3ecanvas.core.Palette) = edit { it.copy(customPalette = p, paletteKey = "custom") }
+    fun setCustomPalette(p: ai.m3ecanvas.core.Palette) {
+        edit { it.copy(customPalette = p, paletteKey = "custom") }
+        mirrorAppearanceIntoSettings(paletteKey = "custom")
+    }
 
-    fun setDynamic(on: Boolean) = edit { it.copy(dynamicColor = on) }
+    fun setDynamic(on: Boolean) {
+        edit { it.copy(dynamicColor = on) }
+        mirrorAppearanceIntoSettings(dynamic = on)
+    }
 
     fun setPlatform(p: String) = edit { it.copy(platform = p) }
 
@@ -755,6 +862,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     AI_GUIDE + "\n\nWrite every label, title and note in " + (when (lang) {
                         Lang.En -> "English"; Lang.Ar -> "Arabic"; Lang.Ru -> "Russian"
                         Lang.Hi -> "Hindi"; Lang.Ja -> "Japanese"
+                        Lang.Ko -> "Korean"; Lang.Zh -> "Simplified Chinese"
                     }) + "."
                 } else {
                     AI_EDIT_GUIDE + "\n\n" + AI_GUIDE

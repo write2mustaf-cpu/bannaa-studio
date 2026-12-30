@@ -473,7 +473,7 @@ private fun DockItem(icon: String, label: String, selected: Boolean, gradient: B
             modifier = Modifier.size(52.dp),
         ) {
             Box(
-                if (gradient) Modifier.background(ai.m3ecanvas.ui.components.AiGradient) else Modifier,
+                if (gradient) Modifier.background(ai.m3ecanvas.ui.components.aiGradient()) else Modifier,
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

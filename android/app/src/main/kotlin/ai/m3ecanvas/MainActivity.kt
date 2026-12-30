@@ -27,6 +27,9 @@ class MainActivity : ComponentActivity() {
         incoming.value = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
         setContent {
             val model: AppModel = viewModel()
+            /* the window is painted before the first frame, in the colour the settings ask for, so
+               opening the app never flashes a white (or purple) rectangle first */
+            ai.m3ecanvas.ui.theme.WindowChrome(model)
             M3EApp(model)
             IncomingPackage(model, incoming.value) { incoming.value = null }
         }

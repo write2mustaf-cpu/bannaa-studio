@@ -329,14 +329,18 @@ fun LayersPanel(model: AppModel, modifier: Modifier = Modifier) {
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                M3Icons.of(if (isCollapsed) "chevron_right" else "expand_more"),
-                                s.layers,
-                                Modifier.size(18.dp).clickable {
+                            Box(
+                                Modifier.size(48.dp).clickable {
                                     collapsed = if (isCollapsed) collapsed - g.id else collapsed + g.id
                                 },
-                            )
-                            Spacer(Modifier.width(4.dp))
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    M3Icons.of(if (isCollapsed) "chevron_right" else "expand_more"),
+                                    s.layers,
+                                    Modifier.size(18.dp),
+                                )
+                            }
                             Icon(M3Icons.of(spec(item.kind).paletteIcon), null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
@@ -370,7 +374,7 @@ fun LayersPanel(model: AppModel, modifier: Modifier = Modifier) {
                     if (!isCollapsed && g.items.size > 1) {
                         g.items.forEach { child ->
                             Row(
-                                Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                     .padding(start = 40.dp, end = 12.dp)
                                     .clickable {
                                         model.selectedPartId = child.id
@@ -497,34 +501,28 @@ private fun ColorsTab(model: AppModel, doc: ai.m3ecanvas.core.Doc, theme: Theme,
     }
 
     SectionTitle(s.palettes)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Palettes.ALL.forEach { p ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f).clickable { model.setPalette(p.key) }) {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape)
-                        .background(p.primary.toColor())
-                        .border(
-                            width = if (doc.paletteKey == p.key) 3.dp else 0.dp,
-                            color = if (doc.paletteKey == p.key) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                        ),
-                )
-                Text(p.label, fontSize = 10.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f).clickable { model.setPalette("custom") }) {
-            Box(
-                Modifier.size(36.dp).clip(CircleShape)
-                    .background(
-                        androidx.compose.ui.graphics.Brush.sweepGradient(
-                            listOf("#6750A4", "#0B57D0", "#2E6A45", "#984061", "#8B5000", "#00696E", "#6750A4").map { it.toColor() },
-                        ),
+    /* four to a row: eight cells across the panel leave 41dp each, which is less than a finger */
+    val swatches = Palettes.ALL.map { it.key to it.label } + ("custom" to s.customColor)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        swatches.chunked(4).forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                line.forEach { (key, label) ->
+                    PaletteSwatch(
+                        label = label,
+                        selected = doc.paletteKey == key,
+                        fill = if (key == "custom") {
+                            androidx.compose.ui.graphics.Brush.sweepGradient(
+                                listOf("#6750A4", "#0B57D0", "#2E6A45", "#984061", "#8B5000", "#00696E", "#6750A4").map { it.toColor() },
+                            )
+                        } else {
+                            val c = Palettes.byKey(key).primary.toColor()
+                            androidx.compose.ui.graphics.Brush.linearGradient(listOf(c, c))
+                        },
+                        onClick = { model.setPalette(key) },
+                        modifier = Modifier.weight(1f),
                     )
-                    .border(
-                        width = if (doc.paletteKey == "custom") 3.dp else 0.dp,
-                        color = if (doc.paletteKey == "custom") MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                    ),
-            )
-            Text(s.customColor, fontSize = 10.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 
@@ -692,3 +690,27 @@ private fun MotionTab(model: AppModel, theme: Theme) {
 /* ---------------- the palette the rail shows ---------------- */
 @Composable
 fun currentPalette(model: AppModel): Palette = model.doc?.let { model.paletteFor(it) } ?: LocalPalette.current
+
+/** one palette: a 36dp disc and its name, with a target the size of a finger around both */
+@Composable
+private fun PaletteSwatch(
+    label: String,
+    selected: Boolean,
+    fill: androidx.compose.ui.graphics.Brush,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.heightIn(min = 56.dp).clip(ai.m3ecanvas.ui.theme.Radii.tile).clickable(onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).background(fill).border(
+                width = if (selected) 3.dp else 0.dp,
+                color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+            ),
+        )
+        Text(label, fontSize = 10.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

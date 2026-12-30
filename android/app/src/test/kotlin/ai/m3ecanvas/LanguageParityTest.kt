@@ -65,6 +65,24 @@ class LanguageParityTest {
         assertTrue("untranslated: $same", same.isEmpty())
     }
 
+    @Test
+    fun noStringsEntryIsLeftInEnglishForKorean() {
+        val same = untranslated(Lang.Ko)
+        assertTrue("untranslated: $same", same.isEmpty())
+    }
+
+    @Test
+    fun noStringsEntryIsLeftInEnglishForChinese() {
+        val same = untranslated(Lang.Zh)
+        assertTrue("untranslated: $same", same.isEmpty())
+    }
+
+    @Test
+    fun koreanAndChineseHaveEveryKeyTheInterfaceUses() {
+        assertTrue("Korean is missing: ${Strings.missing(Lang.Ko)}", Strings.missing(Lang.Ko).isEmpty())
+        assertTrue("Chinese is missing: ${Strings.missing(Lang.Zh)}", Strings.missing(Lang.Zh).isEmpty())
+    }
+
     /** every word that reads the same in English and in [lang], which must be a brand or a key */
     private fun untranslated(lang: Lang): List<String> {
         val en = Strings(Lang.En)

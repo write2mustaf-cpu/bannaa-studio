@@ -47,11 +47,15 @@ import ai.m3ecanvas.ui.theme.Radii
 import ai.m3ecanvas.ui.theme.pressScale
 
 /**
- * The purple-to-blue the assistant wears everywhere. It stays the same in every palette, so the
- * assistant is recognisable at a glance and never mistaken for a plain button of the theme.
+ * The two-tone disc the assistant wears everywhere, drawn from the palette in force: the primary of
+ * the theme into the secondary it is toned with. It keeps the assistant recognisable — a gradient,
+ * never a plain button of the theme — without pinning the interface to one fixed colour.
  */
-val AiGradient: Brush
-    get() = Brush.linearGradient(listOf(Color(0xFF6750A4), Color(0xFF2F6BFF)))
+@Composable
+fun aiGradient(): Brush {
+    val scheme = MaterialTheme.colorScheme
+    return Brush.linearGradient(listOf(scheme.primary, scheme.secondary))
+}
 
 /**
  * One round target for every icon in the app: a disc with its own surface, a hairline border and a
@@ -208,7 +212,7 @@ fun AiDisc(
             shadowElevation = Lift.raised,
             modifier = Modifier.size(size),
         ) {
-            Box(Modifier.background(AiGradient), contentAlignment = Alignment.Center) {
+            Box(Modifier.background(aiGradient()), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = description, modifier = Modifier.size(size * 0.48f), tint = Color.White)
             }
         }
