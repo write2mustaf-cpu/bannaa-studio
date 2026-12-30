@@ -61,6 +61,14 @@ class Strings(val lang: Lang) {
     val deleteProjectBody = t("The project leaves the library. A copy stays in the backups on this device.", "سيخرج المشروع من المكتبة. تبقى نسخة منه في النسخ الاحتياطية على هذا الجهاز.", "Проект покинет библиотеку. Копия останется в резервных копиях на этом устройстве.")
     val library = t("Library", "المكتبة", "Библиотека")
     val restoredFromBackup = t("The project came back from a backup: its file was unreadable.", "استُعيد المشروع من نسخة احتياطية لأن ملفه تالف.", "Проект восстановлен из резервной копии: его файл не читался.")
+    val cannotDropHere = t(
+        "This layer cannot be dropped there.",
+        "لا يمكن إسقاط هذه الطبقة هناك.",
+        "Этот слой нельзя перетащить сюда.",
+    )
+    val lock = t("Lock", "قفل", "Заблокировать")
+    val unlock = t("Unlock", "فتح القفل", "Разблокировать")
+    val recentParts = t("Recent", "الأخيرة", "Недавние")
     val duplicate = t("Duplicate", "تكرار", "Дублировать")
     val rename = t("Rename", "إعادة تسمية", "Переименовать")
     val export = t("Export", "تصدير", "Экспорт")

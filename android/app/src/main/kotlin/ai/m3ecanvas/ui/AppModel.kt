@@ -82,6 +82,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     var selectedFrameId by mutableStateOf<String?>(null)
     var selectedPartId by mutableStateOf<String?>(null)
+    /** the parts last put on the canvas, newest first: the panel offers them before the catalogue */
+    var recentParts by mutableStateOf(listOf<Kind>())
+        private set
     var favoritesVersion by mutableStateOf(0)
 
     var notice by mutableStateOf<String?>(null)
@@ -447,6 +450,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         selectedPartId = item.id
     }
 
+    /** the panel's "recent" row: newest first, no repeats, and never longer than a screenful */
+    private fun rememberPart(kind: Kind) {
+        recentParts = (listOf(kind) + recentParts.filter { it != kind }).take(8)
+    }
+
     fun addPart(kind: Kind) {
         val d = doc ?: return
         val frame = d.frames.firstOrNull { it.id == selectedFrameId } ?: d.frames.firstOrNull()
@@ -465,6 +473,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         edit { cur -> cur.copy(groups = cur.groups + pullInto(g, frame, widths)) }
         selectedFrameId = frame.id
         selectedPartId = it.id
+        rememberPart(kind)
         notice = strings.partAdded
     }
 
@@ -498,6 +507,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         edit { cur -> cur.copy(groups = cur.groups + pullInto(placed, frame, estimatedWidths(cur.groups, cur.themeOrDefault.emphasized))) }
         selectedFrameId = frame.id
         selectedPartId = item.id
+        rememberPart(kind)
         notice = strings.partAdded
     }
 
@@ -528,6 +538,58 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun moveGroup(id: String, x: Int, y: Int) = edit { d ->
         d.copy(groups = d.groups.map { g -> if (g.id == id) g.copy(x = x, y = y) else g })
+    }
+
+    /** the layer's name is its first part's label: renaming the row renames what the canvas shows */
+    fun renameGroup(groupId: String, name: String) = edit { d ->
+        d.copy(groups = d.groups.map { g ->
+            if (g.id != groupId) g
+            else g.copy(items = g.items.mapIndexed { i, item -> if (i == 0) item.copy(label = name) else item })
+        })
+    }
+
+    /** a copy lands a few steps below the original so it is visible, with fresh ids everywhere */
+    fun duplicateGroup(groupId: String) = edit { d ->
+        val g = d.groups.firstOrNull { it.id == groupId } ?: return@edit d
+        val copy = g.copy(
+            id = ai.m3ecanvas.core.uid(),
+            y = g.y + 8,
+            items = g.items.map { it.copy(id = ai.m3ecanvas.core.uid()) },
+        )
+        val at = d.groups.indexOf(g)
+        d.copy(groups = d.groups.toMutableList().also { it.add(at + 1, copy) })
+    }
+
+    /** a locked layer cannot be dragged, deleted or renamed from the canvas */
+    fun toggleGroupLock(groupId: String) = edit { d ->
+        d.copy(groups = d.groups.map { g -> if (g.id == groupId) g.copy(locked = !g.locked) else g })
+    }
+
+    /**
+     * Whether a layer may be dropped onto another. A layer is never dropped onto itself, and a group
+     * is never dropped inside its own children — that would cut the branch off the tree.
+     */
+    fun canMoveGroup(from: String, onto: String): Boolean {
+        val d = doc ?: return false
+        if (from == onto) return false
+        val source = d.groups.firstOrNull { it.id == from } ?: return false
+        val target = d.groups.firstOrNull { it.id == onto } ?: return false
+        if (source.locked) return false
+        val sourceIds = source.items.map { it.id }.toSet()
+        return target.items.none { it.id in sourceIds }
+    }
+
+    /** move a layer to sit where another one sits: the order the tree draws */
+    fun moveGroupBefore(from: String, onto: String) {
+        if (!canMoveGroup(from, onto)) return
+        edit { d ->
+            val list = d.groups.toMutableList()
+            if (list.none { it.id == from } || list.none { it.id == onto }) return@edit d
+            val g = list.removeAt(list.indexOfFirst { it.id == from })
+            /* the drop line is "just before this one", and the removal above already shifted the index */
+            list.add(list.indexOfFirst { it.id == onto }.coerceAtLeast(0), g)
+            d.copy(groups = list)
+        }
     }
 
     /** bring the selected part forward or back in the canvas order */

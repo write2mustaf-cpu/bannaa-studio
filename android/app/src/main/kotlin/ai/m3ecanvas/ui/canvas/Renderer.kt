@@ -896,7 +896,9 @@ fun Modifier.noRippleClick(onClick: () -> Unit): Modifier = noRippleTap(onClick,
 fun Modifier.noRippleTap(onClick: () -> Unit, onLongClick: (() -> Unit)?): Modifier {
     val interaction = androidx.compose.runtime.remember { MutableInteractionSource() }
     return if (onLongClick == null) {
-        this.then(clickable(interactionSource = interaction, indication = null, onClick = onClick))
+        this.then(
+            Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        )
     } else {
         this.then(
             Modifier.combinedClickable(

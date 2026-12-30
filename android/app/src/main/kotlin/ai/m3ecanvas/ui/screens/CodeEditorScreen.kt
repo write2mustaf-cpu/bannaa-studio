@@ -269,7 +269,7 @@ fun CodeEditorScreen(model: AppModel) {
                 )
             }
             Row(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant)) {}
-            BoxWithConstraints(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
                 if (wide) {
                     Row(Modifier.fillMaxSize()) {
                         FileTree(tree, current, Modifier.width(240.dp).fillMaxHeight(), preparing) { openFile(it) }

@@ -5,6 +5,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.itemsIndexed
+import kotlin.math.roundToInt
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import ai.m3ecanvas.ui.components.AppDialog
 import ai.m3ecanvas.ui.components.AppField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -110,6 +115,15 @@ fun PartsPanel(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
+            if (model.recentParts.isNotEmpty() && query.isBlank()) {
+                item(key = "recent") {
+                    Column {
+                        SectionTitle(s.recentParts)
+                        FlowParts(model.recentParts, model, onDragStart, onDragMove, onDragEnd)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+            }
             if (favorites.isNotEmpty() && query.isBlank()) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
                     Column {
@@ -228,40 +242,159 @@ fun LayersPanel(model: AppModel, modifier: Modifier = Modifier) {
     val doc = model.doc ?: return
     val frame = doc.frames.firstOrNull { it.id == model.selectedFrameId } ?: doc.frames.firstOrNull()
     val widths = remember(doc) { estimatedWidths(doc.groups, doc.themeOrDefault.emphasized) }
-    val groups = doc.groups.filter { frameOfGroup(it, doc.frames, widths)?.id == frame?.id }
+    val all = doc.groups.filter { frameOfGroup(it, doc.frames, widths)?.id == frame?.id }
+
+    var query by remember { mutableStateOf("") }
+    var collapsed by remember { mutableStateOf(setOf<String>()) }
+    var renameId by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var dragDy by remember { mutableStateOf(0f) }
+    var hover by remember { mutableStateOf(-1) }
+
+    /* newest first, as the canvas stacks them; a search hides what does not match */
+    val ordered = all.reversed().filter { g ->
+        query.isBlank() || g.items.any { it.label.contains(query, true) } ||
+            g.items.any { (s.kindLabel(it.kind) ?: "").contains(query, true) }
+    }
+    val rowHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
 
     Column(modifier) {
         SectionTitle(s.layers)
-        if (groups.isEmpty()) {
-            Text(s.layersEmpty, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AppField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(s.search) },
+            leadingIcon = { Icon(M3Icons.of("search"), null, Modifier.size(18.dp)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("layers-search"),
+        )
+        Spacer(Modifier.height(6.dp))
+        if (ordered.isEmpty()) {
+            Text(
+                s.layersEmpty,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(16.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         LazyColumn {
-            items(groups.size) { index ->
-                val g = groups[groups.size - 1 - index]
+            itemsIndexed(ordered, key = { _, g -> g.id }) { index, g ->
                 val item = g.items.first()
                 val selected = g.items.any { it.id == model.selectedPartId }
-                Surface(
-                    onClick = { model.selectedPartId = item.id; model.selectedFrameId = frame?.id },
-                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    shape = ai.m3ecanvas.ui.theme.Radii.tile,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
-                ) {
-                    Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(M3Icons.of(spec(item.kind).paletteIcon), null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                item.label.ifBlank { s.kindLabel(item.kind) ?: spec(item.kind).label },
-                                style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                val isCollapsed = g.id in collapsed
+                val dropping = dragId != null && hover == index
+                Column(Modifier.fillMaxWidth()) {
+                    if (dropping) {
+                        Box(
+                            Modifier.fillMaxWidth().height(2.dp)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .testTag("drop-line"),
+                        )
+                    }
+                    Surface(
+                        onClick = {
+                            model.selectedPartId = item.id
+                            model.selectedFrameId = frame?.id
+                        },
+                        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        shape = ai.m3ecanvas.ui.theme.Radii.tile,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp).testTag("layer-${g.id}"),
+                    ) {
+                        Row(
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .pointerInput(g.id, ordered) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { dragId = g.id; dragDy = 0f; hover = index },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            dragDy += amount.y
+                                            val steps = (dragDy / rowHeightPx).roundToInt()
+                                            hover = (index + steps).coerceIn(0, ordered.lastIndex)
+                                        },
+                                        onDragEnd = {
+                                            val from = dragId
+                                            val to = ordered.getOrNull(hover)?.id
+                                            if (from != null && to != null && from != to) {
+                                                if (model.canMoveGroup(from, to)) model.moveGroupBefore(from, to)
+                                                else model.notice = s.cannotDropHere
+                                            }
+                                            dragId = null; hover = -1; dragDy = 0f
+                                        },
+                                        onDragCancel = { dragId = null; hover = -1; dragDy = 0f },
+                                    )
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                M3Icons.of(if (isCollapsed) "chevron_right" else "expand_more"),
+                                s.layers,
+                                Modifier.size(18.dp).clickable {
+                                    collapsed = if (isCollapsed) collapsed - g.id else collapsed + g.id
+                                },
                             )
-                            if (g.items.size > 1) {
-                                Text("${g.items.size} parts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(4.dp))
+                            Icon(M3Icons.of(spec(item.kind).paletteIcon), null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    item.label.ifBlank { s.kindLabel(item.kind) ?: spec(item.kind).label },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (g.items.size > 1 && !isCollapsed) {
+                                    Text(
+                                        "${g.items.size} ${s.parts}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) fgMuted(selected) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            if (g.locked) {
+                                Icon(M3Icons.of("lock"), s.locked, Modifier.size(15.dp))
+                                Spacer(Modifier.width(2.dp))
+                            }
+                            IconBtn(M3Icons.of(if (g.locked) "lock" else "lock_open"), if (g.locked) s.unlock else s.lock, {
+                                model.toggleGroupLock(g.id)
+                            }, size = 28.dp)
+                            IconBtn(M3Icons.of("expand_less"), s.up, { model.reorderPart(item.id, true) }, size = 28.dp)
+                            IconBtn(M3Icons.of("expand_more"), s.down, { model.reorderPart(item.id, false) }, size = 28.dp)
+                            IconBtn(M3Icons.of("more_vert"), s.more, { renameId = g.id; renameText = item.label }, size = 28.dp)
+                        }
+                    }
+                    /* the parts inside the layer, one level down */
+                    if (!isCollapsed && g.items.size > 1) {
+                        g.items.forEach { child ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                                    .padding(start = 40.dp, end = 12.dp)
+                                    .clickable {
+                                        model.selectedPartId = child.id
+                                        model.selectedFrameId = frame?.id
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    M3Icons.of(spec(child.kind).paletteIcon),
+                                    null,
+                                    Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    child.label.ifBlank { s.kindLabel(child.kind) ?: spec(child.kind).label },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (child.id == model.selectedPartId) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
-                        IconBtn(M3Icons.of("expand_less"), s.up, { model.reorderPart(item.id, true) }, size = 28.dp)
-                        IconBtn(M3Icons.of("expand_more"), s.down, { model.reorderPart(item.id, false) }, size = 28.dp)
-                        IconBtn(M3Icons.of("delete"), s.delete, { model.deletePart(item.id) }, size = 28.dp)
                     }
                 }
             }
@@ -274,7 +407,44 @@ fun LayersPanel(model: AppModel, modifier: Modifier = Modifier) {
             }
         }
     }
+
+    renameId?.let { id ->
+        AppDialog(
+            onDismissRequest = { renameId = null },
+            title = { Text(s.rename) },
+            text = {
+                Column {
+                    AppField(
+                        value = renameText,
+                        onValueChange = { renameText = it },
+                        label = { Text(s.name) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("rename-field"),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Capsule(s.duplicate, { model.duplicateGroup(id); renameId = null }, tonal = true, icon = M3Icons.of("content_copy"))
+                        Capsule(s.delete, {
+                            model.doc?.groups?.firstOrNull { it.id == id }?.items?.firstOrNull()?.let { model.deletePart(it.id) }
+                            renameId = null
+                        }, tonal = true, icon = M3Icons.of("delete"))
+                    }
+                }
+            },
+            confirmButton = {
+                TextPill(onClick = {
+                    if (renameText.isNotBlank()) model.renameGroup(id, renameText.trim())
+                    renameId = null
+                }) { Text(s.save) }
+            },
+            dismissButton = { TextPill(onClick = { renameId = null }) { Text(s.cancel) } },
+        )
+    }
 }
+
+@Composable
+private fun fgMuted(selected: Boolean) =
+    if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
 
 /* ---------------- theme ---------------- */
 @Composable

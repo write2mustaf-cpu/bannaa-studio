@@ -19,8 +19,8 @@ android {
         applicationId = "ai.m3ecanvas.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.9.0"
+        versionCode = 18
+        versionName = "1.10.0"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("en", "ar")
     }
@@ -147,6 +147,11 @@ val bundleRuntimeDex = tasks.register("bundleRuntimeDex") {
 android.sourceSets["main"].assets.srcDir(runtimeDexAssets)
 
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(bundleRuntimeDex)
+}
+
+/* lint reads the same generated assets, so it has to wait for the dex like the merge does */
+tasks.matching { it.name.lowercase().contains("lint") }.configureEach {
     dependsOn(bundleRuntimeDex)
 }
 

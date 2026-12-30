@@ -390,3 +390,41 @@ new component families, maps and charts) was **not** done — see the delivery r
 resource inspection in the release APK, not by looking at them; no real LM Studio or Ollama server was
 reachable from here, so the LAN path is proven by the address rules and the error codes, not by a
 successful local call.
+
+### Round 1.10.0 — the layers panel earns its name, and lint can finally run
+
+**Diagnosis first.** `./gradlew lintDebug` could not run at all: the generated
+`app/build/generated/runtimeAssets` directory (the dex the in-app builder ships) was an output of
+`bundleRuntimeDex` that only `merge*Assets` declared a dependency on, so Gradle refused to let lint
+read it. Fixed by declaring the dependency for every lint task; lint now completes and reports
+2 errors / 41 warnings instead of failing.
+
+**The two lint errors were real, and are fixed.**
+* `Renderer.kt` called `Modifier.then(clickable(...))` where `clickable` is a `Modifier` factory with
+  an implicit receiver — the modifier it builds is not the one `then` receives. It now builds
+  `Modifier.clickable(...)` explicitly.
+* `CodeEditorScreen.kt` wrapped the whole editor in a `BoxWithConstraints` whose scope was never read,
+  paying for a subcomposition and a measurement pass on every recomposition. It is a plain `Box` now.
+* Also fixed: `String.format("%.1f", …)` without a locale (lint `DefaultLocale`) — a temperature read
+  as "0,7" in half the world.
+
+**Components panel.** A *Recent* row, newest first, no repeats, at most eight, recorded by both ways a
+part reaches the canvas (`addPart` and `dropPart`) — it used to be missing from `addPart` entirely.
+
+**Layers panel, rewritten.** Search over names and kinds; a two-level tree (layer → its parts) with a
+chevron that collapses a layer; selection shared with the canvas in both directions; lock and unlock
+(a locked layer refuses to be dragged); rename; duplicate (fresh ids for the copy, +8 dp lower);
+reorder; delete. Long-press drag moves a layer with a 2 dp primary-coloured drop line under the target
+row, and `canMoveGroup` refuses the moves that would corrupt the tree: a layer onto itself, a locked
+layer, or a layer inside its own children — the panel says why instead of doing it.
+
+**Tests.** 246 run, 27 skipped, 0 failures (was 238). `LayersTest` covers rename, duplicate, lock,
+the forbidden drops, the drop-line position, the recent row, and 500 parts added plus an edit under a
+15 s budget. Build: versionCode 18, 1.10.0.
+
+**Not done in this round, and not claimed:** the inspector groups were already present and were left
+as they are; the MCP settings screen already has per-server enable, per-tool enable, a confirmation
+step for writing tools and a log — it was not reworked. Phase 6 (Hindi `values-hi`, Japanese
+`values-ja`) was **not** started: `I18n.kt` holds ~400 strings in a three-language `t(en, ar, ru)`
+helper, and translating all of them properly is not something that can be done honestly in the time
+left. No device or emulator was available, so nothing here was seen on a screen.

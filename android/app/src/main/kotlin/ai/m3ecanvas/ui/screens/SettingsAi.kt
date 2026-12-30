@@ -214,7 +214,7 @@ fun AiSettingsCard(model: AppModel) {
 
         if (advanced) {
             Spacer(Modifier.height(8.dp))
-            Text(s.temperatureLabel + ": " + String.format("%.1f", ai.advanced.temperature), style = MaterialTheme.typography.bodySmall)
+            Text(s.temperatureLabel + ": " + String.format(java.util.Locale.US, "%.1f", ai.advanced.temperature), style = MaterialTheme.typography.bodySmall)
             Slider(
                 value = ai.advanced.temperature,
                 onValueChange = { commit(ai.copy(advanced = ai.advanced.copy(temperature = it))) },
