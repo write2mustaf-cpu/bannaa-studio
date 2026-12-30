@@ -738,7 +738,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     followUp = lines.toString()
                 }
             } catch (e: Exception) {
-                aiError = e.message ?: strings.connectionFailed
+                val raw = e.message.orEmpty()
+                aiError = when (raw) {
+                    "model" -> strings.aiNoModel
+                    "endpoint" -> strings.aiNoEndpoint
+                    "insecure" -> strings.aiInsecure
+                    else -> raw.ifBlank { strings.connectionFailed }
+                }
             } finally {
                 aiBusy = false
             }

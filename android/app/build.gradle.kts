@@ -1,3 +1,5 @@
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 import java.util.Properties
 import java.io.File
@@ -17,8 +19,8 @@ android {
         applicationId = "ai.m3ecanvas.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.7.0"
+        versionCode = 16
+        versionName = "1.8.0"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("en", "ar")
     }
@@ -77,6 +79,29 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    /* the certificate the installed copy must carry, read from the key that signs this build */
+    val signingDigest: String = run {
+        val props = Properties()
+        val file = rootProject.file("keystore.properties")
+        if (file.exists()) props.load(file.inputStream())
+        val store = fileOf(props.getProperty("storeFile") ?: System.getenv("M3E_KEYSTORE") ?: "")
+            ?: fileOf("${System.getProperty("user.home")}/.android/debug.keystore")
+        val password = props.getProperty("storePassword") ?: System.getenv("M3E_STORE_PASSWORD") ?: "android"
+        val alias = props.getProperty("keyAlias") ?: "m3e"
+        try {
+            val ks = KeyStore.getInstance(KeyStore.getDefaultType())
+            ks.load(store!!.inputStream(), password.toCharArray())
+            val name = if (ks.containsAlias(alias)) alias else ks.aliases().toList().firstOrNull().orEmpty()
+            val cert = ks.getCertificate(name)
+            MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString("") { "%02x".format(it) }
+        } catch (e: Exception) {
+            ""
+        }
+    }
+    defaultConfig {
+        buildConfigField("String", "SIGNING_SHA256", "\"$signingDigest\"")
     }
 
     packaging {

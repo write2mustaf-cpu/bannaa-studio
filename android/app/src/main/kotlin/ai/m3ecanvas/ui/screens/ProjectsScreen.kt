@@ -266,6 +266,11 @@ fun ProjectsScreen(model: AppModel) {
                         createMenu = false
                         model.createNew()
                     }
+                    ChoiceRow(s.codeEditor, s.codeEditorCreateBody, "create-code") {
+                        createMenu = false
+                        model.createNew()
+                        model.go(Route.Code)
+                    }
                     ChoiceRow(s.importProjectOption, s.importFromBnaaBody, "create-import") {
                         createMenu = false
                         importMenu = true

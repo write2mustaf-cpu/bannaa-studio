@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import ai.m3ecanvas.ui.components.AppDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import ai.m3ecanvas.ui.components.AppField
@@ -108,6 +109,7 @@ fun CodeEditorScreen(model: AppModel) {
     var reload by remember { mutableStateOf(0) }
     val history = remember(current) { EditHistory() }
     val matches = remember(value.text, query) { CodeText.findMatches(value.text, query) }
+    val problem = remember(value.text, current) { current?.let { CodeText.diagnose(it, value.text) } }
 
     fun openFile(path: String) {
         val f = workspace ?: return
@@ -273,12 +275,14 @@ fun CodeEditorScreen(model: AppModel) {
                         FileTree(tree, current, Modifier.width(240.dp).fillMaxHeight(), preparing) { openFile(it) }
                         Column(Modifier.weight(1f)) {
                             Tabs(tabs, current, { openFile(it) }, { p -> tabs = tabs - p; if (current == p) tabs.lastOrNull()?.let { openFile(it) } ?: run { current = null; value = TextFieldValue("") } })
+                            ProblemStrip(problem, s) { offset -> value = value.copy(selection = TextRange(offset, offset)) }
                             EditorPane(value, current, matches, matchIndex, { edit(it) }, Modifier.weight(1f))
                         }
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         Tabs(tabs, current, { openFile(it) }, { p -> tabs = tabs - p; if (current == p) tabs.lastOrNull()?.let { openFile(it) } ?: run { current = null; value = TextFieldValue("") } })
+                        ProblemStrip(problem, s) { offset -> value = value.copy(selection = TextRange(offset, offset)) }
                         EditorPane(value, current, matches, matchIndex, { edit(it) }, Modifier.weight(1f))
                     }
                 }
@@ -408,6 +412,28 @@ private fun SearchBar(
             Capsule(s.replace, onReplace, tonal = true)
             Spacer(Modifier.width(6.dp))
             Capsule(s.replaceAllAction, onReplaceAll, tonal = true)
+        }
+    }
+}
+
+/** what the scan found, or nothing at all when the file type is one it can judge and found it clean */
+@Composable
+private fun ProblemStrip(problem: CodeText.Problem?, s: ai.m3ecanvas.core.Strings, onJump: (Int) -> Unit) {
+    if (problem == null) return
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier.fillMaxWidth().testTag("problem-strip").clickable { onJump(problem.offset) },
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(M3Icons.of("warning"), null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                s.problemAt(problem.line, problem.message),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

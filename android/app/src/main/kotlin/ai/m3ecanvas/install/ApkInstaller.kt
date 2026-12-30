@@ -159,12 +159,7 @@ object ApkInstaller {
         val r = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 if (intent?.action != ACTION_RESULT) return
-                onResult(
-                    status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE),
-                    message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty(),
-                    pkg = intent.getStringExtra(EXTRA_PACKAGE).orEmpty(),
-                    context = ctx ?: context,
-                )
+                onResult(intent, ctx ?: context)
             }
         }
         receiver = r
@@ -177,7 +172,31 @@ object ApkInstaller {
         }
     }
 
-    fun onResult(status: Int, message: String, pkg: String, context: Context) {
+    /**
+     * The session's outcome. On [PackageInstaller.STATUS_PENDING_USER_ACTION] the system does *not*
+     * show its dialog by itself: it hands the confirmation intent back and waits for the app to
+     * start it. Not starting it is why the install dialog never appeared on some devices.
+     */
+    fun onResult(intent: Intent, context: Context) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+        val pkg = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            _state.value = InstallState.AskingUser
+            val confirm = confirmIntent(intent)
+            if (confirm == null) {
+                _state.value = InstallState.Failed(InstallFailure.Unknown, "the system sent no confirmation")
+                waiting = null
+                return
+            }
+            try {
+                context.startActivity(confirm)
+            } catch (e: Exception) {
+                _state.value = InstallState.Failed(InstallFailure.Unknown, e.message ?: e::class.java.simpleName)
+                waiting = null
+            }
+            return
+        }
         _state.value = when (status) {
             PackageInstaller.STATUS_SUCCESS -> {
                 val label = runCatching {
@@ -186,10 +205,20 @@ object ApkInstaller {
                 }.getOrDefault(pkg)
                 InstallState.Installed(pkg, label)
             }
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> InstallState.AskingUser
             else -> InstallState.Failed(InstallFailure.of(status), message)
         }
-        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) waiting = null
+        waiting = null
+    }
+
+    /** the intent the system wants started so its own confirmation is drawn */
+    @Suppress("DEPRECATION")
+    private fun confirmIntent(from: Intent): Intent? {
+        val raw = if (Build.VERSION.SDK_INT >= 33) {
+            from.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        } else {
+            from.getParcelableExtra(Intent.EXTRA_INTENT)
+        } ?: return null
+        return Intent(raw).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
@@ -197,12 +226,7 @@ object ApkInstaller {
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ApkInstaller.ACTION_RESULT) return
-        ApkInstaller.onResult(
-            status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE),
-            message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty(),
-            pkg = intent.getStringExtra(ApkInstaller.EXTRA_PACKAGE).orEmpty(),
-            context = context,
-        )
+        ApkInstaller.onResult(intent, context)
     }
 }
 

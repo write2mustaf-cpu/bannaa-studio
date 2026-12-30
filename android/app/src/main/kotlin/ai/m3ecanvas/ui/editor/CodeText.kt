@@ -31,6 +31,72 @@ object CodeText {
         else -> emptyList()
     }
 
+    /**
+     * One thing that is certainly wrong with the text, found by scanning rather than by compiling:
+     * an unbalanced bracket, a string that never closes, a comment that never ends. It reports what
+     * it can prove and says nothing about the rest — a false "no problems" is honest, a false
+     * "problem" is not.
+     */
+    data class Problem(val offset: Int, val line: Int, val message: String)
+
+    private val closers = mapOf(')' to '(', ']' to '[', '}' to '{')
+
+    fun languageOfPath(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+        "kt", "kts" -> "kotlin"
+        "json" -> "json"
+        "xml" -> "xml"
+        else -> ""
+    }
+
+    fun diagnose(path: String, source: String): Problem? {
+        if (languageOfPath(path).isEmpty()) return null
+        val open = ArrayDeque<Pair<Char, Int>>()
+        var i = 0
+        var quote = ' '
+        var inString = false
+        var inLineComment = false
+        var inBlockComment = false
+        while (i < source.length) {
+            val c = source[i]
+            val next = if (i + 1 < source.length) source[i + 1] else ' '
+            if (inLineComment) {
+                if (c == '\n') inLineComment = false
+                i++
+                continue
+            }
+            if (inBlockComment) {
+                if (c == '*' && next == '/') { inBlockComment = false; i += 2 } else i++
+                continue
+            }
+            if (inString) {
+                if (c == '\\') { i += 2; continue }
+                if (c == quote) inString = false
+                i++
+                continue
+            }
+            if (c == '/' && next == '/') { inLineComment = true; i += 2; continue }
+            if (c == '/' && next == '*') { inBlockComment = true; i += 2; continue }
+            if (c == '"' || c == '\'') { inString = true; quote = c; i++; continue }
+            if (c == '(' || c == '[' || c == '{') open.addLast(c to i)
+            if (c in closers) {
+                val last = open.removeLastOrNull()
+                if (last == null || last.first != closers[c]) return at(source, i, "unexpected '$c'")
+            }
+            i++
+        }
+        if (inString) return at(source, source.length, "a string never closes")
+        if (inBlockComment) return at(source, source.length, "a comment never ends")
+        open.lastOrNull()?.let { return at(source, it.second, "'${it.first}' is never closed") }
+        return null
+    }
+
+    private fun at(source: String, offset: Int, message: String): Problem {
+        val safe = offset.coerceIn(0, source.length)
+        var line = 1
+        for (k in 0 until safe) if (source[k] == '\n') line++
+        return Problem(safe, line, message)
+    }
+
     fun lineStarts(source: String): List<Int> {
         val starts = mutableListOf(0)
         source.forEachIndexed { i, c -> if (c == '\n') starts += i + 1 }

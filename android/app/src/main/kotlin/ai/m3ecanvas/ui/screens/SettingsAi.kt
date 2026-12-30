@@ -261,7 +261,13 @@ fun AiSettingsCard(model: AppModel) {
                     Text(s.latencyLabel + ": " + s.millisText(r.millis), style = MaterialTheme.typography.labelSmall)
                 }
                 Text(
-                    r.message,
+                    when (r.code) {
+                        "key" -> s.keyMissing
+                        "model" -> s.aiNoModel
+                        "endpoint" -> s.aiNoEndpoint
+                        "insecure" -> s.aiInsecure
+                        else -> r.message
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),

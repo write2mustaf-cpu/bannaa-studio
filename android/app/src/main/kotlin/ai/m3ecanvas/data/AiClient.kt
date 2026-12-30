@@ -52,8 +52,12 @@ data class RemoteModel(
     val tools: Boolean? = null,
 )
 
-/** what a connection test found: the round trip in milliseconds, or the reason it failed */
-data class ConnResult(val ok: Boolean, val millis: Long, val message: String)
+/**
+ * What a connection test found: the round trip in milliseconds, or the reason it failed. [code] names
+ * the four things the app itself can be missing, so the screen can say them in the reader's language;
+ * an empty code means the message came from the provider and is shown as it arrived.
+ */
+data class ConnResult(val ok: Boolean, val millis: Long, val message: String, val code: String = "")
 
 class AiClient {
 
@@ -293,6 +297,7 @@ class AiClient {
     /** one short round trip, timed, with the provider's own error text when it fails */
     suspend fun test(s: AiSettings): ConnResult = withContext(Dispatchers.IO) {
         val started = System.currentTimeMillis()
+        missing(s)?.let { (code, note) -> return@withContext ConnResult(false, 0, note, code) }
         try {
             val reply = chat(
                 s.copy(advanced = s.advanced.copy(stream = false, maxTokens = 16)),
@@ -301,8 +306,22 @@ class AiClient {
             )
             ConnResult(true, System.currentTimeMillis() - started, reply.trim().take(80))
         } catch (e: Exception) {
-            ConnResult(false, System.currentTimeMillis() - started, e.message ?: e::class.java.simpleName)
+            val raw = e.message ?: e::class.java.simpleName
+            val code = when (raw) {
+                "model", "endpoint", "insecure" -> raw
+                else -> ""
+            }
+            ConnResult(false, System.currentTimeMillis() - started, raw, code)
         }
+    }
+
+    /** what is missing before a call can even be made: a code and a plain sentence for the log */
+    private fun missing(s: AiSettings): Pair<String, String>? = when {
+        !hasKey(s) -> "key" to "no key"
+        s.model.isBlank() -> "model" to "model"
+        s.baseUrl.isBlank() -> "endpoint" to "endpoint"
+        !isSecure(s.baseUrl) -> "insecure" to "insecure"
+        else -> null
     }
 
     /* ---------- transport ---------- */

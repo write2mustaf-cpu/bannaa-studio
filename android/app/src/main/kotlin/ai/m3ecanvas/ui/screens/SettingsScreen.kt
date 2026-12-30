@@ -91,6 +91,8 @@ fun SettingsScreen(model: AppModel) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val settingsContext = LocalContext.current
+            if (remember { ai.m3ecanvas.Integrity.isTampered(settingsContext) }) IntegrityCard(model)
             LanguageCard(model) { languageOpen = true }
             AppearanceCard(model)
             AiSettingsCard(model)
@@ -144,6 +146,26 @@ fun SettingsCard(
             }
             Spacer(Modifier.height(10.dp))
             content()
+        }
+    }
+}
+
+/** shown only when the running APK was re-signed: it does not block anything, it tells the truth */
+@Composable
+private fun IntegrityCard(model: AppModel) {
+    val s = model.strings
+    Surface(
+        shape = Radii.card,
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+            Icon(M3Icons.of("warning"), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(s.tamperedTitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                Text(s.tamperedBody, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(top = 4.dp))
+            }
         }
     }
 }

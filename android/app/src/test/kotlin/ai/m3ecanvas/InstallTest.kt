@@ -83,27 +83,45 @@ class InstallTest {
         assertEquals(InstallFailure.Unknown, InstallFailure.of(PackageInstaller.STATUS_FAILURE))
     }
 
+    private fun result(status: Int, message: String = "", pkg: String = "ai.m3ecanvas.other", confirm: Intent? = null) =
+        Intent(ApkInstaller.ACTION_RESULT).apply {
+            putExtra(PackageInstaller.EXTRA_STATUS, status)
+            putExtra(PackageInstaller.EXTRA_STATUS_MESSAGE, message)
+            putExtra(ApkInstaller.EXTRA_PACKAGE, pkg)
+            if (confirm != null) putExtra(Intent.EXTRA_INTENT, confirm)
+        }
+
     @Test
     fun theResultBroadcastLandsInTheState() {
         ApkInstaller.onResult(
-            status = PackageInstaller.STATUS_FAILURE_CONFLICT,
-            message = "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
-            pkg = "ai.m3ecanvas.other",
-            context = context,
+            result(PackageInstaller.STATUS_FAILURE_CONFLICT, "INSTALL_FAILED_UPDATE_INCOMPATIBLE"),
+            context,
         )
         val failed = ApkInstaller.state.value as InstallState.Failed
         assertEquals(InstallFailure.Conflict, failed.reason)
         assertEquals("INSTALL_FAILED_UPDATE_INCOMPATIBLE", failed.detail)
 
-        ApkInstaller.onResult(PackageInstaller.STATUS_SUCCESS, "", "ai.m3ecanvas.other", context)
+        ApkInstaller.onResult(result(PackageInstaller.STATUS_SUCCESS), context)
         val done = ApkInstaller.state.value as InstallState.Installed
         assertEquals("ai.m3ecanvas.other", done.packageName)
     }
 
     @Test
-    fun waitingForTheUserIsNotAFailure() {
-        ApkInstaller.onResult(PackageInstaller.STATUS_PENDING_USER_ACTION, "", "x", context)
+    fun waitingForTheUserStartsTheSystemsOwnDialog() {
+        val confirm = Intent(Intent.ACTION_INSTALL_PACKAGE)
+        ApkInstaller.onResult(result(PackageInstaller.STATUS_PENDING_USER_ACTION, confirm = confirm), context)
         assertEquals(InstallState.AskingUser, ApkInstaller.state.value)
+        assertEquals(
+            "the platform hands the confirmation back and waits for the app to start it",
+            Intent.ACTION_INSTALL_PACKAGE,
+            shadowOf(context as android.app.Application).nextStartedActivity?.action,
+        )
+    }
+
+    @Test
+    fun aConfirmationThatNeverArrivesSaysSo() {
+        ApkInstaller.onResult(result(PackageInstaller.STATUS_PENDING_USER_ACTION), context)
+        assertTrue(ApkInstaller.state.value is InstallState.Failed)
     }
 
     @Test

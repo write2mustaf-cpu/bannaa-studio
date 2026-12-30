@@ -18,7 +18,7 @@ android/
         ui/         AppModel, App, theme/, canvas/ (CanvasStage, Renderer), components/, screens/
         build/      Toolchain, DesignSourceGen, BuildEngine, BuildProcessActivity
       res/          themes, colours, strings (en/ar/ru), gear-layers mark, launcher icons
-    src/test/       219 JVM + Robolectric tests
+    src/test/       230 JVM + Robolectric tests
 ```
 
 ## Build

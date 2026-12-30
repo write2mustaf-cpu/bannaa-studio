@@ -326,3 +326,34 @@ harness limit and not this change); the picker's order is proven through `Lang.e
 dialog renders in order, and the switch itself through `AppModel.setLanguage` and the recomposed UI.
 A physical device was not available, so the flag and the moved exit were checked in bounds, not by
 eye.
+
+### Round 1.8.0 — the install dialog, the assistant's words, and the tamper check
+
+* **The install dialog never appearing.** `ApkInstaller` set `AskingUser` when the platform answered
+  `STATUS_PENDING_USER_ACTION` and stopped there. That status means the opposite: the system hands the
+  confirmation back as `Intent.EXTRA_INTENT` and waits for the app to start it. The intent is now
+  read (parcelable API by SDK) and started in its own task; a confirmation that never arrives is a
+  named failure instead of a silent wait. `InstallTest` drives all four outcomes through the real
+  `InstallReceiver` and asserts the started activity.
+* **The assistant says what is wrong in the reader's language.** `ConnResult` carries a reason code,
+  and the four things the app itself can be missing — key, model, endpoint, https — are said in
+  English, Arabic and Russian instead of surfacing as `model` / `insecure`. `AiTransportTest` stands
+  up a real socket, points the client at it, and checks the request (model, bearer token, no stream),
+  the answer, and that a 401 keeps the provider's own sentence.
+* **The editor names what is broken.** `CodeText.diagnose` scans a file for an unbalanced bracket, a
+  string that never closes or a comment that never ends — only what it can prove — and the editor
+  shows it in a strip above the text; tapping it puts the caret on the line. Files it cannot judge
+  are never called broken. The create dialog now has a fourth choice that opens the editor directly.
+* **The tamper check.** Gradle writes the signing certificate's SHA-256 into `BuildConfig` from the
+  key that signs the build, so no certificate and no secret sits in the source. Settings shows a card
+  when the running certificate differs. Proven by re-signing a copy with another key:
+  `af29e9fb…` official, `a681743c…` re-signed — the comparison the card makes.
+* Backups are off (`allowBackup=false` plus extraction rules): the AI key is sealed by the keystore
+  and a restored copy could never open it, so nothing is worth carrying off the device.
+* Tests: 230 run, 27 skipped (the screenshot set), 0 failures. Release APK 8,590,531 bytes,
+  versionCode 16, versionName 1.8.0.
+
+**Not tested:** no physical device or emulator was available, so the system install dialog was proven
+by the intent that is started, not by watching it appear; the tamper card was proven by the digest
+comparison, not by installing a re-signed build. Phase 3 of the request (the full inspector rework,
+new component families, maps and charts) was **not** done — see the delivery report.

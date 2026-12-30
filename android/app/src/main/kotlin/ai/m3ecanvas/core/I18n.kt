@@ -373,6 +373,37 @@ class Strings(val lang: Lang) {
     val testConnection = t("Test connection", "اختبار الاتصال", "Проверить соединение")
     val connectionOk = t("Connection works", "الاتصال يعمل", "Соединение работает")
     val connectionFailed = t("Connection failed", "تعذّر الاتصال", "Соединение не удалось")
+    val codeEditorCreateBody = t(
+        "Start blank and write the project as files, with the editor open.",
+        "ابدأ فارغاً واكتب المشروع كملفات، والمحرر مفتوح.",
+        "Начните с пустого проекта и пишите его файлами — редактор уже открыт.",
+    )
+    fun problemAt(line: Int, message: String) = when (lang) {
+        Lang.En -> "Line $line · $message"
+        Lang.Ar -> "السطر $line · $message"
+        Lang.Ru -> "Строка $line · $message"
+    }
+    val tamperedTitle = t("This copy is not the signed one", "هذه النسخة ليست النسخة الموقّعة", "Эта копия не подписана официальным ключом")
+    val tamperedBody = t(
+        "The certificate of this app does not match the key it was built with. Install the official APK before trusting what it builds.",
+        "شهادة هذا التطبيق لا تطابق المفتاح الذي بُني به. ثبّت الـAPK الرسمي قبل الوثوق بما يبنيه.",
+        "Сертификат приложения не совпадает с ключом, которым оно собрано. Установите официальный APK, прежде чем доверять тому, что оно собирает.",
+    )
+    val aiNoModel = t(
+        "No model is set — pick one from Models.",
+        "لم يُحدَّد نموذج — اختر واحداً من «النماذج».",
+        "Модель не задана — выберите её в разделе «Модели».",
+    )
+    val aiNoEndpoint = t(
+        "No address is set — fill in the endpoint above.",
+        "لا يوجد عنوان — املأ حقل العنوان أعلاه.",
+        "Адрес не задан — заполните поле адреса выше.",
+    )
+    val aiInsecure = t(
+        "The address must start with https:// (plain http is only allowed for localhost).",
+        "يجب أن يبدأ العنوان بـ https:// (يُسمح بـ http للمضيف المحلي فقط).",
+        "Адрес должен начинаться с https:// (обычный http разрешён только для localhost).",
+    )
     val appearance = t("Appearance", "المظهر", "Оформление")
     val useSystemLanguage = t("System language", "لغة النظام", "Системный язык")
 
