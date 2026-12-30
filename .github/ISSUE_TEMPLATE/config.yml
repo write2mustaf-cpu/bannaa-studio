@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: الأسئلة والمناقشات · Questions
+    url: https://t.me/SourceForging
+    about: سؤال عن الاستخدام أو نقاش تصميم، وليس عطلًا.
+  - name: كل الإصدارات · Releases
+    url: https://github.com/write2mustaf-cpu/bannaa-studio/releases
+    about: نزّل آخر APK موقّع قبل الإبلاغ عن عطل، فقد يكون أُصلح.

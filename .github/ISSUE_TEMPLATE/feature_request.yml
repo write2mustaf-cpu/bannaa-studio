@@ -1,0 +1,69 @@
+name: طلب ميزة · Feature request
+description: شيء ينقص التطبيق، أو شيء موجود يمكن أن يكون أفضل.
+title: "[ميزة] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        الميزة التي تُفكّر فيها كأنها حلّ تُقنع أقل من المشكلة التي واجهتها. ابدأ بالمشكلة إن أمكن.
+  - type: textarea
+    id: problem
+    attributes:
+      label: المشكلة أو الحاجة
+      description: ما الذي تعجز عنه الآن؟ متى تحتاجه؟
+      placeholder: "أصمّم عشر شاشات، وأعيد ضبط الشبكة نفسها كل مرة يدويًا."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: ما تقترحه
+      description: صف السلوك الذي تريده، لا التنفيذ بالضرورة.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: بدائل جرّبتها
+      description: اختياري — بما في ذلك حلول خارج التطبيق.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: المنطقة
+      multiple: true
+      options:
+        - المشاريع
+        - المصمم — اللوحة
+        - المصمم — المكوّنات
+        - المصمم — الطبقات
+        - المصمم — الثيم
+        - المصمم — الخصائص
+        - الموجّه (Prompt)
+        - المعاينة
+        - المساعد (AI)
+        - إضافات MCP
+        - بناء APK
+        - الإعدادات
+        - اللغات والترجمة
+        - محرّر الأكواد
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: صور أو رسم توضيحي
+      description: اسحب صورة أو رسمًا أو لقطة من تطبيق آخر تُحاكيه.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: تأكيد
+      options:
+        - label: بحثت في المشكلات وصفحة الإصدارات عن طلب مشابه.
+          required: true
+        - label: هذا الطلب لا يناقض وعد المشروع بأن يبقى التطبيق أصليًا 100% بلا WebView ولا ملفات ويب.
+          required: true

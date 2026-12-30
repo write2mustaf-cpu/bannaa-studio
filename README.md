@@ -1,5 +1,24 @@
 # Bannaa Studio — بنّاء ستوديو
 
+<p align="center">
+  <a href="https://github.com/write2mustaf-cpu/bannaa-studio/issues/new/choose">
+    <img alt="الإبلاغ عن مشكلة" height="32"
+         src="https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%A8%D9%84%D8%A7%D8%BA%20%D8%B9%D9%86%20%D9%85%D8%B4%D9%83%D9%84%D8%A9-d32f2f?style=for-the-badge&logo=github&logoColor=white">
+  </a>
+  <a href="https://github.com/write2mustaf-cpu/bannaa-studio/compare">
+    <img alt="طلب سحب" height="32"
+         src="https://img.shields.io/badge/%D8%B7%D9%84%D8%A8%20%D8%B3%D8%AD%D8%A8-1f6feb?style=for-the-badge&logo=git&logoColor=white">
+  </a>
+</p>
+
+<p align="center">
+  <sub>
+    وجدت عطلًا؟ <a href="https://github.com/write2mustaf-cpu/bannaa-studio/issues/new/choose">أبلغ عنه</a> ·
+    عندك تعديل؟ <a href="https://github.com/write2mustaf-cpu/bannaa-studio/compare">افتح طلب سحب</a> ·
+    كيف تساهم؟ <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>
+  </sub>
+</p>
+
 A native Android studio for Material 3 Expressive screens. Design on the phone, preview the result,
 and build a signed APK on the phone — with no WebView, no web files and no network.
 
@@ -12,8 +31,10 @@ The signed build is attached to the release:
 
 | File | What it is |
 |---|---|
-| `bannaa-studio-release-1.6.0.apk` | signed release build (R8, resources shrunk) |
-| `bannaa-studio-debug-1.6.0.apk` | debug build, unshrunk, for inspecting |
+| `bannaa-1.13.0-release.apk` | signed release build (R8, resources shrunk) |
+| `bannaa-1.13.0-debug.apk` | debug build, unshrunk, for inspecting |
+
+Every build is attached to its [release](https://github.com/write2mustaf-cpu/bannaa-studio/releases/latest).
 
 ## What it does
 
@@ -47,23 +68,62 @@ export ANDROID_HOME=$HOME/android-sdk      # platform 36 and build-tools 36
 cd android
 ./gradlew :app:assembleDebug                # debug APK
 ./gradlew :app:assembleRelease              # R8 + shrunkResources
-./gradlew :app:testDebugUnitTest            # 207 tests, 0 failures
+./gradlew :app:testDebugUnitTest            # 266 tests, 0 failures
 ```
 
 The release build signs with `keystore.properties` at `android/` (see `app/build.gradle.kts`); without
 it the debug key is used.
 
-## Where things are
+## الشفرة المصدرية (Source map)
+
+كل شيء هنا مكتوب بـ Kotlin وCompose. المُصيِّر الذي تراه على اللوحة هو نفسه الذي يرسم مصغّرات
+المشاريع، وهو نفسه الذي يُترجم إلى dex داخل الـ APK الذي يبنيه التطبيق لنفسه.
 
 ```
-android/
-  app/            the studio: core/ data/ ui/ build/ res/ and the tests
-  runtime/        the renderer that a built APK carries, compiled to dex with the app
-  macrobenchmark/ baseline profile and startup measurement
-android/BUILD.md  how the APK is assembled on the device, step by step
-PARITY.md         requirement-by-requirement status and what was not verified
-CHANGELOG.md      the Android history
+bannaa-studio/
+├── android/
+│   ├── app/                      التطبيق: الواجهة، النموذج، وباني الـ APK
+│   │   ├── src/main/kotlin/ai/m3ecanvas/
+│   │   │   ├── MainActivity.kt    نقطة الدخول الوحيدة
+│   │   │   ├── core/              النموذج والثيم والترجمة والموجّه — بلا Compose
+│   │   │   ├── data/              التخزين، ملفات المشاريع، المساعد، MCP
+│   │   │   ├── ui/                كل بكسل: App، AppModel، ثم المجلدات التالية
+│   │   │   │   ├── canvas/        اللوحة (سحب، تحديد، خطوط إرشاد) والمُصيِّر
+│   │   │   │   ├── screens/       المشاريع، المصمم، المعاينة، الإعدادات، اللوحات
+│   │   │   │   ├── components/    الأزرار الكبسولية، الحقول، البطاقات، الحوارات
+│   │   │   │   ├── editor/        محرّر الأكواد ومُلوِّن النصّ
+│   │   │   │   └── theme/         تحويل رموز الثيم إلى ألوان وأنماط
+│   │   │   ├── build/             بناء APK داخل الجهاز (aapt2، dex، توقيع)
+│   │   │   │   └── apk/           Axml، Arsc، Png، Manifest — بصيغة ثنائية بخط اليد
+│   │   │   └── install/           تنصيب الناتج على الجهاز
+│   │   ├── src/main/res/          الموارد: الأيقونة، القيم، values-ar
+│   │   └── src/test/              الاختبارات: 266 اختبارًا
+│   ├── runtime/                   المُصيِّر الذي يحمله الـ APK المولَّد داخل التطبيق
+│   ├── macrobenchmark/            قياس الإقلاع والملف الأساسي
+│   └── BUILD.md                   كيف يُبنى APK على الجهاز، خطوة بخطوة
+├── .github/                       قوالب المشكلات وطلب السحب
+├── PARITY.md                      بند بند: ما أُثبت أنه يعمل، وما لم يُختبر
+├── STATUS.md                      سجل الجولات: ما فُعل وما تأجّل
+├── CONTRIBUTING.md                كيف تساهم
+└── LICENSE · NOTICE
 ```
+
+| المجلد | ما فيه | ابدأ القراءة من |
+|---|---|---|
+| [`core/`](android/app/src/main/kotlin/ai/m3ecanvas/core) | النموذج (`Doc`، `Frame`، `Group`، `Item`)، رموز الثيم، الموجّه، الترجمة بخمس لغات، الترتيب التلقائي. لا يعرف شيئًا عن Compose. | [`Model.kt`](android/app/src/main/kotlin/ai/m3ecanvas/core/Model.kt) · [`I18n.kt`](android/app/src/main/kotlin/ai/m3ecanvas/core/I18n.kt) · [`Prompt.kt`](android/app/src/main/kotlin/ai/m3ecanvas/core/Prompt.kt) |
+| [`data/`](android/app/src/main/kotlin/ai/m3ecanvas/data) | الحفظ المحلي، حزمة المشروع (استيراد/تصدير)، عميل المساعد، بروتوكول MCP، OAuth. | [`Store.kt`](android/app/src/main/kotlin/ai/m3ecanvas/data/Store.kt) · [`AiClient.kt`](android/app/src/main/kotlin/ai/m3ecanvas/data/AiClient.kt) |
+| [`ui/`](android/app/src/main/kotlin/ai/m3ecanvas/ui) | [`App.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/App.kt) التنقّل، و[`AppModel.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/AppModel.kt) كل حالة التطبيق وأوامرها. | [`AppModel.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/AppModel.kt) |
+| [`ui/canvas/`](android/app/src/main/kotlin/ai/m3ecanvas/ui/canvas) | اللوحة والإيماءات وحدود التحديد، و[`Renderer.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/canvas/Renderer.kt) الذي يرسم المكوّنات الثلاثين. | [`Renderer.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/canvas/Renderer.kt) |
+| [`ui/screens/`](android/app/src/main/kotlin/ai/m3ecanvas/ui/screens) | الشاشات الخمس ولوحات المصمم (المكوّنات، الطبقات، الثيم، الخصائص، الموجّه). | [`DesignerScreen.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/screens/DesignerScreen.kt) · [`Inspector.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/screens/Inspector.kt) |
+| [`ui/components/`](android/app/src/main/kotlin/ai/m3ecanvas/ui/components) | الأزرار والحقول والحوارات المشتركة — كل ما يلمسه الإصبع. | [`Common.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/components/Common.kt) · [`Controls.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/components/Controls.kt) |
+| [`ui/editor/`](android/app/src/main/kotlin/ai/m3ecanvas/ui/editor) | محرّر الأكواد: الأسطر، الأرقام، التلوين. | [`CodeText.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/editor/CodeText.kt) |
+| [`ui/theme/`](android/app/src/main/kotlin/ai/m3ecanvas/ui/theme) | من الرمز (`primary`) إلى اللون، والزوايا، والحركة. | [`Theme.kt`](android/app/src/main/kotlin/ai/m3ecanvas/ui/theme/Theme.kt) |
+| [`build/`](android/app/src/main/kotlin/ai/m3ecanvas/build) | بناء APK داخل الجهاز: dex عبر D8، ثم [`apk/`](android/app/src/main/kotlin/ai/m3ecanvas/build/apk) لتوليد Axml وArsc وPng والتوقيع. | [`BuildEngine.kt`](android/app/src/main/kotlin/ai/m3ecanvas/build/BuildEngine.kt) · [`apk/ApkAssembler.kt`](android/app/src/main/kotlin/ai/m3ecanvas/build/apk/ApkAssembler.kt) |
+| [`install/`](android/app/src/main/kotlin/ai/m3ecanvas/install) | تسليم الـ APK إلى مدير الحزم. | [`ApkInstaller.kt`](android/app/src/main/kotlin/ai/m3ecanvas/install/ApkInstaller.kt) |
+| [`res/`](android/app/src/main/res) | الأيقونة والقيم، ومجلد `values-ar` للنصوص التي يقرأها أندرويد نفسه. | — |
+| [`src/test/`](android/app/src/test/kotlin/ai/m3ecanvas) | 266 اختبارًا: واجهة تُضغط فعلًا، ومصيّر يُقارن بالصور، وبناء APK يُقرأ مرة أخرى. | [`PantryTest.kt`](android/app/src/test/kotlin/ai/m3ecanvas/PantryTest.kt) · [`SnapTest.kt`](android/app/src/test/kotlin/ai/m3ecanvas/SnapTest.kt) |
+| [`runtime/`](android/runtime) | نسخة المُصيِّر التي تُشحن داخل الـ APK المولَّد، فتعمل بلا التطبيق. | [`DesignView.kt`](android/runtime/src/main/kotlin/ai/m3ecanvas/runtime/DesignView.kt) |
+| [`macrobenchmark/`](android/macrobenchmark) | قياس زمن الإقلاع والملف الأساسي. | — |
 
 ## Licence
 

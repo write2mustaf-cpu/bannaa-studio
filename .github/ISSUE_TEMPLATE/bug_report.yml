@@ -1,0 +1,132 @@
+name: الإبلاغ عن مشكلة · Bug report
+description: شيء لا يعمل كما ينبغي — زرّ لا يستجيب، شاشة تُرسم خطأ، بناء APK يفشل.
+title: "[مشكلة] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكرًا لأنك أخذت وقتك. كل حقل هنا يقصّر الطريق إلى الإصلاح: الخطوات والنتيجة المتوقّعة يكفيان
+        غالبًا لتكرار العطل دون سؤال آخر.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: الوصف
+      description: ماذا حدث، وأين في التطبيق؟
+      placeholder: ضغطت ⋮ بجانب بطاقة المشروع، فلم تفتح القائمة…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: خطوات التكرار
+      description: ابدأ من أول شاشة، واحدة في كل سطر.
+      value: |
+        1. افتح التطبيق
+        2. اذهب إلى…
+        3. اضغط…
+        4. لاحظ…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: النتيجة المتوقّعة
+      description: ما كان يجب أن يحدث بدلًا من ذلك.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: النتيجة الفعلية
+      description: اختياري — إن اختلفت التفاصيل عمّا وصفته أعلاه.
+    validations:
+      required: false
+  - type: input
+    id: app-version
+    attributes:
+      label: إصدار التطبيق
+      description: "من أسفل شاشة الإعدادات (مثال: Bannaa Studio 1.13.0)، أو من اسم ملف APK."
+      placeholder: 1.13.0 (versionCode 21)
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: إصدار أندرويد والجهاز
+      description: مثال — Android 14 على Pixel 7، أو Android 10 على Galaxy A10.
+      placeholder: Android 14 · Pixel 7
+    validations:
+      required: true
+  - type: dropdown
+    id: build-kind
+    attributes:
+      label: نوع البناء
+      description: ملف الـ release من صفحة الإصدارات، أم بناء debug من المصدر؟
+      options:
+        - release (من صفحة Releases)
+        - debug (من المصدر)
+        - بنيت التطبيق بنفسي داخل التطبيق (APK مولّد)
+        - لا أعرف
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: الشاشة أو المنطقة
+      multiple: true
+      options:
+        - المشاريع
+        - المصمم — اللوحة (Canvas)
+        - المصمم — لوحة المكوّنات
+        - المصمم — الطبقات
+        - المصمم — الثيم
+        - المصمم — الخصائص
+        - المصمم — الموجّه (Prompt)
+        - المعاينة
+        - الإعدادات
+        - المساعد (AI)
+        - بناء APK
+        - محرّر الأكواد
+        - أخرى
+    validations:
+      required: true
+  - type: dropdown
+    id: orientation
+    attributes:
+      label: اتجاه الشاشة وحجمها
+      options:
+        - عمودي — هاتف 360dp
+        - عمودي — هاتف 412dp
+        - عمودي — هاتف صغير 320dp
+        - أفقي — هاتف
+        - تابلت / سطح مكتب
+        - لم ألاحظ
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: صور أو تسجيل
+      description: اسحب الصور هنا، أو الصقها. صورة واحدة تُغني عن فقرة.
+      placeholder: اسحب الصورة هنا…
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: سجل أو رسالة خطأ
+      description: |
+        من شاشة بناء APK: زر السجل ينسخ كل الخطوات. أو من `adb logcat -s Bannaa:*`.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: تأكيد
+      options:
+        - label: بحثت في المشكلات المفتوحة والمغلقة قبل الكتابة.
+          required: true
+        - label: هذه ليست ثغرة أمنية (الثغرات تُبلّغ عنها سرًّا — انظر SECURITY في CONTRIBUTING).
+          required: true
