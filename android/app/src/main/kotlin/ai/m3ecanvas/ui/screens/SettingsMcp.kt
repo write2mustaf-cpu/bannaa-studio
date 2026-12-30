@@ -66,6 +66,9 @@ fun McpSettingsCard(model: AppModel) {
     }) {
         if (model.mcpServers.isEmpty()) {
             Text(s.noServersYet, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            /* a named button as well as the header icon: a symbol in a corner is not discoverable */
+            Capsule(s.addServer, { editing = McpServer(id = uid(), name = "", url = "") }, tonal = true, icon = M3Icons.of("add"))
         }
         model.mcpServers.forEach { server ->
             val status = model.mcpStatus[server.id] ?: McpStatus.Off

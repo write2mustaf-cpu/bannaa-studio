@@ -413,7 +413,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateTheme(block: (Theme) -> Theme) = edit { d ->
-        d.copy(theme = ThemeDoc.of(block(d.themeOrDefault)))
+        /* "both" means follow the phone, so it can never be on at the same time as "dark"; a panel
+           that forgot to switch one off would otherwise leave the app stuck in dark mode */
+        val next = block(d.themeOrDefault)
+        d.copy(theme = ThemeDoc.of(if (next.bothModes) next.copy(dark = false) else next))
     }
 
     fun setPalette(key: String) = edit { it.copy(paletteKey = key) }
@@ -606,7 +609,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun reorderPart(id: String, up: Boolean) = edit { d ->
         val idx = d.groups.indexOfFirst { g -> g.items.any { it.id == id } }
         if (idx < 0) return@edit d
-        val target = if (up) (idx + 1).coerceAtMost(d.groups.size - 1) else (idx - 1).coerceAtLeast(0)
+        /* the panel draws the list top to bottom, so "up" is the earlier index — not the later one */
+        val target = if (up) (idx - 1).coerceAtLeast(0) else (idx + 1).coerceAtMost(d.groups.size - 1)
         if (target == idx) return@edit d
         val list = d.groups.toMutableList()
         val g = list.removeAt(idx)

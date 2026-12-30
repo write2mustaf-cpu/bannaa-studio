@@ -483,7 +483,7 @@ private fun ColorsTab(model: AppModel, doc: ai.m3ecanvas.core.Doc, theme: Theme,
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Capsule(s.light, { model.updateTheme { it.copy(dark = false, bothModes = false) } }, selected = !theme.dark && !theme.bothModes, modifier = Modifier.weight(1f))
         Capsule(s.dark, { model.updateTheme { it.copy(dark = true, bothModes = false) } }, selected = theme.dark && !theme.bothModes, modifier = Modifier.weight(1f))
-        Capsule(s.bothModes, { model.updateTheme { it.copy(bothModes = true) } }, selected = theme.bothModes, modifier = Modifier.weight(1f))
+        Capsule(s.bothModes, { model.updateTheme { it.copy(bothModes = true, dark = false) } }, selected = theme.bothModes, modifier = Modifier.weight(1f))
     }
     FieldLabel(s.contrast)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -485,3 +485,26 @@ part (Compose assertions, not a screenshot).
 screen, how the shadow looks in dark mode, and whether Devanagari text with a serif family clips — were
 not seen on a screen. Margins here are the part's inset inside its own box; the *screen* margin is
 still the layer's x/y.
+
+### Round 1.13.0 — the controls that lied
+
+A report of "some buttons do nothing, and some do the opposite" was taken literally: a new suite presses
+controls and reads the model afterwards (`ControlsRespondTest`, 10 tests). Three real defects fell out.
+
+**1. The layer arrows were swapped.** `AppModel.reorderPart(id, up)` moved the layer to `idx + 1` — the
+later index — while the panel draws top to bottom, so the up arrow pushed a layer *down* and the down
+arrow pulled it *up*. Now `up` is `idx - 1`, both bounded. Tested at the first, middle and last layer.
+
+**2. "Both" in the designer's theme panel left dark on.** `copy(bothModes = true)` never cleared
+`dark`, so choosing "follow the phone" kept the app dark. Fixed in the panel and guarded in
+`updateTheme`, so no future caller can create the contradiction: both modes on => dark off.
+
+**3. The palette swatches were invisible to a screen reader.** The circles were a `clickable` Box with
+no description, no role and no selected state. They now carry `contentDescription`, `Role.Button` and
+`selected`. The MCP card also gained a named "Add a server" button with a 48 dp target next to its
+header icon.
+
+**Tested:** brightness 3 ways, contrast 3 ways, palette switch, dynamic-colour switch twice, undo/redo,
+zoom in and out, an inspector switch (not inverted), layer up/down, "both" clearing dark.
+**Not tested:** the Add-a-server *dialog* — the Compose root count stays at one after the press, so the
+editor was not proven to open under Robolectric. First thing to check on a device.

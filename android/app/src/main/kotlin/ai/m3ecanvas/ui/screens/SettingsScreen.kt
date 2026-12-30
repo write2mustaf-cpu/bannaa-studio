@@ -37,6 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -251,14 +256,21 @@ private fun AppearanceCard(model: AppModel) {
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 line.forEach { p ->
                     val source = remember { MutableInteractionSource() }
+                    val chosen = model.settings.themePaletteKey == p.key
                     Box(
                         Modifier.size(48.dp).clip(CircleShape)
-                            .clickable(interactionSource = source, indication = ripple()) { model.setPaletteKey(p.key) },
+                            .clickable(interactionSource = source, indication = ripple()) { model.setPaletteKey(p.key) }
+                            /* a colour circle has no text, so it must say its name to a screen reader */
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = p.label
+                                role = Role.Button
+                                selected = chosen
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
                         Surface(shape = CircleShape, color = p.primary.toColor(), modifier = Modifier.size(36.dp)) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                if (model.settings.themePaletteKey == p.key) {
+                                if (chosen) {
                                     Icon(M3Icons.of("check"), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.surface)
                                 }
                             }
