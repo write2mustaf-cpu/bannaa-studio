@@ -60,7 +60,7 @@ android/
   app/            the studio: core/ data/ ui/ build/ res/ and the tests
   runtime/        the renderer that a built APK carries, compiled to dex with the app
   macrobenchmark/ baseline profile and startup measurement
-BUILD.md          how the APK is assembled on the device, step by step
+android/BUILD.md  how the APK is assembled on the device, step by step
 PARITY.md         requirement-by-requirement status and what was not verified
 CHANGELOG.md      the Android history
 ```
