@@ -239,6 +239,7 @@ fun PreviewScreen(model: AppModel) {
     val frame = doc.frames.firstOrNull { it.id == current } ?: doc.frames.firstOrNull() ?: return
     val (w, h) = frameSizeOf(frame)
     val length = frameLengthOf(frame)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
 
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -322,7 +323,9 @@ fun PreviewScreen(model: AppModel) {
                                 doc.groups
                                     .filter { frameOfGroup(it, doc.frames, widths)?.id == shown.id }
                                     .forEach { g ->
-                                        layoutOf(g, widths).forEach { pl ->
+                                        layoutOf(g, widths)
+                                            .map { ai.m3ecanvas.core.fitInto(shown, it, rtl) }
+                                            .forEach { pl ->
                                             var item = pl.item
                                             val tabIndex = tabState[item.id]
                                             if (tabIndex != null && (item.kind == Kind.Tabs || item.kind == Kind.BottomNav || item.kind == Kind.NavRail)) {

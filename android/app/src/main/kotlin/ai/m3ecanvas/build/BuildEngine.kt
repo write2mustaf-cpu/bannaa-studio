@@ -62,6 +62,9 @@ data class BuildOutput(
  */
 class BuildEngine(private val context: Context) {
 
+    /** how many finished builds stay on disk */
+    private val keepBuilds = 5
+
     private val logLines = mutableListOf<String>()
     private var cancelled = false
 
@@ -79,8 +82,21 @@ class BuildEngine(private val context: Context) {
         if (cancelled) throw IllegalStateException("build cancelled")
     }
 
+    /**
+     * Every build keeps its APK, its log and its exported project — about nine megabytes each — so
+     * the folder grows without a limit and the phone fills up. The five newest are kept: enough to
+     * go back to a build that worked, not enough to matter.
+     */
+    private fun pruneOldBuilds() {
+        val dir = File(context.filesDir, "builds")
+        val olds = dir.listFiles()?.filter { it.isDirectory }?.sortedByDescending { it.name }?.drop(keepBuilds)
+            ?: return
+        for (old in olds) runCatching { old.deleteRecursively() }
+    }
+
     fun build(request: BuildRequest, onProgress: (Float, String) -> Unit, onLine: (String) -> Unit): BuildOutput {
         val stamp = System.currentTimeMillis()
+        pruneOldBuilds()
         val root = File(context.filesDir, "builds/${request.kind}-$stamp").apply { mkdirs() }
         val logFile = File(root, "build.log")
 
