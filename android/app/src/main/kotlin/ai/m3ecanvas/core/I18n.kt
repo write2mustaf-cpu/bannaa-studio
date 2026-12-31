@@ -352,7 +352,7 @@ class Strings(val lang: Lang) {
     val dynamicColor = t("Dynamic color", "لون ديناميكي", "Динамический цвет")
     val libraries = t("Libraries", "المكتبات", "Библиотеки")
     val librariesNote = t(
-        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending.",
+        "A library is written into the project you export. Its code is also merged into the APK this phone assembles, as long as the device has a dexer — the build log says which happened.",
         "المكتبة تُكتب في المشروع الذي تصدّره. الـAPK الذي يبنيه هذا الهاتف لا يستطيع دمج SDK، ويقول ذلك في سجل البناء بدل أن يدّعي غير ذلك.",
         "Библиотека записывается в проект, который вы экспортируете. APK, который собирает этот телефон, не может встроить SDK и говорит об этом в журнале сборки, а не делает вид.",
     )

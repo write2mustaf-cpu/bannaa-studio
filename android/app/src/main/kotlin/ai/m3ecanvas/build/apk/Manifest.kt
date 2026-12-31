@@ -33,6 +33,7 @@ object Manifest {
         minSdk: Int = 29,
         targetSdk: Int = 36,
         orientation: String? = null,
+        permissions: List<String> = emptyList(),
     ): ByteArray {
         val activity = XmlNode(
             "activity",
@@ -76,6 +77,9 @@ object Manifest {
                 XmlAttr("versionName", Id.VERSION_NAME, XmlValue.Str(versionName)),
             ),
             listOf(
+                *permissions.distinct().map { name ->
+                    XmlNode("uses-permission", listOf(XmlAttr("name", Id.NAME, XmlValue.Str(name))))
+                }.toTypedArray(),
                 XmlNode(
                     "uses-sdk",
                     listOf(

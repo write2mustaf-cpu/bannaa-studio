@@ -508,7 +508,7 @@ internal object zhStrings {
         "Installed, but it has no screen to open." to "已安装，但它没有可打开的界面。",
         "Android refused to start it." to "Android 拒绝启动它。",
         "Libraries" to "库",
-        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "所选库会写入你导出的项目。这台手机自行组装的 APK 无法合并 SDK，因此它会在构建日志里说明，而不是假装可以。",
+        "A library is written into the project you export. Its code is also merged into the APK this phone assembles, as long as the device has a dexer — the build log says which happened." to "所选库会写入你导出的项目；只要设备有 dexer，其代码也会并入这台手机组装的 APK。构建日志会写明实际发生的是哪一种。",
         "Search Google Maven and Maven Central" to "搜索 Google Maven 与 Maven Central",
         "Added" to "已添加",
         "Results" to "结果",

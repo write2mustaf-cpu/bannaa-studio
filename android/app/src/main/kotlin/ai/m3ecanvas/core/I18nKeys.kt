@@ -17,7 +17,7 @@ internal val usedEnglish: List<String> = listOf(
     "Size",
     "Version",
     "Libraries",
-    "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending.",
+    "A library is written into the project you export. Its code is also merged into the APK this phone assembles, as long as the device has a dexer — the build log says which happened.",
     "Bannaa Studio",
     "Sketch Material 3 Expressive screens, then turn them into an app",
     "How do you want to start?",

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>بنّاء ستوديو 1.17.0</title>
+<title>بنّاء ستوديو 1.18.0</title>
 <style>
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;padding:32px 20px;
        background:#FEF7FF;color:#1D1B20;line-height:1.75}
@@ -21,21 +21,22 @@
   .warn{background:#FFF4E5;border-radius:16px;padding:12px 16px;font-size:14px;color:#5C3A00}
 </style>
 <div class="card">
-  <h1>بنّاء ستوديو 1.17.0</h1>
+  <h1>بنّاء ستوديو 1.18.0</h1>
   <p>هذه هي النسخة التي يطلبها طلبك: <b>8.80 م.ب</b>: خطوط حقيقية داخل التطبيق، وإصلاحات على ما كان يصمت أو ينحرف.</p>
-  <a class="button" href="bannaa-studio-1.17.0.apk">تنزيل الـ APK</a>
-  <p class="muted">versionCode 29 · versionName 1.17.0 · minSdk 29 · targetSdk 36 · 324 اختبارات، صفر فشل<br>
+  <a class="button" href="bannaa-studio-1.18.0.apk">تنزيل الـ APK</a>
+  <p class="muted">versionCode 30 · versionName 1.18.0 · minSdk 29 · targetSdk 36 · 331 اختبارات، صفر فشل<br>
      <code>ai.m3ecanvas.app</code> · موقّعة بمفتاح المتجر
      <code>b99a31d6…c514f2</code> — تُحدَّث فوق المثبَّتة بلا حذف</p>
 
   <h2>الجديد في هذه النسخة</h2>
   <ul>
-    <li><b>صفحة المكتبات:</b> بحث حقيقي في Google Maven وMaven Central، وتصنيفات، وقسم «المضافة»،
-        وبطاقة لكل مكتبة فيها الاسم والوصف والإصدار والحجم والحالة.</li>
-    <li><b>أزرار لا مفاتيح:</b> إضافة · إعداد (اختيار إصدار) · تحديث · إزالة · مثال استخدام.</li>
-    <li><b>زر المكتبات</b> في قائمة ⋮ بأيقونة Library Books الرسمية.</li>
-    <li>قسم المكتبات أُزيل من شاشة بناء APK نهائياً، والمشروع المصدَّر يحمل سطر <code>implementation</code>
-        لكل مكتبة مضافة.</li>
+    <li><b>المكتبة تصل إلى الـAPK فعلاً:</b> تنزيل من Maven Central ثم Google Maven، حل شجرة POM
+        والاعتماديات المتعدية، وتفضيل نسخة <code>-android</code> التي فيها كود فعلي، ثم d8 يحوّل
+        الـjar إلى dex يُدمج كـ<code>classes2.dex</code> داخل الـAPK.</li>
+    <li><b>صلاحيات المكتبة تُدمج</b> في البيان مرة واحدة، مهما تكررت.</li>
+    <li><b>Coil مُثبت بالاختبار:</b> 8 قطع، 3,318 KB dex، وأصناف <code>coil3</code> مقروءة من داخل
+        الـAPK الناتج.</li>
+    <li>سجل البناء يقول لكل مكتبة ما حدث، وشاشة البناء تعرض قدرة «libraries» بصدق.</li>
   </ul>
 
   <h2>عن الحجم — ما لم أفعله</h2>
@@ -50,7 +51,7 @@
 
   <h2>الفرق في الحجم</h2>
   <table>
-    <tr><th>البند</th><th>المتجر 1.14.0</th><th>1.14.1</th><th>هذه 1.17.0</th></tr>
+    <tr><th>البند</th><th>المتجر 1.14.0</th><th>1.14.1</th><th>هذه 1.18.0</th></tr>
     <tr><td>dex التطبيق</td><td>3.72 م.ب</td><td>3.71 م.ب</td><td>3.78 م.ب</td></tr>
     <tr><td>وقود التشغيل (runtime)</td><td>3.85 م.ب (debug)</td><td>0.65 م.ب</td><td>0.65 م.ب</td></tr>
     <tr><td>جداول BouncyCastle PQC</td><td>1.25 م.ب</td><td>مستبعدة</td><td>مستبعدة</td></tr>

@@ -512,7 +512,7 @@ internal object jaStrings {
         "Installed, but it has no screen to open." to "インストール済みですが、開く画面がありません。",
         "Android refused to start it." to "Android が起動を拒否しました。",
         "Libraries" to "ライブラリ",
-        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "選んだライブラリは書き出したプロジェクトに書き込まれます。この端末が組み立てる APK は SDK を取り込めないため、偽らずにビルドログにその旨を出します。",
+        "A library is written into the project you export. Its code is also merged into the APK this phone assembles, as long as the device has a dexer — the build log says which happened." to "選んだライブラリは書き出したプロジェクトに書き込まれ、端末に dexer があればそのコードはこの端末が組み立てる APK にも入ります。どちらになったかはビルドログに書かれます。",
         "Search Google Maven and Maven Central" to "Google Maven と Maven Central を検索",
         "Added" to "追加済み",
         "Results" to "結果",

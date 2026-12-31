@@ -512,7 +512,7 @@ internal object hiStrings {
         "Installed, but it has no screen to open." to "इंस्टॉल है, पर खोलने के लिए कोई स्क्रीन नहीं है।",
         "Android refused to start it." to "Android ने इसे शुरू करने से मना किया।",
         "Libraries" to "लाइब्रेरीज़",
-        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "जो लाइब्रेरी आप चुनते हैं वह निर्यात किए गए प्रोजेक्ट में लिखी जाती है। यह फ़ोन जो APK बनाता है वह SDK नहीं जोड़ सकता, और नकली दावे के बजाय बिल्ड लॉग में यह बात लिखता है।",
+        "A library is written into the project you export. Its code is also merged into the APK this phone assembles, as long as the device has a dexer — the build log says which happened." to "चुनी गई लाइब्रेरी निर्यात किए गए प्रोजेक्ट में लिखी जाती है, और अगर डिवाइस में डीएक्सर है तो उसका कोड इस फ़ोन के बनाए APK में भी जुड़ता है — बिल्ड लॉग बताता है क्या हुआ।",
         "Search Google Maven and Maven Central" to "Google Maven और Maven Central में खोजें",
         "Added" to "जोड़ी गई",
         "Results" to "परिणाम",

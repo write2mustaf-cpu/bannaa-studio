@@ -110,9 +110,7 @@ object Libraries {
 
     fun of(id: String): LibrarySpec? = LEGACY.firstOrNull { it.id == id }
 
-    fun inAppNote(spec: LibrarySpec): String = if (spec.inApp) {
-        "${spec.name}: included in the APK through its REST API."
-    } else {
-        "${spec.name}: configured for the exported project; the APK built on this phone does not include the SDK."
-    }
+    fun inAppNote(spec: LibrarySpec): String =
+        "${spec.name}: written into the exported project, and its dex is merged into the APK when this " +
+            "device has a dexer — the build log says which happened."
 }
