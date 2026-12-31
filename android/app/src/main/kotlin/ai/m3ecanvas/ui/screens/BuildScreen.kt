@@ -94,6 +94,7 @@ fun BuildScreen(model: AppModel) {
     var artifact by remember { mutableStateOf<File?>(null) }
     var sources by remember { mutableStateOf<File?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var openMessage by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var keys by remember { mutableStateOf(SigningKeys.list(context)) }
     var keyPassword by remember { mutableStateOf("") }
@@ -404,10 +405,27 @@ fun BuildScreen(model: AppModel) {
                 InstallCard(
                     state = install,
                     strings = s,
-                    onOpen = { ApkInstaller.openInstalled(context) },
+                    onOpen = {
+                        openMessage = when (ApkInstaller.openInstalled(context)) {
+                            ApkInstaller.OpenResult.Started -> null
+                            ApkInstaller.OpenResult.NotInstalled -> s.openNotInstalled
+                            ApkInstaller.OpenResult.NoLauncher -> s.openNoLauncher
+                            ApkInstaller.OpenResult.Refused -> s.openRefused
+                        }
+                    },
                     onRetry = { artifact?.let { ApkInstaller.install(context, it) } },
                     onDismiss = { ApkInstaller.reset() },
                 )
+
+                openMessage?.let {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    ) {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(10.dp))
+                    }
+                }
 
                 error?.let {
                     Surface(

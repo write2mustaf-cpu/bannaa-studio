@@ -20,8 +20,6 @@ internal object zhStrings {
         "Get started" to "开始使用",
         "Skip" to "跳过",
         "Projects" to "项目",
-        "Ready templates" to "现成模板",
-        "Start from a template" to "从模板开始",
         "Project" to "项目",
         "Back" to "返回",
         "Close" to "关闭",
@@ -506,6 +504,9 @@ internal object zhStrings {
         "Use" to "使用",
         "Enabled" to "已启用",
         "Allowed tools travel with every message to the assistant." to "允许的工具会随每条消息一起发送给助手。",
+        "Install it first: the installer has not reported success yet." to "请先安装：安装程序尚未报告成功。",
+        "Installed, but it has no screen to open." to "已安装，但它没有可打开的界面。",
+        "Android refused to start it." to "Android 拒绝启动它。",
     )
 
     operator fun get(en: String): String? = all[en]
