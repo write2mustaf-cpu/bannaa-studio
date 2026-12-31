@@ -11,8 +11,14 @@ import ai.m3ecanvas.core.Frame
 import ai.m3ecanvas.core.Group
 import ai.m3ecanvas.core.Item
 import ai.m3ecanvas.core.Kind
+import ai.m3ecanvas.core.LibConfig
+import ai.m3ecanvas.core.LibEntry
+import ai.m3ecanvas.core.LibField
+import ai.m3ecanvas.core.LibRule
+import ai.m3ecanvas.core.LibRules
+import ai.m3ecanvas.core.LibraryManager
+import ai.m3ecanvas.ui.screens.suggestedPackage
 import ai.m3ecanvas.core.Lang
-import ai.m3ecanvas.core.Libraries
 import ai.m3ecanvas.core.PHONE_H
 import ai.m3ecanvas.core.PHONE_W
 import ai.m3ecanvas.core.PHONE_MARGIN
@@ -33,8 +39,6 @@ import ai.m3ecanvas.data.AiSettings
 import ai.m3ecanvas.data.BuildSettings
 import ai.m3ecanvas.data.AppSettings
 import ai.m3ecanvas.data.ProjectMeta
-import ai.m3ecanvas.data.Repo
-import ai.m3ecanvas.data.RepoLibrary
 import ai.m3ecanvas.data.Store
 import ai.m3ecanvas.data.ToolCallCard
 import ai.m3ecanvas.data.ToolSpec
@@ -64,7 +68,7 @@ import kotlinx.coroutines.withContext
 /** how long the document waits for the hand to stop before it is written */
 private const val WRITE_SETTLE_MS = 80L
 
-enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries }
+enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries, Library }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
 
@@ -512,76 +516,143 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /* ---------- libraries ---------- */
 
-    var libraryQuery by mutableStateOf("")
-    var libraryCategory by mutableStateOf("all")
-    var libraryResults by mutableStateOf<List<RepoLibrary>>(emptyList())
-    var libraryBusy by mutableStateOf(false)
-    var libraryNote by mutableStateOf<String?>(null)
-    private val repo = Repo()
+    /** which manager page is open, if any — the route stays one, the page is chosen by id */
+    var libraryOpen by mutableStateOf<String?>(null)
 
-    /** the coordinates the design carries, newest first, as rows the screen can draw */
-    fun addedLibraries(): List<RepoLibrary> = (doc?.libraries ?: emptyList()).mapNotNull { entry ->
-        RepoLibrary.fromCoordinate(entry) ?: Libraries.of(entry)?.let { spec ->
-            RepoLibrary(spec.group, spec.artifact, spec.version, spec.version, RepoLibrary.Source.Central, spec.category)
-        }
+    /** the last thing the manager said: saved, cleared, or what is still missing */
+    var libraryNote by mutableStateOf<String?>(null)
+
+    fun libConfig(id: String): LibConfig = doc?.libs?.get(id) ?: LibConfig()
+
+    fun libraryEnabled(id: String): Boolean = libConfig(id).enabled
+
+    fun openLibrary(id: String) {
+        libraryOpen = id
+        go(Route.Library)
     }
 
-    fun isAdded(lib: RepoLibrary): Boolean = doc?.libraries?.any { it.startsWith(lib.id + ":") } == true
+    fun closeLibrary() {
+        libraryOpen = null
+        go(Route.Libraries)
+    }
 
-    fun searchLibraries(query: String = libraryQuery, category: String = libraryCategory) {
-        libraryQuery = query
-        libraryCategory = category
-        if (libraryBusy) return
-        libraryBusy = true
-        libraryNote = null
+    /**
+     * Turning a library on does three things at once, and all three are visible immediately: the
+     * setting is written, the coordinate joins the build list, and the parts it contributes appear
+     * in the editor. Turning it off undoes exactly the same three.
+     */
+    fun setLibraryEnabled(id: String, on: Boolean) {
+        val entry = LibraryManager.of(id) ?: return
+        edit { d ->
+            val current = d.libs[id] ?: LibConfig()
+            val kept = d.libraries.filterNot { entry.coordinate != null && it == entry.coordinate }
+                .filterNot { it == id }
+            d.copy(
+                libs = d.libs + (id to current.copy(enabled = on)),
+                libraries = if (on && entry.coordinate != null) kept + entry.coordinate else kept,
+            )
+        }
+        libraryNote = if (on) "${entry.name}: مفعّل" else "${entry.name}: معطّل"
+    }
+
+    fun setLibraryField(id: String, key: String, value: String) {
+        edit { d ->
+            val current = d.libs[id] ?: LibConfig()
+            val next = d.copy(libs = d.libs + (id to current.copy(fields = current.fields + (key to value))))
+            /* the Material 3 page is not a label: its two answers are the design's appearance */
+            when {
+                id != LibraryManager.M3 -> next
+                key == "dynamic" -> next.copy(dynamicColor = value == "true")
+                key == "mode" -> next.copy(
+                    theme = ThemeDoc.of(
+                        next.themeOrDefault.copy(
+                            bothModes = value == "auto",
+                            dark = value == "dark",
+                        ),
+                    ),
+                )
+                else -> next
+            }
+        }
+        if (id == LibraryManager.M3) doc?.let { mirrorAppearanceIntoSettings(theme = it.themeOrDefault) }
+    }
+
+    fun setLibraryFlag(id: String, key: String, on: Boolean) = setLibraryField(id, key, if (on) "true" else "false")
+
+    /** the Arabic sentence a field says when what was typed is wrong, or null when it is fine */
+    fun libraryError(id: String, field: LibField): String? {
+        val entry = LibraryManager.of(id) ?: return null
+        val value = libConfig(id).value(field.key)
+        LibRules.check(field.rule, value)?.let { return it }
+        if (field.key == "json" && value.isNotBlank()) {
+            val packageName = libConfig(id).value("packageName").ifBlank { buildPackageName() }
+            return checkGoogleServices(value, packageName)
+        }
+        if (id == LibraryManager.FIREBASE && field.key == "packageName" && value.isNotBlank()) {
+            val json = libConfig(id).value("json")
+            if (json.isNotBlank()) checkGoogleServices(json, value)?.let { return it }
+        }
+        return null
+    }
+
+    /** what is missing before this library can honestly be called enabled */
+    fun libraryMissing(id: String): List<String> {
+        val entry = LibraryManager.of(id) ?: return emptyList()
+        val config = libConfig(id)
+        if (!config.enabled) return emptyList()
+        val missing = mutableListOf<String>()
+        entry.fields.filter { it.key != "packageName" && !it.toggle && it.choices.isEmpty() }.forEach { field ->
+            if (config.value(field.key).isBlank()) missing += "${field.label} مطلوب"
+            else libraryError(id, field)?.let { missing += it }
+        }
+        if (id == LibraryManager.FIREBASE && config.value("json").isBlank()) missing += "ملف google-services.json مطلوب"
+        return missing.distinct()
+    }
+
+    /** the parts the enabled libraries give the editor */
+    fun libraryParts(): List<Pair<LibEntry, Pair<String, Kind>>> =
+        LibraryManager.ALL.filter { libraryEnabled(it.id) }
+            .flatMap { entry ->
+                LibraryManager.parts(entry.id, libConfig(entry.id).fields).map { entry to it }
+            }
+
+    fun addLibraryPart(kind: Kind, label: String) = addPart(kind)
+
+    /** the package name the next build will use: what was typed, or the suggestion from the title */
+    fun buildPackageName(): String =
+        settings.build.packageName.ifBlank { suggestedPackage(doc?.title) }
+
+    /** a real check of the file Firebase gives you, done before it is saved */
+    fun checkGoogleServices(json: String, packageName: String): String? =
+        ai.m3ecanvas.core.GoogleServices.check(json, packageName)
+
+    var supabaseTest by mutableStateOf<String?>(null)
+    var supabaseBusy by mutableStateOf(false)
+
+    fun testSupabase() {
+        val url = libConfig(LibraryManager.SUPABASE).value("url").trimEnd('/')
+        val key = libConfig(LibraryManager.SUPABASE).value("anonKey")
+        LibRules.check(LibRule.HttpsUrl, url)?.let { supabaseTest = it; return }
+        if (key.isBlank()) { supabaseTest = "المفتاح العام مطلوب قبل الاختبار"; return }
+        supabaseBusy = true
+        supabaseTest = null
         viewModelScope.launch(Dispatchers.IO) {
-            val google = runCatching { repo.searchGoogle(query) }.getOrDefault(emptyList())
-            val central = runCatching { repo.searchCentral(query) }.getOrDefault(emptyList())
-            val merged = (central + google)
-                .filter { category == "all" || it.category == category }
-                .distinctBy { it.id }
-            val sized = merged.map { lib -> if (lib.sizeBytes == null) lib.copy(sizeBytes = repo.sizeOf(lib)) else lib }
+            val answer = runCatching { ai.m3ecanvas.data.SupabasePing.test(url, key) }.getOrElse { it.message ?: "فشل" }
             withContext(Dispatchers.Main) {
-                libraryResults = sized
-                libraryBusy = false
-                libraryNote = if (sized.isEmpty()) strings.librariesEmpty else null
+                supabaseTest = answer
+                supabaseBusy = false
             }
         }
     }
 
-    fun addLibrary(lib: RepoLibrary) {
-        val version = lib.version.ifBlank { lib.latest }
-        if (version.isBlank()) {
-            libraryNote = strings.librariesNoVersion
-            return
-        }
+    fun clearLibrary(id: String) {
+        val entry = LibraryManager.of(id) ?: return
         edit { d ->
-            val kept = d.libraries.filterNot { it.startsWith(lib.id + ":") }
-            d.copy(libraries = kept + "${lib.group}:${lib.artifact}:$version")
+            val kept = d.libraries.filterNot { entry.coordinate != null && it == entry.coordinate }
+            d.copy(libs = d.libs + (id to LibConfig()), libraries = kept)
         }
-        libraryNote = strings.librariesAdded
-    }
-
-    fun removeLibrary(lib: RepoLibrary) {
-        edit { d -> d.copy(libraries = d.libraries.filterNot { it == lib.id || it.startsWith(lib.id + ":") }) }
-        libraryNote = strings.librariesRemoved
-    }
-
-    fun updateLibrary(lib: RepoLibrary) {
-        val newest = lib.latest.ifBlank { lib.version }
-        if (newest == lib.version) return
-        edit { d ->
-            d.copy(libraries = d.libraries.map { if (it.startsWith(lib.id + ":")) "${lib.group}:${lib.artifact}:$newest" else it })
-        }
-        libraryNote = strings.librariesUpdated
-    }
-
-    /** the versions the card offers when a person presses Configure */
-    fun libraryVersions(lib: RepoLibrary, then: (List<String>) -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val list = runCatching { repo.versions(lib) }.getOrDefault(emptyList())
-            withContext(Dispatchers.Main) { then(if (list.isEmpty()) listOf(lib.version) else list) }
-        }
+        supabaseTest = null
+        libraryNote = "${entry.name}: مُسح"
     }
 
     fun updateTheme(block: (Theme) -> Theme) {

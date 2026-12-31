@@ -1,9 +1,14 @@
 package ai.m3ecanvas.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,287 +18,451 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import ai.m3ecanvas.data.RepoLibrary
+import ai.m3ecanvas.core.LibEntry
+import ai.m3ecanvas.core.LibField
+import ai.m3ecanvas.core.LibraryManager
 import ai.m3ecanvas.ui.AppModel
-import ai.m3ecanvas.ui.Route
 import ai.m3ecanvas.ui.components.AppField
 import ai.m3ecanvas.ui.components.Capsule
 import ai.m3ecanvas.ui.components.IconBtn
 import ai.m3ecanvas.ui.components.M3Icons
+import ai.m3ecanvas.ui.components.PrimaryCapsule
+import ai.m3ecanvas.ui.components.SectionTitle
 import ai.m3ecanvas.ui.theme.Radii
 
 /**
- * The library shelf: a real search over the two repositories Android code comes from, the ones this
- * project already carries, and one card per artifact that says what it is, how big, which version,
- * and what you can do with it. No switches — every action is a button that names itself.
+ * The library manager: one white card, one row per library, each row a way in. A row says whether the
+ * library is on, and the page behind it is the only place its settings live. Nothing here is a switch
+ * that switches nothing: turning a library on writes the setting, adds the coordinate to the build,
+ * and puts the parts it owns in the editor.
  */
 @Composable
 fun LibrariesScreen(model: AppModel) {
     val s = model.strings
-    val added = model.addedLibraries()
-    var example by remember { mutableStateOf<RepoLibrary?>(null) }
-    var configuring by remember { mutableStateOf<RepoLibrary?>(null) }
-    var versions by remember { mutableStateOf<List<String>>(emptyList()) }
-
-    LaunchedEffect(Unit) {
-        if (model.libraryResults.isEmpty() && !model.libraryBusy) model.searchLibraries("")
-    }
-
-    Scaffold(
-        topBar = {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconBtn(M3Icons.of("arrow_back"), s.back, { model.go(Route.Designer) }, modifier = Modifier.size(48.dp))
-                    Text(s.libraries, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    IconBtn(M3Icons.of("search"), s.search, { model.searchLibraries(model.libraryQuery) })
-                }
-                AppField(
-                    value = model.libraryQuery,
-                    onValueChange = { model.libraryQuery = it },
-                    placeholder = { Text(s.librariesSearch) },
-                    singleLine = true,
-                    leadingIcon = { Icon(M3Icons.of("search"), null, Modifier.size(20.dp)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    val on = LibraryManager.ALL.count { model.libraryEnabled(it.id) }
+    Scaffold(topBar = {
+        LibraryTopBar(title = s.libraries, subtitle = "$on / ${LibraryManager.ALL.size}") { model.exitToProjects() }
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            model.libraryNote?.let { note ->
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CATEGORIES.forEach { (id, label) ->
-                        Capsule(label, { model.searchLibraries(model.libraryQuery, id) }, selected = model.libraryCategory == id)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                if (model.libraryBusy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
             }
-        },
-    ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
-            if (added.isNotEmpty()) {
-                item { SectionLabel(s.librariesAddedSection) }
-                items(added, key = { "added-" + it.id }) { lib ->
-                    LibraryCard(
-                        lib = lib,
-                        status = if (lib.latest.isNotBlank() && lib.latest != lib.version) "↑ ${lib.latest}" else s.librariesAddedSection,
-                        primaryLabel = s.add,
-                        onPrimary = {},
-                        onConfigure = { configuring = lib; model.libraryVersions(lib) { versions = it } },
-                        onUpdate = { model.updateLibrary(lib) },
-                        onRemove = { model.removeLibrary(lib) },
-                        onExample = { example = lib },
-                        showAdd = false,
-                    )
-                }
-                item { SectionLabel(s.librariesResults) }
-            }
-            items(model.libraryResults, key = { it.id }) { lib ->
-                LibraryCard(
-                    lib = lib,
-                    status = if (model.isAdded(lib)) s.librariesAddedSection else "",
-                    primaryLabel = s.add,
-                    onPrimary = { model.addLibrary(lib) },
-                    onConfigure = { configuring = lib; model.libraryVersions(lib) { versions = it } },
-                    onUpdate = { model.updateLibrary(lib) },
-                    onRemove = { model.removeLibrary(lib) },
-                    onExample = { example = lib },
-                    showAdd = !model.isAdded(lib),
-                )
-            }
-            model.libraryNote?.let { note -> item { Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) } }
-        }
-    }
-
-    example?.let { lib ->
-        AlertDialog(
-            onDismissRequest = { example = null },
-            title = { Text(lib.artifact) },
-            text = { Text(usageOf(lib), style = MaterialTheme.typography.bodySmall) },
-            confirmButton = { TextButton(onClick = { example = null }) { Text(s.close) } },
-            shape = Radii.dialog,
-        )
-    }
-
-    configuring?.let { lib ->
-        AlertDialog(
-            onDismissRequest = { configuring = null },
-            title = { Text("${lib.artifact} · ${s.libraryVersion}") },
-            text = {
-                Column(Modifier.heightIn(max = 320.dp)) {
-                    if (versions.isEmpty()) Text(s.loading)
-                    versions.take(12).forEach { v ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            TextButton(onClick = {
-                                model.addLibrary(lib.copy(version = v, latest = v))
-                                configuring = null
-                            }) { Text(v, style = MaterialTheme.typography.bodyMedium) }
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = Radii.card,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    LibraryManager.ALL.forEachIndexed { index, entry ->
+                        LibraryRow(model, entry) { model.openLibrary(entry.id) }
+                        if (index != LibraryManager.ALL.lastIndex) {
+                            HorizontalDivider(
+                                Modifier.padding(start = 68.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { configuring = null }) { Text(s.close) } },
-            shape = Radii.dialog,
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "المفعّل يُدمج في الـAPK: تُنزَّل حزمته وتُحوَّل إلى dex وتُدمج صلاحياته وبياناته في البيان. " +
+                    "والمعطّل لا يدخل البناء ولا يظهر له مكوّن في المحرر.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun LibraryRow(model: AppModel, entry: LibEntry, onClick: () -> Unit) {
+    val on = model.libraryEnabled(entry.id)
+    val missing = model.libraryMissing(entry.id)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                M3Icons.of(entry.icon), null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(entry.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                entry.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (missing.isNotEmpty()) {
+                Text(
+                    missing.first(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        StatusChip(on)
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            M3Icons.of("chevron_right"), null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 6.dp),
-    )
+private fun StatusChip(on: Boolean) {
+    val bg = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+    val fg = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+        Text(if (on) "مفعّل" else "معطّل", style = MaterialTheme.typography.labelSmall, color = fg)
+    }
 }
 
-/** one artifact: what it is on the left, what you can do on the right, nothing hidden behind a switch */
 @Composable
-private fun LibraryCard(
-    lib: RepoLibrary,
-    status: String,
-    primaryLabel: String,
-    onPrimary: () -> Unit,
-    onConfigure: () -> Unit,
-    onUpdate: () -> Unit,
-    onRemove: () -> Unit,
-    onExample: () -> Unit,
-    showAdd: Boolean,
-) {
-    val s = ai.m3ecanvas.ui.theme.LocalStrings.current
-    Surface(
-        shape = Radii.tile,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = Radii.tile, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(M3Icons.of(iconFor(lib.category)), null, Modifier.size(22.dp))
-                    }
+private fun LibraryTopBar(title: String, subtitle: String? = null, onBack: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBtn(M3Icons.of("arrow_back"), "رجوع", onBack)
+            Spacer(Modifier.width(4.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                subtitle?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(lib.artifact, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(lib.group, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (status.isNotBlank()) {
-                    Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(descriptionOf(lib), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                buildString {
-                    append(s.libraryVersion).append(": ").append(lib.version.ifBlank { "—" })
-                    append("  ·  ").append(s.librarySize).append(": ")
-                    append(lib.sizeBytes?.let { humanSize(it) } ?: "—")
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (showAdd) Capsule(primaryLabel, onPrimary, selected = true)
-                Capsule(s.libraryConfigure, onConfigure)
-                if (!showAdd) Capsule(s.libraryUpdate, onUpdate)
-                Capsule(s.libraryExample, onExample)
-                if (!showAdd) Capsule(s.libraryRemove, onRemove)
             }
         }
     }
 }
 
-private val CATEGORIES = listOf(
-    "all" to "الكل",
-    "ui" to "واجهات",
-    "images" to "صور",
-    "network" to "شبكة",
-    "database" to "قواعد بيانات",
-    "analytics" to "تحليلات",
-    "ads" to "إعلانات",
-    "maps" to "خرائط",
-    "di" to "حقن",
-    "charts" to "رسوم",
-)
+/** the page behind a row */
+@Composable
+fun LibraryScreen(model: AppModel) {
+    val entry = model.libraryOpen?.let { LibraryManager.of(it) } ?: return
+    val config = model.libConfig(entry.id)
+    val context = LocalContext.current
+    var revealSecret by remember(entry.id) { mutableStateOf(false) }
+    var fileNote by remember(entry.id) { mutableStateOf<String?>(null) }
+    val missing = model.libraryMissing(entry.id)
 
-private fun iconFor(category: String): String = when (category) {
-    "images" -> "image"
-    "network" -> "cloud"
-    "database" -> "storage"
-    "analytics" -> "analytics"
-    "ads" -> "campaign"
-    "maps" -> "map"
-    "di" -> "hub"
-    "charts" -> "bar_chart"
-    else -> "widgets"
-}
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+            }.getOrNull()
+            if (text == null) {
+                fileNote = "تعذّر قراءة الملف المختار"
+            } else {
+                model.setLibraryField(entry.id, "json", text)
+                val error = model.checkGoogleServices(
+                    text,
+                    model.libConfig(entry.id).value("packageName").ifBlank { model.buildPackageName() },
+                )
+                fileNote = error ?: "تم قراءة الملف وفحص اسم الحزمة: مطابق"
+            }
+        }
+    }
 
-private fun descriptionOf(lib: RepoLibrary): String {
-    ai.m3ecanvas.core.Libraries.of(lib.id)?.let { return it.adds }
-    return when (lib.category) {
-        "images" -> "تحميل وعرض الصور من الشبكة بذاكرة تخزين مؤقت."
-        "network" -> "طلبات HTTP وتحويلها إلى كائنات."
-        "database" -> "تخزين محلي أو سحابي بجداول واستعلامات."
-        "analytics" -> "قياس الاستخدام وتقارير الأعطال."
-        "ads" -> "شبكة إعلانات داخل التطبيق."
-        "maps" -> "خرائط ومواقع."
-        "ui" -> "مكونات واجهة إضافية."
-        "di" -> "ربط الكائنات وتسليم الاعتماديات."
-        "charts" -> "رسوم بيانية."
-        else -> "${lib.group}:${lib.artifact}"
+    Scaffold(topBar = {
+        LibraryTopBar(entry.name, if (config.enabled) "مفعّل" else "معطّل") { model.closeLibrary() }
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = Radii.card,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(44.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(M3Icons.of(entry.icon), null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(entry.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                entry.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = config.enabled, onCheckedChange = { model.setLibraryEnabled(entry.id, it) })
+                    }
+                    if (missing.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        missing.forEach {
+                            Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("الإعداد")
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = Radii.card,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    entry.fields.forEach { field ->
+                        when {
+                            field.toggle -> ToggleField(model, entry.id, field)
+                            field.choices.isNotEmpty() -> ChoiceField(model, entry.id, field)
+                            else -> TextField(
+                                model, entry.id, field, revealSecret,
+                                onReveal = { revealSecret = !revealSecret },
+                                fileNote = fileNote,
+                                onPick = { picker.launch(arrayOf("application/json", "text/*", "*/*")) },
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+
+                    when (entry.id) {
+                        LibraryManager.SUPABASE -> {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PrimaryCapsule(
+                                    text = if (model.supabaseBusy) "جارٍ الاختبار…" else "اختبار الاتصال",
+                                    onClick = { model.testSupabase() },
+                                    enabled = !model.supabaseBusy,
+                                )
+                                Capsule("مسح", { model.clearLibrary(entry.id) })
+                            }
+                            model.supabaseTest?.let {
+                                Spacer(Modifier.height(8.dp))
+                                Text(it, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "لا تضع مفتاح service_role هنا: يتجاوز كل سياسات الوصول. المفتاح الصحيح هو anon public.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        LibraryManager.UNITY -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Capsule("مسح", { model.clearLibrary(entry.id) })
+                        }
+                        LibraryManager.FIREBASE -> Text(
+                            "١. افتح Firebase وأضف تطبيق أندرويد باسم الحزمة ${model.buildPackageName()}\n" +
+                                "٢. نزّل google-services.json\n٣. ارفعه هنا: يُفحص اسم الحزمة قبل الحفظ",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LibraryManager.ADMOB -> Text(
+                            "١. أنشئ تطبيقاً في AdMob وخذ معرّفه (ca-app-pub-…~…)\n" +
+                                "٢. أنشئ وحدة بانر وخذ معرّفها (ca-app-pub-…/…)\n" +
+                                "٣. ضع وضع الاختبار أثناء التطوير: النقرات الحقيقية على إعلاناتك مخالفة",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LibraryManager.MAPS -> Text(
+                            "المفتاح يُقيَّد ببصمة التوقيع واسم الحزمة في Google Cloud، وإلا لن تُعرض الخريطة.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LibraryManager.M3 -> Text(
+                            "الوضع واللون يُطبَّقان على المعاينة فوراً وعلى التطبيق المصدَّر. " +
+                                "المشاريع القديمة قد تحمل ثيماً ناقصة: افتح لوحة الثيم مرة لتثبيتها.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LibraryManager.APPCOMPAT -> Text(
+                            "المكوّنات التي يضيفها هذا الخيار تظهر في لوحة المكونات تحت «من المكتبات».",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (config.enabled) {
+                SectionTitle("ما يُدمج فعلاً في البناء")
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = Radii.card,
+                    shadowElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        entry.merges.forEach { line ->
+                            Text("✓ $line", style = MaterialTheme.typography.bodySmall)
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        entry.coordinate?.let {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            entry.notMerged?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            entry.docs?.let { url ->
+                Spacer(Modifier.height(10.dp))
+                Capsule(
+                    "التوثيق",
+                    { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                    icon = M3Icons.of("open_in_new"),
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
     }
 }
 
-private fun usageOf(lib: RepoLibrary): String = when (lib.category) {
-    "images" -> """
-        AsyncImage(
-            model = "https://picsum.photos/600",
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(200.dp),
-        )
-    """.trimIndent()
-    "network" -> """
-        val api = Retrofit.Builder()
-            .baseUrl("https://example.com/")
-            .addConverterFactory(MoshiConverterFactory.create())
-            .build()
-    """.trimIndent()
-    "database" -> """
-        @Entity data class Note(@PrimaryKey val id: Int, val text: String)
-        @Dao interface Notes { @Query("SELECT * FROM Note") fun all(): List<Note> }
-    """.trimIndent()
-    else -> "implementation(\"${lib.group}:${lib.artifact}:${lib.version}\")"
+@Composable
+private fun ToggleField(model: AppModel, id: String, field: LibField) {
+    val on = model.libConfig(id).flag(field.key)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { model.setLibraryFlag(id, field.key, !on) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(field.label, style = MaterialTheme.typography.bodyMedium)
+            if (field.hint.isNotBlank()) {
+                Text(
+                    field.hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(checked = on, onCheckedChange = { model.setLibraryFlag(id, field.key, it) })
+    }
 }
 
-private fun humanSize(bytes: Long): String = when {
-    bytes >= 1_048_576 -> String.format("%.1f MB", bytes / 1_048_576.0)
-    bytes >= 1024 -> "${bytes / 1024} KB"
-    else -> "$bytes B"
+@Composable
+private fun ChoiceField(model: AppModel, id: String, field: LibField) {
+    val current = model.libConfig(id).value(field.key).ifBlank { field.choices.first().first }
+    Column {
+        Text(field.label, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            field.choices.forEach { (value, label) ->
+                Capsule(label, { model.setLibraryField(id, field.key, value) }, selected = current == value)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextField(
+    model: AppModel,
+    id: String,
+    field: LibField,
+    reveal: Boolean,
+    onReveal: () -> Unit,
+    fileNote: String?,
+    onPick: () -> Unit,
+) {
+    val value = model.libConfig(id).value(field.key)
+    val error = model.libraryError(id, field)
+    if (field.key == "json") {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Capsule(if (value.isBlank()) "رفع الملف" else "استبدال الملف", onPick, icon = M3Icons.of("upload_file"))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (value.isBlank()) "لم يُرفع" else "مرفوع (${value.length / 1024} KB)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (value.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
+            }
+            (error ?: fileNote)?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        return
+    }
+    AppField(
+        value = value,
+        onValueChange = { model.setLibraryField(id, field.key, it) },
+        label = { Text(field.label) },
+        placeholder = { Text(field.hint) },
+        singleLine = true,
+        isError = error != null,
+        supportingText = error?.let { message -> { Text(message) } },
+        visualTransformation = if (field.secret && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
+        trailingIcon = if (field.secret) {
+            {
+                IconBtn(
+                    M3Icons.of(if (reveal) "visibility_off" else "visibility"),
+                    if (reveal) "إخفاء" else "إظهار",
+                    onReveal,
+                    size = 40.dp,
+                )
+            }
+        } else {
+            null
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

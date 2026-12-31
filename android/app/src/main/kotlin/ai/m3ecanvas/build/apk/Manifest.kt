@@ -34,6 +34,7 @@ object Manifest {
         targetSdk: Int = 36,
         orientation: String? = null,
         permissions: List<String> = emptyList(),
+        metaData: List<Pair<String, String>> = emptyList(),
     ): ByteArray {
         val activity = XmlNode(
             "activity",
@@ -66,7 +67,15 @@ object Manifest {
                 XmlAttr("largeHeap", Id.LARGE_HEAP, XmlValue.Bool(true)),
                 XmlAttr("debuggable", Id.DEBUGGABLE, XmlValue.Bool(debug)),
             ),
-            listOf(activity),
+            listOf(activity) + metaData.map { (name, value) ->
+                XmlNode(
+                    "meta-data",
+                    listOf(
+                        XmlAttr("name", Id.NAME, XmlValue.Str(name)),
+                        XmlAttr("value", 0, XmlValue.Str(value), androidNs = false),
+                    ),
+                )
+            },
         )
 
         val root = XmlNode(

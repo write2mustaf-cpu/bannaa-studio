@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ai.m3ecanvas.core.Lang
-import ai.m3ecanvas.data.RepoLibrary
+import ai.m3ecanvas.core.LibraryManager
 import ai.m3ecanvas.ui.AppModel
 import ai.m3ecanvas.ui.Route
 import ai.m3ecanvas.ui.App as M3EApp
@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The shelf as a person uses it: search, a card per artifact, and buttons that change the project. */
+/** The manager as a person uses it: rows, a page behind each row, and a setting that sticks. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h892dp-xhdpi")
@@ -27,11 +27,6 @@ class LibrariesScreenTest {
 
     @get:Rule
     val compose = createComposeRule()
-
-    private val coil = RepoLibrary(
-        group = "io.coil-kt.coil3", artifact = "coil-compose", version = "3.0.4", latest = "3.0.4",
-        source = RepoLibrary.Source.Central, category = "images", sizeBytes = 512_000,
-    )
 
     private fun model(): AppModel {
         val m = AppModel(ApplicationProvider.getApplicationContext())
@@ -42,41 +37,92 @@ class LibrariesScreenTest {
     }
 
     @Test
-    fun theShelfShowsASearchAndTheCategories() {
+    fun theManagerListsSevenRowsEachWithItsState() {
         val m = model()
-        m.libraryResults = listOf(coil)
         compose.setContent { M3EApp(m) }
+        compose.waitForIdle()
 
-        compose.onNodeWithText("Search Google Maven and Maven Central").assertIsDisplayed()
-        compose.onNodeWithText("coil-compose").assertIsDisplayed()
-        compose.onNodeWithText("io.coil-kt.coil3").assertIsDisplayed()
-        // version and size are on the card, not hidden behind a menu
-        compose.onAllNodesWithText("3.0.4", substring = true).fetchSemanticsNodes().isNotEmpty()
+        LibraryManager.ALL.forEach { entry ->
+            compose.onAllNodesWithText(entry.name).fetchSemanticsNodes().isNotEmpty()
+            assertTrue("${entry.name} has a row", compose.onAllNodesWithText(entry.name).fetchSemanticsNodes().isNotEmpty())
+        }
+        assertTrue("every row says its state", compose.onAllNodesWithText("معطّل").fetchSemanticsNodes().size >= 7)
     }
 
     @Test
-    fun addWritesTheCoordinateIntoTheProject() {
+    fun aRowOpensItsOwnPage() {
         val m = model()
-        m.libraryResults = listOf(coil)
         compose.setContent { M3EApp(m) }
+        compose.waitForIdle()
 
-        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithText("AdMob").performClick()
+        compose.waitForIdle()
+
+        assertTrue("the route is the library page", m.route == Route.Library)
+        assertTrue("the page knows which library", m.libraryOpen == "admob")
+        compose.onAllNodesWithText("معرّف تطبيق AdMob").fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun turningALibraryOnWritesTheSettingAndTheCoordinateAtOnce() {
+        val m = model()
+        compose.setContent { M3EApp(m) }
+        compose.waitForIdle()
+
+        m.setLibraryEnabled("maps", true)
+        compose.waitForIdle()
+
+        assertTrue("the setting is on", m.libraryEnabled("maps"))
+        assertTrue(
+            "the coordinate is in the build",
+            m.doc!!.libraries.contains("com.google.android.gms:play-services-maps:19.0.0"),
+        )
+        assertTrue("the state shows immediately", compose.onAllNodesWithText("مفعّل").fetchSemanticsNodes().isNotEmpty())
+
+        m.setLibraryEnabled("maps", false)
+        compose.waitForIdle()
+        assertTrue("turning it off removes the coordinate", m.doc!!.libraries.isEmpty())
+    }
+
+    @Test
+    fun anEnabledMapsLibraryPutsAMapPartInTheEditor() {
+        val m = model()
+        m.setLibraryEnabled("maps", true)
+        val parts = m.libraryParts()
+        assertTrue("a map part is offered", parts.any { it.second.second == ai.m3ecanvas.core.Kind.Map })
+        assertTrue("it is credited to the maps page", parts.first().first.id == "maps")
+    }
+
+    @Test
+    fun anEmptyRequiredFieldIsSaidInArabicOnTheRow() {
+        val m = model()
+        m.setLibraryEnabled("admob", true)
+        val missing = m.libraryMissing("admob")
+        assertTrue("the missing id is named", missing.any { it.contains("معرّف تطبيق AdMob") })
+        compose.setContent { M3EApp(m) }
         compose.waitForIdle()
         assertTrue(
-            "the coordinate is in the design",
-            m.doc!!.libraries.contains("io.coil-kt.coil3:coil-compose:3.0.4"),
+            "and it is visible without opening the page",
+            compose.onAllNodesWithText("معرّف تطبيق AdMob مطلوب").fetchSemanticsNodes().isNotEmpty(),
         )
     }
 
     @Test
-    fun theExampleButtonShowsRealCode() {
+    fun theSettingIsStillThereAfterTheProjectIsSavedAndReadAgain() {
         val m = model()
-        m.libraryResults = listOf(coil)
-        compose.setContent { M3EApp(m) }
+        m.setLibraryEnabled("maps", true)
+        m.setLibraryField("maps", "apiKey", "AIza" + "z".repeat(35))
+        m.flushWrites()
 
-        compose.onNodeWithText("Example").performClick()
-        compose.waitForIdle()
-        compose.onAllNodesWithText("AsyncImage", substring = true).fetchSemanticsNodes().isNotEmpty()
+        val reopened = AppModel(ApplicationProvider.getApplicationContext())
+        reopened.finishWelcome()
+        reopened.refresh()
+        val pantry = reopened.metas.first { it.title == "Pantry" }
+        reopened.open(pantry.id)
+
+        assertTrue("the library is still on", reopened.libraryEnabled("maps"))
+        assertTrue("and the key is still there", reopened.libConfig("maps").value("apiKey").endsWith("zzzz"))
+        assertTrue("and the coordinate is still in the build", reopened.doc!!.libraries.isNotEmpty())
     }
 
     @Test
