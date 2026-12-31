@@ -109,6 +109,10 @@ class BuildEngine(private val context: Context) {
             }
             checkCancelled()
 
+            /* a library's code has to arrive before the APK is assembled, and the log says what came */
+            val fetched = fetchLibraries(doc, root, onLine)
+            checkCancelled()
+
             onProgress(0.15f, "writing the Android Studio project")
             val srcRoot = File(root, "project")
             val workspace = request.workspaceDir?.let { File(it) }?.takeIf { it.isDirectory }
@@ -144,7 +148,7 @@ class BuildEngine(private val context: Context) {
                     )
                 }
 
-                else -> buildApk(request, doc, root, onProgress, onLine, logFile)
+                else -> buildApk(request, doc, root, fetched, onProgress, onLine, logFile)
             }
         } catch (e: Exception) {
             log("failed: ${e.message}", onLine)
@@ -154,10 +158,33 @@ class BuildEngine(private val context: Context) {
         }
     }
 
+    /**
+     * Every library the design carries, downloaded with its POM graph, unpacked, and dexed when this
+     * device has a dexer. The returned rows are what the APK gets; each note is already in the log.
+     */
+    private fun fetchLibraries(doc: Doc, root: File, onLine: (String) -> Unit): List<ai.m3ecanvas.build.FetchedLibrary> {
+        val specs = ai.m3ecanvas.core.Libraries.chosen(doc.libraries)
+        if (specs.isEmpty()) return emptyList()
+        val dir = File(root, "libraries").apply { mkdirs() }
+        val dexer = D8Dexer.find(context) ?: NoDexer
+        log("libraries: ${specs.size} asked for, dexer: ${dexer.name}", onLine)
+        return specs.map { spec ->
+            log("library ${spec.group}:${spec.artifact}:${spec.version}", onLine)
+            val one = LibraryFetch(dir, dexer).fetch(spec) { line -> log("  $line", onLine) }
+            log(
+                "  ${one.coordinates.size} artifact(s), ${one.jars.size} jar(s), " +
+                    "${one.dex.sumOf { it.size } / 1024} KB dex, ${one.permissions.size} permission(s)",
+                onLine,
+            )
+            one
+        }
+    }
+
     private fun buildApk(
         request: BuildRequest,
         doc: Doc,
         root: File,
+        fetched: List<FetchedLibrary>,
         onProgress: (Float, String) -> Unit,
         onLine: (String) -> Unit,
         logFile: File,
@@ -172,9 +199,15 @@ class BuildEngine(private val context: Context) {
         val release = request.variant == "release"
 
         onProgress(0.3f, "collecting the runtime")
-        val dex = RuntimeDex.fromAssets(context)
+        val runtime = RuntimeDex.fromAssets(context)
+        val libraryDex = fetched.flatMap { it.dex }
+        val dex = runtime + libraryDex
         if (dex.isEmpty()) throw IllegalStateException("the runtime dex is missing from this build of Bannaa Studio")
-        log("runtime dex: ${dex.sumOf { it.size } / 1024} KB in ${dex.size} file(s)", onLine)
+        log(
+            "dex: ${runtime.sumOf { it.size } / 1024} KB runtime + ${libraryDex.sumOf { it.size } / 1024} KB " +
+                "library in ${dex.size} file(s)",
+            onLine,
+        )
         checkCancelled()
 
         onProgress(0.5f, "drawing the launcher icon")
@@ -206,6 +239,9 @@ class BuildEngine(private val context: Context) {
             },
         )
         if (assets.isNotEmpty()) log("pictures: ${assets.size} packed with the design", onLine)
+        fetched.flatMap { it.assets.entries }.forEach { (name, data) ->
+            if (name !in assets) assets[name] = data
+        }
         val designJson = DocJson.encodeToString(Doc.serializer(), packed)
 
         /* the signing key is needed before assembly now: the seal is stretched from its certificate */
@@ -244,6 +280,7 @@ class BuildEngine(private val context: Context) {
                 iconPng = icon,
                 assets = sealedAssets,
                 orientation = request.orientation,
+                permissions = fetched.flatMap { it.permissions },
             ),
         )
         log("manifest: $pkg v${request.versionName} (${request.versionCode}) ${if (release) "release" else "debug"}", onLine)
@@ -332,6 +369,15 @@ object BuildCapabilities {
             BuildCapability("apk", dex > 0, if (dex > 0) "runtime dex, $dex file(s) bundled" else "runtime dex missing"),
             BuildCapability("check", true, "manifest, table, design, dex and signature read back"),
             BuildCapability("project", true, "complete Gradle project, zipped"),
+            BuildCapability(
+                "libraries",
+                D8Dexer.find(context) != null,
+                if (D8Dexer.find(context) != null) {
+                    "Maven libraries are downloaded and dexed into the APK"
+                } else {
+                    "Maven libraries go into the exported project; this device has no d8, so their code is not in the APK"
+                },
+            ),
             BuildCapability("bundle", false, "needs bundletool on a JVM; the exported project builds it"),
         )
     }

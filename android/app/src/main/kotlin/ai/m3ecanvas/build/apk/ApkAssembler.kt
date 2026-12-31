@@ -30,12 +30,14 @@ object ApkAssembler {
         val minSdk: Int = 29,
         val targetSdk: Int = 36,
         val orientation: String? = null,
+        /** permissions a library brought with it; merged once each */
+        val permissions: List<String> = emptyList(),
     )
 
     fun assemble(input: Input): ByteArray {
         val manifest = Manifest.build(
             input.packageName, input.appName, input.versionCode, input.versionName,
-            input.debug, input.minSdk, input.targetSdk, input.orientation,
+            input.debug, input.minSdk, input.targetSdk, input.orientation, input.permissions,
         )
         val arsc = Arsc.write(input.packageName, input.appName)
 

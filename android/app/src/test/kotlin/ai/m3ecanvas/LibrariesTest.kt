@@ -86,10 +86,9 @@ class LibrariesTest {
     }
 
     @Test
-    fun theBuildLogSaysWhichLibraryThePhoneCannotCarry() {
+    fun theBuildLogSaysWhatHappenedToTheCode() {
         val firebase = Libraries.of(Libraries.FIREBASE)!!
-        val supabase = Libraries.of(Libraries.SUPABASE)!!
-        assertTrue(Libraries.inAppNote(firebase).contains("does not include the SDK"))
-        assertTrue(Libraries.inAppNote(supabase).contains("included in the APK"))
+        assertTrue("the note names the exported project", Libraries.inAppNote(firebase).contains("exported project"))
+        assertTrue("and the dexer condition", Libraries.inAppNote(firebase).contains("dexer"))
     }
 }

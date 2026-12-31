@@ -508,7 +508,7 @@ internal object koStrings {
         "Installed, but it has no screen to open." to "설치되었지만 열 화면이 없습니다.",
         "Android refused to start it." to "Android가 실행을 거부했습니다.",
         "Libraries" to "라이브러리",
-        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "선택한 라이브러리는 내보낸 프로젝트에 기록됩니다. 이 기기가 조립하는 APK는 SDK를 포함할 수 없으며, 그 사실을 빌드 로그에 그대로 적습니다.",
+        "A library is written into the project you export. Its code is also merged into the APK this phone assembles, as long as the device has a dexer — the build log says which happened." to "선택한 라이브러리는 내보낸 프로젝트에 기록되고, 기기에 dexer가 있으면 그 코드는 이 기기가 조립하는 APK에도 들어갑니다. 어느 쪽이었는지는 빌드 로그에 적힙니다.",
         "Search Google Maven and Maven Central" to "Google Maven과 Maven Central 검색",
         "Added" to "추가됨",
         "Results" to "결과",
