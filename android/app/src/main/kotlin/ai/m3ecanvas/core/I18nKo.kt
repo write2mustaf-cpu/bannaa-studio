@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Korean interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object koStrings {
     val all: Map<String, String> = mapOf(
+    "Bold" to "굵게",
+    "Content" to "내용",
+    "Size and position" to "크기와 위치",
+    "Appearance" to "모양",
+    "Events" to "이벤트",
+    "Recent colours" to "최근 색상",
+    "Colour" to "색상",
+    "Text colour" to "텍스트 색상",
+    "Try the event" to "이벤트 실행",
+    "This part has an event" to "이 구성 요소에 이벤트가 있습니다",
+    "Add to favourites" to "즐겨찾기에 추가",
+    "Remove from favourites" to "즐겨찾기에서 제거",
+    "Add to the canvas" to "캔버스에 추가",
+    "Half" to "절반",
+    "Full" to "전체",
         "All open files" to "열린 파일 모두",
         "AI assistant" to "AI 도우미",
         "AI coding agent" to "AI 코딩 에이전트",

@@ -78,6 +78,14 @@ import ai.m3ecanvas.ui.components.Swatch
 import ai.m3ecanvas.ui.components.ThinRule
 import ai.m3ecanvas.ui.theme.LocalPalette
 import ai.m3ecanvas.ui.theme.toColor
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.unit.sp
 
 /* ---------------- parts ---------------- */
 @Composable
@@ -90,109 +98,110 @@ fun PartsPanel(
 ) {
     val s = model.strings
     var query by remember { mutableStateOf("") }
-    var collapsed by remember { mutableStateOf(setOf<Category>()) }
+    var collapsed by remember { mutableStateOf(setOf<String>()) }
     val all = KIND_ORDER.filter { it !in PALETTE_HIDDEN }
     val matched = all.filter { (s.kindLabel(it) ?: spec(it).label).contains(query, true) }
     val favorites = all.filter { it in model.favorites }
+    val fromLibraries = model.libraryParts()
+    val toggle: (String) -> Unit = { key -> collapsed = if (key in collapsed) collapsed - key else collapsed + key }
 
     Column(modifier) {
-        SectionTitle(s.parts)
-        AppField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(s.search) },
-            leadingIcon = { Icon(M3Icons.of("search"), null) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        )
-        if (matched.isEmpty()) {
-            Text(s.noMatch, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
-        }
+        /* the search never scrolls away: the grid below it takes the rest of the panel */
+        CompactSearch(query, { query = it }, s.search)
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            columns = GridCells.Fixed(4),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
-            if (model.recentParts.isNotEmpty() && query.isBlank()) {
-                item(key = "recent") {
-                    Column {
-                        SectionTitle(s.recentParts)
-                        FlowParts(model.recentParts, model, onDragStart, onDragMove, onDragEnd)
-                        Spacer(Modifier.height(6.dp))
-                    }
-                }
-            }
-            val fromLibraries = model.libraryParts()
-            if (fromLibraries.isNotEmpty() && query.isBlank()) {
-                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-                    Column {
-                        SectionTitle("من المكتبات")
-                        FlowParts(fromLibraries.map { it.second.second }, model, onDragStart, onDragMove, onDragEnd)
-                        Spacer(Modifier.height(6.dp))
-                    }
+            if (matched.isEmpty()) {
+                item(span = { GridItemSpan(4) }) {
+                    Text(s.noMatch, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
                 }
             }
             if (favorites.isNotEmpty() && query.isBlank()) {
-                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-                    Column {
-                        SectionTitle(s.favorites)
-                        FlowParts(favorites, model, onDragStart, onDragMove, onDragEnd)
-                    }
+                band("favorites", s.favorites, collapsed, toggle) {
+                    tiles("fav", favorites, model, onDragStart, onDragMove, onDragEnd)
+                }
+            }
+            if (model.recentParts.isNotEmpty() && query.isBlank()) {
+                band("recent", s.recentParts, collapsed, toggle) {
+                    tiles("recent", model.recentParts, model, onDragStart, onDragMove, onDragEnd)
+                }
+            }
+            if (fromLibraries.isNotEmpty() && query.isBlank()) {
+                band("libs", s.libraries, collapsed, toggle) {
+                    tiles("lib", fromLibraries.map { it.second.second }, model, onDragStart, onDragMove, onDragEnd)
                 }
             }
             Category.entries.forEach { cat ->
                 val parts = matched.filter { spec(it).category == cat }
                 if (parts.isEmpty()) return@forEach
-                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                            collapsed = if (cat in collapsed) collapsed - cat else collapsed + cat
-                        }.padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            s.categoryLabel(cat),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(
-                            M3Icons.of(if (cat in collapsed) "expand_more" else "expand_less"),
-                            null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (cat !in collapsed) {
-                    items(parts, key = { it.name }) { kind ->
-                        PartTile(kind, model, onDragStart, onDragMove, onDragEnd)
-                    }
+                band("cat:${cat.name}", s.categoryLabel(cat), collapsed, toggle) {
+                    tiles("cat:${cat.name}", parts, model, onDragStart, onDragMove, onDragEnd)
                 }
             }
         }
     }
 }
 
+/** the one search field, kept at the top while the grid scrolls under it */
 @Composable
-private fun FlowParts(
+private fun CompactSearch(value: String, onChange: (String) -> Unit, hint: String) {
+    AppField(
+        value = value,
+        onValueChange = onChange,
+        placeholder = { Text(hint, fontSize = 13.sp) },
+        leadingIcon = { Icon(M3Icons.of("search"), null, Modifier.size(18.dp)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+    )
+}
+
+/** a folding heading and, under it, its tiles; four to a row */
+private fun LazyGridScope.band(
+    key: String,
+    title: String,
+    collapsed: Set<String>,
+    onToggle: (String) -> Unit,
+    body: LazyGridScope.() -> Unit,
+) {
+    item(span = { GridItemSpan(4) }, key = key) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onToggle(key) }.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                M3Icons.of(if (key in collapsed) "expand_more" else "expand_less"),
+                null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (key !in collapsed) body()
+}
+
+private fun LazyGridScope.tiles(
+    band: String,
     parts: List<Kind>,
     model: AppModel,
     onDragStart: (Kind, androidx.compose.ui.geometry.Offset) -> Unit,
     onDragMove: (androidx.compose.ui.geometry.Offset) -> Unit,
     onDragEnd: () -> Unit,
 ) {
-    Column {
-        parts.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { kind -> Box(Modifier.weight(1f)) { PartTile(kind, model, onDragStart, onDragMove, onDragEnd) } }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(6.dp))
-        }
+    /* a part can sit in two bands at once, so the band is part of the key */
+    items(parts.size, key = { i -> "$band:${parts[i].name}" }) { i ->
+        PartTile(parts[i], model, onDragStart, onDragMove, onDragEnd)
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PartTile(
     kind: Kind,
@@ -204,41 +213,62 @@ private fun PartTile(
     val s = model.strings
     val sp = spec(kind)
     val favorite = kind in model.favorites
+    var menu by remember { mutableStateOf(false) }
     /* the tile's own place on screen, so a drag can be told where it was let go */
     var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Surface(
-        onClick = { model.addPart(kind) },
-        shape = ai.m3ecanvas.ui.theme.Radii.tile,
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(60.dp)
             .onGloballyPositioned { origin = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero) }
+            /* a short press lifts the part out of the panel, and the finger carries it from there */
             .pointerInput(kind) {
-                detectDragGestures(
-                    onDragStart = { p -> onDragStart(kind, origin + p) },
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { p ->
+                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onDragStart(kind, origin + p)
+                    },
                     onDrag = { change, _ -> change.consume(); onDragMove(origin + change.position) },
                     onDragEnd = { onDragEnd() },
                     onDragCancel = { onDragEnd() },
                 )
-            },
+            }
+            .combinedClickable(
+                onClick = { model.addPart(kind) },
+                onLongClick = { menu = true },
+            ),
     ) {
         Box {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(M3Icons.of(sp.paletteIcon), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(M3Icons.of(sp.paletteIcon), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     s.kindLabel(kind) ?: sp.label,
-                    fontSize = 11.sp,
+                    fontSize = 9.5.sp,
+                    lineHeight = 11.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            Box(Modifier.align(Alignment.TopEnd).size(48.dp).clip(CircleShape).clickable { model.toggleFavorite(kind) }, contentAlignment = Alignment.Center) {
+            if (favorite) {
                 Icon(
-                    M3Icons.of(if (favorite) "star" else "star_border"), null, Modifier.size(15.dp),
-                    tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    M3Icons.of("star"), null,
+                    Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(10.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(if (favorite) s.unfavorite else s.favorite) },
+                    onClick = { menu = false; model.toggleFavorite(kind) },
+                )
+                DropdownMenuItem(
+                    text = { Text(s.addToCanvas) },
+                    onClick = { menu = false; model.addPart(kind) },
                 )
             }
         }

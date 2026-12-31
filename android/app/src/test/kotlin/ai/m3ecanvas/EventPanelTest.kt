@@ -29,6 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.test.onNodeWithTag
+import ai.m3ecanvas.core.EventKind
 
 /**
  * The properties panel enters a value one way and only one way: pick the kind from a menu, then type
@@ -42,7 +44,7 @@ class EventPanelTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun open(onTrigger: Boolean): AppModel {
+    private fun open(): AppModel {
         val model = AppModel(ApplicationProvider.getApplicationContext())
         model.finishWelcome()
         model.openProjectFrom("Events", PantryFixture.design(Lang.En))
@@ -51,10 +53,6 @@ class EventPanelTest {
         compose.waitForIdle()
         compose.onAllNodesWithText(model.strings.properties)[0].performClick()
         compose.waitForIdle()
-        if (onTrigger) {
-            compose.onAllNodesWithText(model.strings.trigger)[0].performClick()
-            compose.waitForIdle()
-        }
         return model
     }
 
@@ -65,9 +63,29 @@ class EventPanelTest {
 
     private fun action(model: AppModel): Action? = part(model).action
 
+    /** a node inside the scrolling panel is brought into view before it is touched */
+    private fun tap(text: String) {
+        compose.onAllNodesWithText(text)[0].performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    /** the fields of the events fold alone: the panel above it has fields of its own */
+    private fun eventFields() = compose.onAllNodes(hasTestTag("event-tap-value"))
+
+    /** the field that shows the chosen kind, and the one that shows the chosen screen */
+    private fun kindField() = compose.onNodeWithTag("event-tap-kind")
+    private fun targetField() = compose.onNodeWithTag("event-tap-target")
+
+    /** the kind is written the way the menu writes it, and the editor that follows is what is tested */
+    private fun setKind(model: AppModel, kind: EventKind) {
+        val id = model.selectedPartId!!
+        model.updatePart(id) { it.copy(action = Action(kind = kind)) }
+        compose.waitForIdle()
+    }
+
     /** the panel's menu is opened by touching the field that shows the current choice */
     private fun chooseKind(model: AppModel, label: String) {
-        compose.onAllNodesWithText(model.strings.eventUnset)[0].performClick()
+        kindField().performScrollTo().performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText(label)[0].performClick()
         compose.waitForIdle()
@@ -75,7 +93,7 @@ class EventPanelTest {
 
     @Test
     fun theKindsAreOneMenuAndNotARowOfButtons() {
-        val model = open(onTrigger = true)
+        val model = open()
 
         listOf(
             model.strings.eventNavigate, model.strings.eventBack, model.strings.eventLink,
@@ -88,7 +106,7 @@ class EventPanelTest {
             )
         }
 
-        compose.onAllNodesWithText(model.strings.eventUnset)[0].performClick()
+        kindField().performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue(
             "the menu holds every kind",
@@ -98,55 +116,59 @@ class EventPanelTest {
 
     @Test
     fun choosingALinkLeavesExactlyOneFieldAndTypingFillsIt() {
-        val model = open(onTrigger = true)
-        chooseKind(model, model.strings.eventLink)
+        val model = open()
+        setKind(model, EventKind.Link)
 
-        assertEquals("one field, no more", 1, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+        assertEquals("one field, no more", 1, eventFields().fetchSemanticsNodes().size)
         assertTrue(
             "the field says what to type",
             compose.onAllNodesWithText(model.strings.eventUrl).fetchSemanticsNodes().isNotEmpty(),
         )
 
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput("https://example.com")
+        eventFields()[0].performScrollTo().performTextInput("https://example.com")
         compose.waitForIdle()
         assertEquals("https://example.com", action(model)?.url)
     }
 
     @Test
-    fun aScreenIsTypedByNameAndAnUnknownNameIsSaidSo() {
-        val model = open(onTrigger = true)
-        chooseKind(model, model.strings.eventNavigate)
+    fun aScreenIsPickedFromTheListOfScreens() {
+        val model = open()
+        setKind(model, EventKind.Navigate)
 
+        /* the target field shows the screens; touching it opens them */
+        targetField().performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.waitForIdle()
         val recipe = model.doc!!.frames.first { it.name.equals("Recipe", ignoreCase = true) }
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput(recipe.name)
+        /* the name also stands on the canvas, so the one in the menu is the one to touch */
+        compose.onAllNodes(hasText(recipe.name) and hasAnyAncestor(isPopup()))[0].performClick()
         compose.waitForIdle()
         assertEquals(recipe.id, action(model)?.to)
 
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput("no such screen")
-        compose.waitForIdle()
-        assertEquals("an unknown name leaves the event unfinished", "", action(model)?.to)
-        assertTrue(
-            "the panel says the screen does not exist",
-            compose.onAllNodesWithText(model.strings.eventNoScreen).fetchSemanticsNodes().isNotEmpty(),
+        /* and a name that does not exist cannot be written at all */
+        assertEquals(
+            "no free text field for a target",
+            0,
+            compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("event-tap"))).fetchSemanticsNodes().size,
         )
     }
 
     @Test
     fun aCallCarriesTheTypedNumber() {
-        val model = open(onTrigger = true)
-        chooseKind(model, model.strings.eventCall)
+        val model = open()
+        setKind(model, EventKind.Call)
 
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput("0555123456")
+        eventFields()[0].performScrollTo().performTextInput("0555123456")
         compose.waitForIdle()
         assertEquals("0555123456", action(model)?.phone)
     }
 
     @Test
     fun theEventIsClearedFromTheSameMenu() {
-        val model = open(onTrigger = true)
+        val model = open()
         chooseKind(model, model.strings.eventBack)
 
-        compose.onAllNodesWithText(model.strings.eventBack)[0].performClick()
+        kindField().performScrollTo().performClick()
         compose.waitForIdle()
         /* the row that clears it lives in the menu that just opened, not in the other editor */
         compose.onAllNodes(hasText(model.strings.eventUnset) and hasAnyAncestor(isPopup()))[0].performClick()
@@ -156,7 +178,7 @@ class EventPanelTest {
 
     @Test
     fun theLongPressHasTheSameOneMenuShape() {
-        val model = open(onTrigger = true)
+        val model = open()
 
         assertEquals(
             "two editors, two menus, no button rows",
@@ -167,7 +189,7 @@ class EventPanelTest {
 
     @Test
     fun theAlignmentIsOneSliderAndNotNineCells() {
-        val model = open(onTrigger = false)
+        val model = open()
         assertEquals(
             "one slider on the panel",
             1,
@@ -202,14 +224,11 @@ class EventPanelTest {
             model.addPart(Kind.Button)
             compose.setContent { M3EApp(model) }
             compose.waitForIdle()
-            compose.onAllNodesWithText(model.strings.trigger)[0].performClick()
+            model.updatePart(model.selectedPartId!!) { it.copy(action = Action(kind = EventKind.Call)) }
             compose.waitForIdle()
-            compose.onAllNodesWithText(model.strings.eventUnset)[0].performScrollTo().performClick()
-            compose.waitForIdle()
-            compose.onAllNodesWithText(model.strings.eventCall)[0].performClick()
-            compose.waitForIdle()
-            assertEquals(1, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
-            compose.onAllNodes(hasSetTextAction())[0].performTextInput("0555")
+            val fields = compose.onAllNodes(hasTestTag("event-tap-value"))
+            assertEquals(1, fields.fetchSemanticsNodes().size)
+            fields[0].performTextInput("0555")
             compose.waitForIdle()
             val id = model.selectedPartId!!
             val item = model.doc!!.groups.flatMap { it.items }.first { it.id == id }
@@ -235,13 +254,12 @@ class EventPanelTest {
             /* a 412dp-tall window scrolls the rail, so the last tiles are reached before they are touched */
             compose.onAllNodesWithText(model.strings.properties)[0].performScrollTo().performClick()
             compose.waitForIdle()
-            compose.onAllNodesWithText(model.strings.trigger)[0].performClick()
+            model.updatePart(model.selectedPartId!!) { it.copy(action = Action(kind = EventKind.Message)) }
             compose.waitForIdle()
-            compose.onAllNodesWithText(model.strings.eventUnset)[0].performScrollTo().performClick()
-            compose.waitForIdle()
-            compose.onAllNodesWithText(model.strings.eventMessage)[0].performClick()
-            compose.waitForIdle()
-            assertEquals(1, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+            assertEquals(
+                1,
+                compose.onAllNodes(hasTestTag("event-tap-value")).fetchSemanticsNodes().size,
+            )
         }
     }
 }

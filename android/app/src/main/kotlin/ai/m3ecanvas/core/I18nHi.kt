@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Hindi interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object hiStrings {
     val all: Map<String, String> = mapOf(
+    "Bold" to "मोटा",
+    "Content" to "सामग्री",
+    "Size and position" to "आकार और स्थिति",
+    "Appearance" to "रूप",
+    "Events" to "घटनाएँ",
+    "Recent colours" to "हाल के रंग",
+    "Colour" to "रंग",
+    "Text colour" to "पाठ का रंग",
+    "Try the event" to "घटना आज़माएँ",
+    "This part has an event" to "इस भाग में एक घटना है",
+    "Add to favourites" to "पसंदीदा में जोड़ें",
+    "Remove from favourites" to "पसंदीदा से हटाएँ",
+    "Add to the canvas" to "कैनवास में जोड़ें",
+    "Half" to "आधा",
+    "Full" to "पूरा",
     "All open files" to "सभी खुली फ़ाइलें",
     "AI assistant" to "एआई सहायक",
     "AI coding agent" to "एआई कोडिंग एजेंट",

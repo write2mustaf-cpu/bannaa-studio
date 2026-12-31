@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Japanese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object jaStrings {
     val all: Map<String, String> = mapOf(
+    "Bold" to "太字",
+    "Content" to "内容",
+    "Size and position" to "サイズと位置",
+    "Appearance" to "外観",
+    "Events" to "イベント",
+    "Recent colours" to "最近の色",
+    "Colour" to "色",
+    "Text colour" to "文字の色",
+    "Try the event" to "イベントを試す",
+    "This part has an event" to "この部品にはイベントがあります",
+    "Add to favourites" to "お気に入りに追加",
+    "Remove from favourites" to "お気に入りから削除",
+    "Add to the canvas" to "キャンバスに追加",
+    "Half" to "半分",
+    "Full" to "全体",
     "All open files" to "開いているすべてのファイル",
     "AI assistant" to "AI アシスタント",
     "AI coding agent" to "AI コーディングエージェント",

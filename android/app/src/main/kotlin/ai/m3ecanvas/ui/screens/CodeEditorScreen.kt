@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -134,7 +135,6 @@ fun CodeEditorScreen(model: AppModel) {
     var newFileOpen by remember { mutableStateOf(false) }
     var newFilePath by remember { mutableStateOf("") }
     var regenerateOpen by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
     var reload by remember { mutableStateOf(0) }
     val history = remember(current) { EditHistory() }
     val matches = remember(value.text, query) { CodeText.findMatches(value.text, query) }
@@ -282,7 +282,6 @@ fun CodeEditorScreen(model: AppModel) {
                 saved = saved,
                 showSidebar = !wide,
                 onBack = { model.go(Route.Designer) },
-                onSidebar = { openPanel(EditorPanel.Files) },
                 onSave = {
                     val f = workspace
                     val path = current
@@ -304,13 +303,7 @@ fun CodeEditorScreen(model: AppModel) {
                 },
                 redoEnabled = history.canRedo,
                 onRun = { model.go(Route.Preview) },
-                menuOpen = menuOpen,
-                onMenu = { menuOpen = true },
-                onDismissMenu = { menuOpen = false },
-                onNewFile = { menuOpen = false; actions.onNewFile() },
-                onRegenerate = { menuOpen = false; actions.onRegenerate() },
-                onShareZip = { menuOpen = false; actions.onShareZip() },
-                onApply = { menuOpen = false; actions.onApply() },
+                onSidebar = { if (wide) panelTab = EditorPanel.Files else openPanel(EditorPanel.Files) },
             )
         },
     ) { pad ->
@@ -359,7 +352,6 @@ fun CodeEditorScreen(model: AppModel) {
             }
             EditorBottomBar(
                 onSearch = { if (wide) panelTab = EditorPanel.Search else openPanel(EditorPanel.Search) },
-                onMore = { if (wide) panelTab = EditorPanel.Code else openPanel(EditorPanel.Code) },
                 onDrag = { if (wide) panelTab = EditorPanel.Files else openPanel(EditorPanel.Files) },
             )
         }
@@ -501,20 +493,13 @@ private fun EditorTopBar(
     saved: Boolean,
     showSidebar: Boolean,
     onBack: () -> Unit,
-    onSidebar: () -> Unit,
     onSave: () -> Unit,
     onUndo: () -> Unit,
     undoEnabled: Boolean,
     onRedo: () -> Unit,
     redoEnabled: Boolean,
     onRun: () -> Unit,
-    menuOpen: Boolean,
-    onMenu: () -> Unit,
-    onDismissMenu: () -> Unit,
-    onNewFile: () -> Unit,
-    onRegenerate: () -> Unit,
-    onShareZip: () -> Unit,
-    onApply: () -> Unit,
+    onSidebar: () -> Unit,
 ) {
     val s = ai.m3ecanvas.ui.theme.LocalStrings.current
     Column {
@@ -524,9 +509,6 @@ private fun EditorTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconBtn(M3Icons.of("arrow_back"), s.back, onBack, container = Color.Transparent, tint = EditorSkin.ink)
-            if (showSidebar) {
-                IconBtn(M3Icons.of("menu"), s.files, onSidebar, container = Color.Transparent, tint = EditorSkin.ink)
-            }
             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                 Text(
                     projectName,
@@ -549,16 +531,10 @@ private fun EditorTopBar(
             IconBtn(M3Icons.of("redo"), s.redo, onRedo, enabled = redoEnabled, container = Color.Transparent, tint = EditorSkin.ink)
             IconBtn(
                 M3Icons.of("play_arrow"), s.preview, onRun,
-                container = EditorSkin.accent, tint = Color.White, size = 36.dp,
+                container = EditorSkin.accent, tint = Color.White,
             )
-            Box {
-                IconBtn(M3Icons.of("more_vert"), s.more, onMenu, container = Color.Transparent, tint = EditorSkin.ink)
-                AppMenu(expanded = menuOpen, onDismissRequest = onDismissMenu) {
-                    DropdownMenuItem(text = { Text(s.newFile) }, onClick = onNewFile)
-                    DropdownMenuItem(text = { Text(s.regenerate) }, onClick = onRegenerate)
-                    DropdownMenuItem(text = { Text(s.shareZip) }, onClick = onShareZip)
-                    DropdownMenuItem(text = { Text(s.applyCode) }, onClick = onApply)
-                }
+            if (showSidebar) {
+                IconBtn(M3Icons.of("menu"), s.files, onSidebar, container = Color.Transparent, tint = EditorSkin.ink)
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(EditorSkin.line))
@@ -618,7 +594,7 @@ private fun TabCapsule(path: String, selected: Boolean, onPick: () -> Unit, onCl
     Row(
         Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(CircleShape)
             .background(if (selected) EditorSkin.active else Color.Transparent)
             .clickable(onClick = onPick)
             .padding(start = 12.dp),
@@ -678,7 +654,7 @@ private fun PathBar(path: String?, showDesign: Boolean, onCode: () -> Unit, onDe
 
 /** the bottom of the editor: a handle to pull, and two named ways in */
 @Composable
-private fun EditorBottomBar(onSearch: () -> Unit, onMore: () -> Unit, onDrag: () -> Unit) {
+private fun EditorBottomBar(onSearch: () -> Unit, onDrag: () -> Unit) {
     val s = ai.m3ecanvas.ui.theme.LocalStrings.current
     Column(Modifier.fillMaxWidth().background(EditorSkin.bar)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(EditorSkin.line))
@@ -692,12 +668,11 @@ private fun EditorBottomBar(onSearch: () -> Unit, onMore: () -> Unit, onDrag: ()
         ) {
             Box(
                 Modifier.width(44.dp).height(4.dp)
-                    .clip(RoundedCornerShape(2.dp)).background(EditorSkin.line),
+                    .clip(CircleShape).background(EditorSkin.line),
             )
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.Center) {
             BottomItem(M3Icons.of("search"), s.search, onSearch)
-            BottomItem(M3Icons.of("more_vert"), s.more, onMore)
         }
     }
 }
@@ -705,7 +680,7 @@ private fun EditorBottomBar(onSearch: () -> Unit, onMore: () -> Unit, onDrag: ()
 @Composable
 private fun BottomItem(icon: ImageVector, label: String, onClick: () -> Unit) {
     Column(
-        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.heightIn(min = 48.dp).clip(CircleShape)
             .semantics { contentDescription = label }
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 6.dp),
@@ -758,6 +733,7 @@ private fun SidePanelBody(
                     onNewFile = actions.onNewFile,
                     onRegenerate = actions.onRegenerate,
                     onApply = actions.onApply,
+                    onShareZip = actions.onShareZip,
                 )
                 FileTree(tree, current, preparing, collapsed, onToggleFolder, onPick)
             }
@@ -770,7 +746,7 @@ private fun SidePanelBody(
 @Composable
 private fun PanelTab(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
+        Modifier.heightIn(min = 48.dp).clip(CircleShape)
             .background(if (selected) EditorSkin.active else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),
@@ -789,7 +765,14 @@ private fun PanelTab(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ProjectHead(name: String, units: Int, onNewFile: () -> Unit, onRegenerate: () -> Unit, onApply: () -> Unit) {
+private fun ProjectHead(
+    name: String,
+    units: Int,
+    onNewFile: () -> Unit,
+    onRegenerate: () -> Unit,
+    onApply: () -> Unit,
+    onShareZip: () -> Unit,
+) {
     val s = ai.m3ecanvas.ui.theme.LocalStrings.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
@@ -820,7 +803,8 @@ private fun ProjectHead(name: String, units: Int, onNewFile: () -> Unit, onRegen
         }
         IconBtn(M3Icons.of("add"), s.newFile, onNewFile, container = Color.Transparent, tint = EditorSkin.ink, size = 36.dp)
         IconBtn(M3Icons.of("refresh"), s.regenerate, onRegenerate, container = Color.Transparent, tint = EditorSkin.ink, size = 36.dp)
-        IconBtn(M3Icons.of("check"), s.applyCode, onApply, container = Color.Transparent, tint = EditorSkin.accent, size = 36.dp)
+        IconBtn(M3Icons.of("check"), s.applyCode, onApply, container = Color.Transparent, tint = EditorSkin.accent)
+        IconBtn(M3Icons.of("share"), s.shareZip, onShareZip, container = Color.Transparent, tint = EditorSkin.ink)
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(EditorSkin.line))
 }
