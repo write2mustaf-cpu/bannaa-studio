@@ -20,8 +20,6 @@ internal object koStrings {
         "Get started" to "시작하기",
         "Skip" to "건너뛰기",
         "Projects" to "프로젝트",
-        "Ready templates" to "준비된 템플릿",
-        "Start from a template" to "템플릿으로 시작하기",
         "Project" to "프로젝트",
         "Back" to "뒤로",
         "Close" to "닫기",
@@ -506,6 +504,9 @@ internal object koStrings {
         "Use" to "사용",
         "Enabled" to "사용함",
         "Allowed tools travel with every message to the assistant." to "허용한 도구는 어시스턴트에게 보내는 모든 메시지에 함께 전달됩니다.",
+        "Install it first: the installer has not reported success yet." to "먼저 설치하세요: 설치 관리자가 아직 성공을 보고하지 않았습니다.",
+        "Installed, but it has no screen to open." to "설치되었지만 열 화면이 없습니다.",
+        "Android refused to start it." to "Android가 실행을 거부했습니다.",
     )
 
     operator fun get(en: String): String? = all[en]

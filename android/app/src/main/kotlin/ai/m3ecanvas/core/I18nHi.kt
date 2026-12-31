@@ -37,8 +37,6 @@ internal object hiStrings {
     "Get started" to "शुरू करें",
     "Skip" to "छोड़ें",
     "Projects" to "प्रोजेक्ट",
-    "Ready templates" to "तैयार टेम्पलेट",
-    "Start from a template" to "टेम्पलेट से शुरू करें",
     "Project" to "प्रोजेक्ट",
     "Back" to "वापस",
     "Close" to "बंद करें",
@@ -510,6 +508,9 @@ internal object hiStrings {
     "Use" to "उपयोग",
     "Enabled" to "सक्षम",
     "Allowed tools travel with every message to the assistant." to "अनुमत टूल हर संदेश के साथ सहायक तक जाते हैं।",
+        "Install it first: the installer has not reported success yet." to "पहले इंस्टॉल करें: इंस्टॉलर ने अभी सफलता की सूचना नहीं दी है।",
+        "Installed, but it has no screen to open." to "इंस्टॉल है, पर खोलने के लिए कोई स्क्रीन नहीं है।",
+        "Android refused to start it." to "Android ने इसे शुरू करने से मना किया।",
     )
 
     operator fun get(en: String): String? = all[en]

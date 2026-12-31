@@ -72,8 +72,6 @@ class Strings(val lang: Lang) {
 
     /* ---------- shared ---------- */
     val projects = t("Projects", "المشاريع", "Проекты")
-    val readyTemplates = t("Ready templates", "قوالب جاهزة", "Готовые шаблоны")
-    val startFromTemplate = t("Start from a template", "ابدأ من قالب", "Начать с шаблона")
     val project = t("Project", "مشروع", "Проект")
     val back = t("Back", "رجوع", "Назад")
     val close = t("Close", "إغلاق", "Закрыть")
@@ -503,6 +501,9 @@ class Strings(val lang: Lang) {
     val buildDone = t("APK built", "تم بناء APK", "APK собран")
     val buildFailed = t("Build failed", "فشل البناء", "Сборка не удалась")
     val buildCancelled = t("Build cancelled", "أُلغي البناء", "Сборка отменена")
+    val openNotInstalled = t("Install it first: the installer has not reported success yet.", "ثبّته أولاً: لم يبلغ المثبّت بالنجاح بعد.", "Сначала установите: установщик ещё не сообщил об успехе.")
+    val openNoLauncher = t("Installed, but it has no screen to open.", "ثُبّت، لكن ليست له شاشة تُفتح.", "Установлено, но открывать нечего.")
+    val openRefused = t("Android refused to start it.", "رفض أندرويد تشغيله.", "Android отказался его запускать.")
     val install = t("Install", "تثبيت", "Установить")
     val installPreparing = t("Preparing the installer…", "يُجهَّز ملف التثبيت…", "Подготовка установщика…")
     val installPermissionTitle = t("Allow installing apps", "السماح بتثبيت التطبيقات", "Разрешить установку приложений")

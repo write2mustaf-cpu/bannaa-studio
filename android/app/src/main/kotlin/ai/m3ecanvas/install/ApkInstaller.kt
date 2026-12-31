@@ -93,10 +93,30 @@ object ApkInstaller {
         copyIntoSession(context.applicationContext, pending)
     }
 
-    fun openInstalled(context: Context) {
-        val done = _state.value as? InstallState.Installed ?: return
-        val launch = context.packageManager.getLaunchIntentForPackage(done.packageName) ?: return
-        context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    /** what came of pressing "open", so the screen can say it instead of doing nothing */
+    enum class OpenResult {
+        Started,
+
+        /** the installer has not reported success yet: the app may still be confirming */
+        NotInstalled,
+
+        /** installed, but the package has no activity to start */
+        NoLauncher,
+
+        /** installed, and the system refused to start it */
+        Refused,
+    }
+
+    fun openInstalled(context: Context): OpenResult {
+        val done = _state.value as? InstallState.Installed ?: return OpenResult.NotInstalled
+        val launch = context.packageManager.getLaunchIntentForPackage(done.packageName)
+            ?: return OpenResult.NoLauncher
+        return try {
+            context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            OpenResult.Started
+        } catch (e: Exception) {
+            OpenResult.Refused
+        }
     }
 
     fun reset() {

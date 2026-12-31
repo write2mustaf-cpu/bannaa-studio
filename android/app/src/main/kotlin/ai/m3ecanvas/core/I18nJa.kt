@@ -37,8 +37,6 @@ internal object jaStrings {
     "Get started" to "はじめる",
     "Skip" to "スキップ",
     "Projects" to "プロジェクト",
-    "Ready templates" to "既製テンプレート",
-    "Start from a template" to "テンプレートから始める",
     "Project" to "プロジェクト",
     "Back" to "戻る",
     "Close" to "閉じる",
@@ -510,6 +508,9 @@ internal object jaStrings {
     "Use" to "使用",
     "Enabled" to "有効",
     "Allowed tools travel with every message to the assistant." to "許可したツールは、メッセージごとにアシスタントへ渡されます。",
+        "Install it first: the installer has not reported success yet." to "先にインストールしてください。インストーラーはまだ成功を報告していません。",
+        "Installed, but it has no screen to open." to "インストール済みですが、開く画面がありません。",
+        "Android refused to start it." to "Android が起動を拒否しました。",
     )
 
     operator fun get(en: String): String? = all[en]
