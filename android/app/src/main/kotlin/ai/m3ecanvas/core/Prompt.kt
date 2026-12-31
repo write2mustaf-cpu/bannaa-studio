@@ -390,6 +390,7 @@ private fun fontLabel(f: FontKey, lang: Lang) = when (f) {
     FontKey.RobotoFlex -> "Roboto Flex"
     FontKey.RobotoSerif -> "Roboto Serif"
     FontKey.System -> pick(lang, "the system font", "خط النظام", "системный шрифт")
+    else -> BundledFonts.labelOf(f)
 }
 
 private fun describe(it: Item, w: Int, h: Int, widths: Map<String, Int>, th: Theme, s: Strings, lang: Lang): String {

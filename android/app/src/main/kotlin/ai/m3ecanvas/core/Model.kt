@@ -71,6 +71,27 @@ object FontKeySerializer : KSerializer<FontKey> {
         val name = when (value) {
             FontKey.Roboto -> "roboto"; FontKey.RobotoFlex -> "robotoFlex"
             FontKey.RobotoSerif -> "robotoSerif"; FontKey.System -> "system"
+            FontKey.WorkSans -> "workSans"
+            FontKey.Lora -> "lora"
+            FontKey.CrimsonPro -> "crimsonPro"
+            FontKey.Bricolage -> "bricolage"
+            FontKey.JetBrainsMono -> "jetBrainsMono"
+            FontKey.RedHatMono -> "redHatMono"
+            FontKey.BigShoulders -> "bigShoulders"
+            FontKey.PlexSerif -> "plexSerif"
+            FontKey.DMMono -> "dmMono"
+            FontKey.GeistMono -> "geistMono"
+            FontKey.PlexMono -> "plexMono"
+            FontKey.InstrumentSans -> "instrumentSans"
+            FontKey.Outfit -> "outfit"
+            FontKey.Jura -> "jura"
+            FontKey.Gloock -> "gloock"
+            FontKey.YoungSerif -> "youngSerif"
+            FontKey.LibreBaskerville -> "libreBaskerville"
+            FontKey.Italiana -> "italiana"
+            FontKey.PoiretOne -> "poiretOne"
+            FontKey.SmoochSans -> "smoochSans"
+            FontKey.Tektur -> "tektur"
         }
         encoder.encodeString(name)
     }
@@ -79,6 +100,27 @@ object FontKeySerializer : KSerializer<FontKey> {
         "robotoFlex" -> FontKey.RobotoFlex
         "robotoSerif" -> FontKey.RobotoSerif
         "system" -> FontKey.System
+        "workSans" -> FontKey.WorkSans
+        "lora" -> FontKey.Lora
+        "crimsonPro" -> FontKey.CrimsonPro
+        "bricolage" -> FontKey.Bricolage
+        "jetBrainsMono" -> FontKey.JetBrainsMono
+        "redHatMono" -> FontKey.RedHatMono
+        "bigShoulders" -> FontKey.BigShoulders
+        "plexSerif" -> FontKey.PlexSerif
+        "dmMono" -> FontKey.DMMono
+        "geistMono" -> FontKey.GeistMono
+        "plexMono" -> FontKey.PlexMono
+        "instrumentSans" -> FontKey.InstrumentSans
+        "outfit" -> FontKey.Outfit
+        "jura" -> FontKey.Jura
+        "gloock" -> FontKey.Gloock
+        "youngSerif" -> FontKey.YoungSerif
+        "libreBaskerville" -> FontKey.LibreBaskerville
+        "italiana" -> FontKey.Italiana
+        "poiretOne" -> FontKey.PoiretOne
+        "smoochSans" -> FontKey.SmoochSans
+        "tektur" -> FontKey.Tektur
         else -> FontKey.Roboto
     }
 }

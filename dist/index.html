@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بنّاء ستوديو 1.14.2</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;padding:32px 20px;
+       background:#FEF7FF;color:#1D1B20;line-height:1.75}
+  .card{max-width:700px;margin:0 auto;background:#fff;border-radius:28px;padding:28px;
+        box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:16px;margin:26px 0 6px}
+  p,li{color:#49454F}
+  a.button{display:inline-block;margin:14px 0 6px;padding:16px 28px;border-radius:100px;
+           background:#6750A4;color:#fff;text-decoration:none;font-weight:600}
+  code{background:#F3EDF7;border-radius:8px;padding:2px 6px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  th,td{text-align:start;padding:7px 6px;border-bottom:1px solid #E6E0E9}
+  .muted{font-size:13px;color:#79747E}
+  .win{color:#1E6B3A;font-weight:600}
+  .warn{background:#FFF4E5;border-radius:16px;padding:12px 16px;font-size:14px;color:#5C3A00}
+</style>
+<div class="card">
+  <h1>بنّاء ستوديو 1.14.2</h1>
+  <p>هذه هي النسخة التي يطلبها طلبك: <b>8.83 م.ب</b>، وأكثر ما فيها محتوى حقيقي داخل التطبيق لا حشو.</p>
+  <a class="button" href="bannaa-studio-1.14.2.apk">تنزيل الـ APK</a>
+  <p class="muted">versionCode 24 · versionName 1.14.2 · minSdk 29 · targetSdk 36 · 304 اختباراً في وحدة التطبيق + اختبارات وحدة runtime<br>
+     <code>ai.m3ecanvas.app</code> · موقّعة بمفتاح المتجر
+     <code>b99a31d6…c514f2</code> — تُحدَّث فوق المثبَّتة بلا حذف</p>
+
+  <h2>الجديد في هذه النسخة</h2>
+  <ul>
+    <li><b>الستة قوالب عادت</b> — Reading list (عنبري) · Budget (فيروزي) · Trips (مرجاني) ·
+        Workout log (أزرق) · Plant care (أخضر) · Pantry (بنفسجي). كانت غائبة تماماً عن 1.14.0:
+        القالب الوحيد الموجود كان داخل ملف اختبار، والتطبيق يفتح على لوحة فارغة.
+        كل قالب الآن مستند كامل بشاشات وأزرار تنتقل بين الشاشات.</li>
+    <li><b>مشروع Pantry كامل:</b> Home (بحث، شرائح تصفية، Today's picks، Recently viewed، زر New recipe،
+        شريط سفلي) ← Recipe (تبويبات Ingredients / Steps / Notes، صورة، مكوّنات، Start cooking) ←
+        Cooking (تقدم متموج، 04:32، إيقاف وإعادة، رجوع والخطوة التالية).</li>
+    <li><b>٢١ خطاً داخل الـ APK</b> بتراخيصها: Work Sans · Lora · Crimson Pro · Bricolage ·
+        JetBrains Mono · Red Hat Mono · Big Shoulders · IBM Plex Serif · DM Mono · Geist Mono ·
+        IBM Plex Mono · Instrument Sans · Outfit · Jura · Gloock · Young Serif · Libre Baskerville ·
+        Italiana · Poiret One · Smooch Sans · Tektur. قبلها كان اختيار «Roboto Serif» يرسم
+        أي خط serif يملكه الجهاز.</li>
+    <li>اختبارات جديدة تمنع الانحدار: لا <code>WebView</code> في الشيفرة ولا صفحة ويب في الأصول،
+        وكل عائلة خط يجب أن يكون ملفها موجوداً.</li>
+  </ul>
+
+  <h2>عن الحجم — ما لم أفعله</h2>
+  <div class="warn">
+    طلبت تضمين أدوات البناء (aapt2، مترجم Kotlin، d8/R8، android.jar) داخل التطبيق. هذا لا يعمل على أندرويد:
+    <code>aapt2</code> لا تُبنى للأندرويد إطلاقاً (لا نسخة arm64 موجودة في العالم)، والمترجم وd8 برامج JVM
+    لا تعمل بلا JVM. لهذا لا يوجد في هذه النسخة ملف واحد خامل اسمه <code>libaapt2.so</code>:
+    سيكون حشواً يزيد الحجم ولا يبني شيئاً. البناء داخل الجهاز يعمل بالطريقة التي بُني بها المستودع نفسه:
+    التطبيق يكتب الـ APK بنفسه (manifest ثنائي، resources.arsc، أيقونات، dex، JSON التصميم) ويوقّعه بـ apksig.
+  </div>
+  <p class="muted">والتفصيل بنداً بنداً — مع ما لم يُختبر — في <code>android/PARITY.md</code> داخل المستودع.</p>
+
+  <h2>الفرق في الحجم</h2>
+  <table>
+    <tr><th>البند</th><th>المتجر 1.14.0</th><th>1.14.1</th><th>هذه 1.14.2</th></tr>
+    <tr><td>dex التطبيق</td><td>3.72 م.ب</td><td>3.71 م.ب</td><td>3.78 م.ب</td></tr>
+    <tr><td>وقود التشغيل (runtime)</td><td>3.85 م.ب (debug)</td><td>0.65 م.ب</td><td>0.65 م.ب</td></tr>
+    <tr><td>جداول BouncyCastle PQC</td><td>1.25 م.ب</td><td>مستبعدة</td><td>مستبعدة</td></tr>
+    <tr><td>الخطوط المشحونة</td><td>—</td><td>—</td><td class="win">4.03 م.ب · 40 ملفاً</td></tr>
+    <tr><td>المجموع</td><td>8.57 م.ب</td><td>4.54 م.ب</td><td class="win">8.83 م.ب</td></tr>
+  </table>
+</div>
+</html>

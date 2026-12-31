@@ -19,8 +19,8 @@ android {
         applicationId = "ai.m3ecanvas.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.14.0"
+        versionCode = 24
+        versionName = "1.14.2"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("en", "ar")
     }
@@ -104,8 +104,17 @@ android {
         buildConfigField("String", "SIGNING_SHA256", "\"$signingDigest\"")
     }
 
+    androidResources {
+        /* fonts are memory-mapped by the platform, so they are stored rather than deflated */
+        noCompress += listOf("ttf", "otf")
+    }
+
     packaging {
-        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
+        resources.excludes += setOf(
+            "/META-INF/{AL2.0,LGPL2.1}",
+            /* BouncyCastle's post-quantum tables: 1.2 MB of data nothing here reads */
+            "org/bouncycastle/pqc/**",
+        )
     }
 
     lint {
@@ -118,6 +127,11 @@ android {
         unitTests.all {
             /* store screenshots are written only when asked: -Dm3e.shots=<dir> */
             it.systemProperty("m3e.shots", System.getProperty("m3e.shots") ?: "")
+            /* a build machine without Maven reach can point Robolectric at a local jar folder */
+            System.getenv("ROBOLECTRIC_DEPS")?.let { dir ->
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", dir)
+            }
         }
     }
 }
@@ -125,9 +139,13 @@ android {
 /* the runtime dex a built APK carries, taken from the :runtime module's own build */
 val runtimeDexAssets = layout.buildDirectory.dir("generated/runtimeAssets")
 
+/*
+ * The release runtime, not the debug one: R8 shrinks the code a built APK carries from ~3.9 MB of
+ * dex to ~0.5 MB, and that saving is copied into every app the studio produces.
+ */
 val bundleRuntimeDex = tasks.register("bundleRuntimeDex") {
-    dependsOn(":runtime:assembleDebug")
-    val runtimeApk = project(":runtime").layout.buildDirectory.file("outputs/apk/debug/runtime-debug.apk")
+    dependsOn(":runtime:assembleRelease")
+    val runtimeApk = project(":runtime").layout.buildDirectory.file("outputs/apk/release/runtime-release-unsigned.apk")
     inputs.file(runtimeApk)
     outputs.dir(runtimeDexAssets)
     doLast {

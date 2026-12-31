@@ -379,6 +379,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         route = Route.Designer
     }
 
+    /** a template arrives as a finished document: several screens, actions, its own palette */
+    fun createFromTemplate(key: String) {
+        val t = ai.m3ecanvas.core.Templates.byKey(key) ?: return
+        val m = store.create(t.doc(strings.lang), t.name(strings.lang))
+        refresh()
+        open(m.id)
+    }
+
     /** a new project starts empty: one screen, and the person fills it */
     fun createNew() {
         val m = store.create(blankDoc(), strings.newProject)

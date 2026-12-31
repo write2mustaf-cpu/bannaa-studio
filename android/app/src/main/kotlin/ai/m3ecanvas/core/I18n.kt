@@ -72,6 +72,8 @@ class Strings(val lang: Lang) {
 
     /* ---------- shared ---------- */
     val projects = t("Projects", "المشاريع", "Проекты")
+    val readyTemplates = t("Ready templates", "قوالب جاهزة", "Готовые шаблоны")
+    val startFromTemplate = t("Start from a template", "ابدأ من قالب", "Начать с шаблона")
     val project = t("Project", "مشروع", "Проект")
     val back = t("Back", "رجوع", "Назад")
     val close = t("Close", "إغلاق", "Закрыть")

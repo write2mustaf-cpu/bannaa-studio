@@ -20,6 +20,8 @@ internal object koStrings {
         "Get started" to "시작하기",
         "Skip" to "건너뛰기",
         "Projects" to "프로젝트",
+        "Ready templates" to "준비된 템플릿",
+        "Start from a template" to "템플릿으로 시작하기",
         "Project" to "프로젝트",
         "Back" to "뒤로",
         "Close" to "닫기",

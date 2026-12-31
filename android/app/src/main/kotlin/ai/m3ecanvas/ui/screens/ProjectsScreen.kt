@@ -212,6 +212,21 @@ fun ProjectsScreen(model: AppModel) {
                     SectionTitle(s.projects)
                 }
             }
+            if (query.isBlank()) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.fillMaxWidth()) {
+                        SectionTitle(s.readyTemplates)
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            ai.m3ecanvas.core.Templates.all.forEach { t ->
+                                TemplateCard(t, s) { model.createFromTemplate(t.key) }
+                            }
+                        }
+                    }
+                }
+            }
             if (shown.isEmpty()) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -663,5 +678,37 @@ private fun agoText(at: Long, now: String): String {
         diff < 86_400_000 -> "${diff / 3_600_000}h"
         diff < 30L * 86_400_000 -> "${diff / 86_400_000}d"
         else -> DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(at))
+    }
+}
+
+@Composable
+private fun TemplateCard(t: ai.m3ecanvas.core.Template, s: ai.m3ecanvas.core.Strings, onClick: () -> Unit) {
+    /* the projects screen only ever paints theme colours, so switching the theme repaints it whole */
+    val tint = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier
+            .width(168.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(12.dp).background(tint, CircleShape))
+            Text(t.name(s.lang), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(3) { i ->
+                Box(
+                    Modifier
+                        .width(44.dp)
+                        .height(64.dp)
+                        .background(
+                            if (i == 0) tint.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
+                            RoundedCornerShape(8.dp),
+                        ),
+                )
+            }
+        }
     }
 }
