@@ -1018,7 +1018,9 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
 
     /* ---------- the assistant ---------- */
     var chat by mutableStateOf(listOf<ChatMessage>())
-        private set
+
+    /** what is typed but not sent: it survives closing the conversation */
+    var chatDraft by mutableStateOf("")
 
     var aiBusy by mutableStateOf(false)
         private set

@@ -45,6 +45,10 @@ import androidx.compose.ui.unit.dp
 import ai.m3ecanvas.ui.theme.Lift
 import ai.m3ecanvas.ui.theme.Radii
 import ai.m3ecanvas.ui.theme.pressScale
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.getValue
 
 /**
  * The two-tone disc the assistant wears everywhere, drawn from the palette in force: the primary of
@@ -58,8 +62,8 @@ fun aiGradient(): Brush {
 }
 
 /**
- * One round target for every icon in the app: a disc with its own surface, a hairline border and a
- * soft shadow. The 48dp box around the disc is what a finger presses, whatever size the disc is.
+ * The one round target for every icon in the app: a single circle, no shadow, a 48dp touch box, and
+ * a 24dp icon in the middle. The press is drawn inside the circle, so nothing spills outside it.
  */
 @Composable
 fun RoundIcon(
@@ -71,9 +75,10 @@ fun RoundIcon(
     enabled: Boolean = true,
     tint: Color? = null,
     container: Color? = null,
-    size: Dp = 44.dp,
+    size: Dp = 48.dp,
 ) {
     val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
     val bg = when {
         !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
         container != null -> container
@@ -85,31 +90,44 @@ fun RoundIcon(
         selected -> MaterialTheme.colorScheme.onPrimary
         else -> tint ?: MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val disc = size.coerceAtLeast(40.dp)
     Box(
         modifier = modifier
-            .defaultMinSize(48.dp, 48.dp)
-            .pressScale(source, enabled)
-            .alpha(if (enabled) 1f else 0.4f)
+            .size(maxOf(disc, 48.dp))
             .clip(Radii.icon)
-            .clickable(interactionSource = source, indication = ripple(), enabled = enabled, onClick = onClick),
+            .clickable(
+                interactionSource = source,
+                indication = ripple(),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            shape = Radii.icon,
-            color = bg,
-            contentColor = fg,
-            border = BorderStroke(
-                1.dp,
-                if (selected || container != null) Color.Transparent else MaterialTheme.colorScheme.outlineVariant,
-            ),
-            shadowElevation = if (enabled) Lift.button else 0.dp,
-            modifier = Modifier.size(size),
+        Box(
+            Modifier
+                .size(disc)
+                .pressScale(source, enabled)
+                .clip(Radii.icon)
+                .background(if (pressed) bg.pressShade() else bg)
+                .alpha(if (enabled) 1f else 0.45f),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = description, modifier = Modifier.size(size * 0.5f), tint = fg)
-            }
+            Icon(
+                icon,
+                contentDescription = description,
+                modifier = Modifier.size((disc * 0.5f).coerceIn(16.dp, 24.dp)),
+                tint = fg,
+            )
         }
     }
+}
+
+/** a press reads as a shade of the same colour, never as a shadow */
+private fun Color.pressShade(): Color = copy(alpha = 1f).let { base ->
+    val dark = base.luminance() > 0.5f
+    if (dark) base.copy(red = base.red * 0.92f, green = base.green * 0.92f, blue = base.blue * 0.92f)
+    else base.copy(red = (base.red * 1.12f).coerceAtMost(1f), green = (base.green * 1.12f).coerceAtMost(1f), blue = (base.blue * 1.12f).coerceAtMost(1f))
 }
 
 /** what a pill is for: the one filled action, a quieter one, or the chosen value of a set */
@@ -194,27 +212,30 @@ fun AiDisc(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 44.dp,
+    size: Dp = 48.dp,
 ) {
     val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .defaultMinSize(48.dp, 48.dp)
-            .pressScale(source)
+            .size(maxOf(size, 48.dp))
             .clip(Radii.icon)
-            .clickable(interactionSource = source, indication = ripple(), onClick = onClick),
+            .clickable(interactionSource = source, indication = ripple(), role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            shape = Radii.icon,
-            color = Color.Transparent,
-            contentColor = Color.White,
-            shadowElevation = Lift.raised,
-            modifier = Modifier.size(size),
+        Box(
+            Modifier
+                .size(size)
+                .pressScale(source)
+                .clip(Radii.icon)
+                .background(aiGradient()),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.background(aiGradient()), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = description, modifier = Modifier.size(size * 0.48f), tint = Color.White)
-            }
+            Icon(
+                icon,
+                contentDescription = description,
+                modifier = Modifier.size((size * 0.5f).coerceIn(16.dp, 24.dp)),
+                tint = Color.White,
+            )
         }
     }
 }

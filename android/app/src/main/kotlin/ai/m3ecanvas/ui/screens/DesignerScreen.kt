@@ -76,6 +76,7 @@ import ai.m3ecanvas.ui.components.PrimaryCapsule
 import ai.m3ecanvas.ui.theme.toColor
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 enum class Panel { Parts, Add, Layers, Theme, Ai, Inspector }
 
@@ -201,12 +202,14 @@ fun DesignerScreen(model: AppModel) {
             }
         },
         bottomBar = {
-            if (!expanded) {
+            if (!expanded && sheet == null) {
                 DesignerDock(
                     selected = sheet,
                     onPick = { p ->
-                        sheet = if (sheet == p) null else p
-                        if (sheet != null) detent = 0.5f
+                        if (p == Panel.Ai) model.go(Route.AiChat) else {
+                            sheet = if (sheet == p) null else p
+                            if (sheet != null) detent = 0.5f
+                        }
                     },
                 )
             }
@@ -253,7 +256,13 @@ fun DesignerScreen(model: AppModel) {
                 Row(Modifier.fillMaxSize()) {
                     DesignerRail(
                         selected = panel,
-                        onPick = { p -> panel = if (p == Panel.Add) { model.addFrame(); panel } else p },
+                        onPick = { p ->
+                            when (p) {
+                                Panel.Add -> model.addFrame()
+                                Panel.Ai -> model.go(Route.AiChat)
+                                else -> panel = p
+                            }
+                        },
                         onSettings = { model.go(Route.Settings) },
                         onCode = { model.openCode() },
                     )
@@ -331,7 +340,8 @@ fun DesignerScreen(model: AppModel) {
                         shape = ai.m3ecanvas.ui.theme.Radii.sheet,
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = 16.dp,
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(height),
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(height)
+                            .navigationBarsPadding(),
                     ) {
                         Column(Modifier.fillMaxSize()) {
                             Box(
@@ -627,16 +637,41 @@ private fun PanelContent(
             Panel.Ai -> AiPanel(model, embedded = true)
             Panel.Inspector -> Inspector(model)
             Panel.Add -> {
-                Column(Modifier.padding(16.dp)) {
-                    Text(model.strings.addScreen, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    PrimaryCapsule(model.strings.addScreen, { model.addFrame() }, icon = M3Icons.of("add"))
-                    Spacer(Modifier.height(8.dp))
-                    doc.frames.forEach { f ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(f.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            IconBtn(M3Icons.of("delete"), model.strings.delete, { model.deleteFrame(f.id) }, size = 32.dp)
+                Column(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    ) {
+                        doc.frames.forEach { f ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    f.name,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                IconBtn(
+                                    M3Icons.of("delete"),
+                                    model.strings.delete,
+                                    { model.deleteFrame(f.id) },
+                                )
+                            }
                         }
+                    }
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        PrimaryCapsule(
+                            model.strings.addScreen,
+                            { model.addFrame() },
+                            icon = M3Icons.of("add"),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
