@@ -513,6 +513,20 @@ internal object hiStrings {
         "Android refused to start it." to "Android ने इसे शुरू करने से मना किया।",
         "Libraries" to "लाइब्रेरीज़",
         "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "जो लाइब्रेरी आप चुनते हैं वह निर्यात किए गए प्रोजेक्ट में लिखी जाती है। यह फ़ोन जो APK बनाता है वह SDK नहीं जोड़ सकता, और नकली दावे के बजाय बिल्ड लॉग में यह बात लिखता है।",
+        "Search Google Maven and Maven Central" to "Google Maven और Maven Central में खोजें",
+        "Added" to "जोड़ी गई",
+        "Results" to "परिणाम",
+        "Nothing found — try another word." to "कुछ नहीं मिला — दूसरा शब्द आज़माएँ।",
+        "Pick a version first." to "पहले संस्करण चुनें।",
+        "Added to the project." to "प्रोजेक्ट में जोड़ दी गई।",
+        "Removed from the project." to "प्रोजेक्ट से हटा दी गई।",
+        "Updated to the newest version." to "नवीनतम संस्करण पर अद्यतन।",
+        "Configure" to "सेटिंग",
+        "Update" to "अद्यतन",
+        "Remove" to "हटाएँ",
+        "Example" to "उदाहरण",
+        "Size" to "आकार",
+        "Version" to "संस्करण",
     )
 
     operator fun get(en: String): String? = all[en]

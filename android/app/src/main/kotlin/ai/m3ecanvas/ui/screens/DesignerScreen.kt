@@ -176,6 +176,7 @@ fun DesignerScreen(model: AppModel) {
                         MenuRow(s.projects, M3Icons.of("folder")) { moreMenu = false; model.exitToProjects() }
                         MenuRow(s.export, M3Icons.of("share")) { moreMenu = false; exportProject() }
                         MenuRow(s.codeEditor, M3Icons.of("code")) { moreMenu = false; model.openCode() }
+                        MenuRow(s.libraries, M3Icons.of("library_books")) { moreMenu = false; model.go(Route.Libraries) }
                     }
                 }
             }

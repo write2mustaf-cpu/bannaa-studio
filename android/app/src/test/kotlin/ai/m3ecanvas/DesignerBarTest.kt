@@ -73,7 +73,7 @@ class DesignerBarTest {
     }
 
     @Test
-    fun theOverflowHoldsThreeWaysOutAndNothingElse() {
+    fun theOverflowHoldsFourWaysOutAndNothingElse() {
         open()
 
         compose.onNodeWithTag("designer-more").performClick()
@@ -83,12 +83,12 @@ class DesignerBarTest {
         fun inMenu(label: String) =
             compose.onAllNodes(hasText(label) and hasAnyAncestor(isPopup())).fetchSemanticsNodes()
 
-        listOf(s.projects, s.export, s.codeEditor).forEach { label ->
+        listOf(s.projects, s.export, s.codeEditor, s.libraries).forEach { label ->
             assertTrue("$label must be in the menu", inMenu(label).isNotEmpty())
         }
         assertEquals(
-            "three rows and no more",
-            3,
+            "four rows and no more",
+            4,
             compose.onAllNodes(hasClickAction() and hasAnyAncestor(isPopup())).fetchSemanticsNodes().size,
         )
         listOf(s.theme, s.rename, s.addScreen, s.preview, s.tidy, s.undoTidy, s.clearCanvasLabel, s.settings).forEach { gone ->

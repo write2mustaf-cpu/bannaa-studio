@@ -513,6 +513,20 @@ internal object jaStrings {
         "Android refused to start it." to "Android が起動を拒否しました。",
         "Libraries" to "ライブラリ",
         "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "選んだライブラリは書き出したプロジェクトに書き込まれます。この端末が組み立てる APK は SDK を取り込めないため、偽らずにビルドログにその旨を出します。",
+        "Search Google Maven and Maven Central" to "Google Maven と Maven Central を検索",
+        "Added" to "追加済み",
+        "Results" to "結果",
+        "Nothing found — try another word." to "見つかりません。別の言葉を試してください。",
+        "Pick a version first." to "先にバージョンを選んでください。",
+        "Added to the project." to "プロジェクトに追加しました。",
+        "Removed from the project." to "プロジェクトから削除しました。",
+        "Updated to the newest version." to "最新版に更新しました。",
+        "Configure" to "設定",
+        "Update" to "更新",
+        "Remove" to "削除",
+        "Example" to "例",
+        "Size" to "サイズ",
+        "Version" to "バージョン",
     )
 
     operator fun get(en: String): String? = all[en]

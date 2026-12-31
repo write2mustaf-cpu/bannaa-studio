@@ -509,6 +509,20 @@ internal object koStrings {
         "Android refused to start it." to "Android가 실행을 거부했습니다.",
         "Libraries" to "라이브러리",
         "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "선택한 라이브러리는 내보낸 프로젝트에 기록됩니다. 이 기기가 조립하는 APK는 SDK를 포함할 수 없으며, 그 사실을 빌드 로그에 그대로 적습니다.",
+        "Search Google Maven and Maven Central" to "Google Maven과 Maven Central 검색",
+        "Added" to "추가됨",
+        "Results" to "결과",
+        "Nothing found — try another word." to "찾지 못했습니다 — 다른 단어를 입력하세요.",
+        "Pick a version first." to "먼저 버전을 선택하세요.",
+        "Added to the project." to "프로젝트에 추가했습니다.",
+        "Removed from the project." to "프로젝트에서 제거했습니다.",
+        "Updated to the newest version." to "최신 버전으로 업데이트했습니다.",
+        "Configure" to "설정",
+        "Update" to "업데이트",
+        "Remove" to "제거",
+        "Example" to "예시",
+        "Size" to "크기",
+        "Version" to "버전",
     )
 
     operator fun get(en: String): String? = all[en]

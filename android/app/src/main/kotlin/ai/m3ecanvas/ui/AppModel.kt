@@ -12,6 +12,7 @@ import ai.m3ecanvas.core.Group
 import ai.m3ecanvas.core.Item
 import ai.m3ecanvas.core.Kind
 import ai.m3ecanvas.core.Lang
+import ai.m3ecanvas.core.Libraries
 import ai.m3ecanvas.core.PHONE_H
 import ai.m3ecanvas.core.PHONE_W
 import ai.m3ecanvas.core.PHONE_MARGIN
@@ -32,6 +33,8 @@ import ai.m3ecanvas.data.AiSettings
 import ai.m3ecanvas.data.BuildSettings
 import ai.m3ecanvas.data.AppSettings
 import ai.m3ecanvas.data.ProjectMeta
+import ai.m3ecanvas.data.Repo
+import ai.m3ecanvas.data.RepoLibrary
 import ai.m3ecanvas.data.Store
 import ai.m3ecanvas.data.ToolCallCard
 import ai.m3ecanvas.data.ToolSpec
@@ -61,7 +64,7 @@ import kotlinx.coroutines.withContext
 /** how long the document waits for the hand to stop before it is written */
 private const val WRITE_SETTLE_MS = 80L
 
-enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code }
+enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
 
@@ -507,9 +510,78 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         flushWrites()
     }
 
-    /** adds or removes a library; the exported project and the build log both read this list */
-    fun toggleLibrary(id: String) = edit { d ->
-        d.copy(libraries = if (id in d.libraries) d.libraries - id else d.libraries + id)
+    /* ---------- libraries ---------- */
+
+    var libraryQuery by mutableStateOf("")
+    var libraryCategory by mutableStateOf("all")
+    var libraryResults by mutableStateOf<List<RepoLibrary>>(emptyList())
+    var libraryBusy by mutableStateOf(false)
+    var libraryNote by mutableStateOf<String?>(null)
+    private val repo = Repo()
+
+    /** the coordinates the design carries, newest first, as rows the screen can draw */
+    fun addedLibraries(): List<RepoLibrary> = (doc?.libraries ?: emptyList()).mapNotNull { entry ->
+        RepoLibrary.fromCoordinate(entry) ?: Libraries.of(entry)?.let { spec ->
+            RepoLibrary(spec.group, spec.artifact, spec.version, spec.version, RepoLibrary.Source.Central, spec.category)
+        }
+    }
+
+    fun isAdded(lib: RepoLibrary): Boolean = doc?.libraries?.any { it.startsWith(lib.id + ":") } == true
+
+    fun searchLibraries(query: String = libraryQuery, category: String = libraryCategory) {
+        libraryQuery = query
+        libraryCategory = category
+        if (libraryBusy) return
+        libraryBusy = true
+        libraryNote = null
+        viewModelScope.launch(Dispatchers.IO) {
+            val google = runCatching { repo.searchGoogle(query) }.getOrDefault(emptyList())
+            val central = runCatching { repo.searchCentral(query) }.getOrDefault(emptyList())
+            val merged = (central + google)
+                .filter { category == "all" || it.category == category }
+                .distinctBy { it.id }
+            val sized = merged.map { lib -> if (lib.sizeBytes == null) lib.copy(sizeBytes = repo.sizeOf(lib)) else lib }
+            withContext(Dispatchers.Main) {
+                libraryResults = sized
+                libraryBusy = false
+                libraryNote = if (sized.isEmpty()) strings.librariesEmpty else null
+            }
+        }
+    }
+
+    fun addLibrary(lib: RepoLibrary) {
+        val version = lib.version.ifBlank { lib.latest }
+        if (version.isBlank()) {
+            libraryNote = strings.librariesNoVersion
+            return
+        }
+        edit { d ->
+            val kept = d.libraries.filterNot { it.startsWith(lib.id + ":") }
+            d.copy(libraries = kept + "${lib.group}:${lib.artifact}:$version")
+        }
+        libraryNote = strings.librariesAdded
+    }
+
+    fun removeLibrary(lib: RepoLibrary) {
+        edit { d -> d.copy(libraries = d.libraries.filterNot { it == lib.id || it.startsWith(lib.id + ":") }) }
+        libraryNote = strings.librariesRemoved
+    }
+
+    fun updateLibrary(lib: RepoLibrary) {
+        val newest = lib.latest.ifBlank { lib.version }
+        if (newest == lib.version) return
+        edit { d ->
+            d.copy(libraries = d.libraries.map { if (it.startsWith(lib.id + ":")) "${lib.group}:${lib.artifact}:$newest" else it })
+        }
+        libraryNote = strings.librariesUpdated
+    }
+
+    /** the versions the card offers when a person presses Configure */
+    fun libraryVersions(lib: RepoLibrary, then: (List<String>) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val list = runCatching { repo.versions(lib) }.getOrDefault(emptyList())
+            withContext(Dispatchers.Main) { then(if (list.isEmpty()) listOf(lib.version) else list) }
+        }
     }
 
     fun updateTheme(block: (Theme) -> Theme) {
