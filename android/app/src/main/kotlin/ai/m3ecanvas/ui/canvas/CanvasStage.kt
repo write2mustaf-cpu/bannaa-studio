@@ -394,7 +394,8 @@ private fun GroupOnFrame(
     onMoveTo: (String, Int, Int) -> Unit,
     onDragEnd: () -> Unit,
 ) {
-    val placed = layoutOf(group, widths)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val placed = layoutOf(group, widths).map { ai.m3ecanvas.core.fitInto(frame, it, rtl) }
     var acc by remember(group.id) { mutableStateOf(Offset.Zero) }
     var base by remember(group.id) { mutableStateOf(Offset(group.x.toFloat(), group.y.toFloat())) }
     var lifted by remember(group.id) { mutableStateOf(false) }

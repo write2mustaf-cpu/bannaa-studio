@@ -12,10 +12,10 @@ Order is deliberate: repairs before features, because a feature built on a broke
 | 1 | Start build, stay on the page | Already true: `Route.Build` never changes hands, and progress, log and result are drawn inside `BuildScreen.kt`. Two things *did* move the user away: the install permission screen (unavoidable, it is a system screen) and the system installer dialog (also unavoidable). Everything else stays put. | nothing to fix; guarded by `BuildScreenTest` |
 | 2 | Open must start the app, or say why | `ApkInstaller.openInstalled` returned `Unit` and gave up silently in three different ways: not installed yet, no launcher activity, `startActivity` threw. The user pressed a button and nothing happened. | `OpenResult` enum + three new strings, shown in an error card under the result |
 | 3 | Delete the six ready templates | They were added in 1.14.2; the request now says remove them. | `core/Templates.kt`, `TemplatesTest.kt`, the strip in `ProjectsScreen.kt`, `AppModel.createFromTemplate`, and the two strings in seven languages — all gone. User projects are untouched: templates were seeds, never stored projects |
-| 4 | Built apps look wrong: content shifted and clipped, bottom bar short of the width, FAB half off screen, a wide empty margin | Not yet fixed — see M1b below | |
-| 5 | Stability, slowness, crashes | Needs profiling on a device; nothing in the honest evidence so far points at a specific crash | M1c |
+| 4 | Built apps look wrong: content shifted and clipped, bottom bar short of the width, FAB half off screen, a wide empty margin | Parts were drawn at absolute coordinates with nothing to hold them on the screen, and edge parts kept whatever width they were dragged to | **done in 1.14.4** — `core/Layout.kt` (`fitInto`, `contentRect`), used by both the canvas and the preview; `LayoutFitTest` holds the numbers at 320/360/412/1280 |
+| 5 | Stability, slowness, crashes | Build folders grew by ~9 MB each and were never deleted | **started in 1.14.4** — `BuildEngine.pruneOldBuilds()` keeps five; still to do: save debounce, and a device profile |
 
-### M1b — the layout defects (next, needs care)
+### M1b — the layout defects (**done in 1.14.4**)
 
 The renderer places every part at absolute coordinates inside a 412×892 dp frame, and the parts that
 should be *edge* parts (`BottomNav`, `NavigationRail`, `TopAppBar`) are ordinary parts that happen to
@@ -24,20 +24,20 @@ be positioned at an edge. So the bottom bar is exactly as wide as the person mad
 placed at `x = 356` with a 56 dp size → 412, which is flush; nudge it 8 dp and half of it leaves the
 frame, because nothing clamps a part into the frame.
 
-The fix, in order:
+What was done, in order:
 
-1. `Renderer.kt` — clamp every part to its frame's bounds at draw time (a pure function, unit-testable
-   without a device: `clampInto(bounds, part)`).
-2. `Kind.BottomNav` — fill the frame width, never the declared width, and honour
-   `bounded` insets; same for `TopAppBar` and `NavigationRail` (fill height).
-3. RTL: mirror x for `start`-anchored parts and order `tabs` right-to-left when
-   `LayoutDirection.Rtl`; `I18n` already carries Arabic, so this is a renderer change only.
-4. Icon sizes from one table (`M3Icons.size`), so nav icons are 24 dp and never 22/26/24 mixed.
-5. Golden tests: render the same document at 320/360/412 dp and assert (a) no part exceeds its frame,
-   (b) the bottom bar's width equals the frame width, (c) the FAB's right edge ≥ 16 dp inside.
-6. Preview parity: `PreviewScreen` and the built app both draw through `Renderer`, so parity is a
-   property of one file — the test asserts the built app's `DesignView` measures its root at the
-   frame width, not at the preview's scale.
+1. `core/Layout.kt` — `contentRect(frame)` and `fitInto(frame, placed, rtl)`: a pure function, no
+   Compose, so it is tested without a device.
+2. `BottomNav`, `TopAppBar` and `Toolbar` take the screen width; `NavRail` takes its height.
+3. RTL: `fitInto` mirrors x inside the frame when the direction is RTL, and Compose reverses the tab
+   row by itself.
+4. Icon sizes from one table: still open — nav icons are 22 dp in `Renderer.kt` while the rest of the
+   interface uses 24 dp.
+5. `LayoutFitTest` (5 tests): the bar spans 320/360/412, a FAB dragged to x=400 comes back inside, a
+   part dragged above the top is pulled down, nothing leaves the content box at 320/360/412/1280, and
+   RTL mirrors.
+6. Preview parity: the canvas and the preview now both call `fitInto`, so they cannot disagree about
+   where a part sits. The built app draws through the same `Renderer`.
 
 ### M1c — stability
 
