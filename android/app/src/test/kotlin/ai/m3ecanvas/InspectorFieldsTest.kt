@@ -112,7 +112,7 @@ class InspectorFieldsTest {
         compose.setContent { M3EApp(model = m) }
         m.selectedPartId = m.doc!!.groups.first().items.first().id
         compose.waitForIdle()
-        listOf("Spacing", "Margins", "Padding", "Border", "Shadow", "Font", "Position").forEach { word ->
+        listOf("Margins", "Padding", "Border", "Shadow", "Font", "Position", "Content", "Events").forEach { word ->
             assertTrue(
                 "the panel shows $word",
                 compose.onAllNodesWithText(word, substring = true).fetchSemanticsNodes().isNotEmpty(),

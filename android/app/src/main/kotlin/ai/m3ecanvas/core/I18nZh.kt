@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Simplified Chinese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object zhStrings {
     val all: Map<String, String> = mapOf(
+    "Bold" to "粗体",
+    "Content" to "内容",
+    "Size and position" to "尺寸与位置",
+    "Appearance" to "外观",
+    "Events" to "事件",
+    "Recent colours" to "最近使用的颜色",
+    "Colour" to "颜色",
+    "Text colour" to "文字颜色",
+    "Try the event" to "试用事件",
+    "This part has an event" to "此组件有事件",
+    "Add to favourites" to "加入收藏",
+    "Remove from favourites" to "取消收藏",
+    "Add to the canvas" to "添加到画布",
+    "Half" to "一半",
+    "Full" to "全部",
         "All open files" to "所有打开的文件",
         "AI assistant" to "AI 助手",
         "AI coding agent" to "AI 编程代理",

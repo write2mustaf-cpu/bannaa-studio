@@ -64,13 +64,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ai.m3ecanvas.core.Rect
 
 /** how long the document waits for the hand to stop before it is written */
 private const val WRITE_SETTLE_MS = 80L
 
 enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries, Library }
 
-class AppModel(app: Application) : AndroidViewModel(app) {
+class AppModel(val app: Application) : AndroidViewModel(app) {
 
     val store = Store(app)
 
@@ -449,6 +450,38 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * A slider's whole drag is one step of undo: [beginLive] keeps the document as it was when the
+     * finger landed, the moves in between are written without a record, and [endLive] pushes the
+     * one snapshot the drag started from.
+     */
+    private var liveBase: Doc? = null
+
+    fun beginLive() {
+        if (liveBase == null) liveBase = doc
+    }
+
+    fun updatePartLive(id: String, block: (Item) -> Item) = edit(record = false) { d ->
+        d.copy(groups = d.groups.map { g -> g.copy(items = g.items.map { if (it.id == id) block(it) else it }) })
+    }
+
+    fun endLive() {
+        val base = liveBase ?: return
+        liveBase = null
+        if (base !== doc) {
+            undoStack.addLast(base)
+            if (undoStack.size > 60) undoStack.removeFirst()
+            redoStack.clear()
+        }
+    }
+
+    /** the colours the inspector offered last, newest first, so a second part takes the same one */
+    var recentColors by mutableStateOf(listOf<String>())
+
+    fun rememberColor(token: String) {
+        recentColors = (listOf(token) + recentColors.filter { it != token }).take(8)
+    }
+
+    /**
      * The document is written once the hand stops moving. A slider drag or a typed word produced a
      * full file write and a whole index rewrite per frame before this; the write now runs off the
      * main thread, and everything that must see the file — leaving the designer, undo, a build,
@@ -761,7 +794,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val h = bb.b - bb.t
         val nx = x.coerceIn(fr.l, (fr.r - w).coerceAtLeast(fr.l))
         val ny = y.coerceIn(fr.t, (fr.b - h).coerceAtLeast(fr.t))
-        val placed = g.copy(x = nx, y = ny)
+        /* the drop is magnetic: within a few dp of a sibling or of the screen's own lines it clicks in */
+        val siblings = d.groups
+            .filter { frameOfGroup(it, d.frames, widths)?.id == frame.id }
+            .map { ai.m3ecanvas.core.groupBounds(it, widths) }
+        val landing = ai.m3ecanvas.core.groupBounds(g.copy(x = nx, y = ny), widths)
+        val (sx, sy) = ai.m3ecanvas.core.snapDelta(
+            Rect(landing.l, landing.t, landing.r, landing.b),
+            siblings + fr,
+            threshold = 10,
+        )
+        val placed = g.copy(
+            x = (nx + sx).coerceIn(fr.l, (fr.r - w).coerceAtLeast(fr.l)),
+            y = (ny + sy).coerceIn(fr.t, (fr.b - h).coerceAtLeast(fr.t)),
+        )
         edit { cur -> cur.copy(groups = cur.groups + pullInto(placed, frame, estimatedWidths(cur.groups, cur.themeOrDefault.emphasized))) }
         selectedFrameId = frame.id
         selectedPartId = item.id

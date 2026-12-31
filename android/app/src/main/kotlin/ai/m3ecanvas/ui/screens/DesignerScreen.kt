@@ -74,6 +74,8 @@ import ai.m3ecanvas.ui.components.Logo
 import ai.m3ecanvas.ui.components.M3Icons
 import ai.m3ecanvas.ui.components.PrimaryCapsule
 import ai.m3ecanvas.ui.theme.toColor
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 
 enum class Panel { Parts, Add, Layers, Theme, Ai, Inspector }
 
@@ -82,7 +84,6 @@ enum class Panel { Parts, Add, Layers, Theme, Ai, Inspector }
  * panels are bottom sheets and the extra tools live behind ⋮; from tablet width upwards the rail,
  * the canvas and the panel stand as three columns.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DesignerScreen(model: AppModel) {
     val s = model.strings
@@ -98,23 +99,45 @@ fun DesignerScreen(model: AppModel) {
     var pan by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var panel by remember { mutableStateOf(Panel.Parts) }
     var sheet by remember { mutableStateOf<Panel?>(null) }
+    var detent by remember { mutableStateOf(0.5f) }
     var moreMenu by remember { mutableStateOf(false) }
     var geometry by remember { mutableStateOf<ai.m3ecanvas.ui.canvas.CanvasGeometry?>(null) }
     var dragKind by remember { mutableStateOf<ai.m3ecanvas.core.Kind?>(null) }
     var dragAt by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var rootAt by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var dropGuide by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     fun dropDragged() {
         val kind = dragKind ?: return
         val g = geometry
         dragKind = null
+        dropGuide = null
         if (g == null) return
         val p = g.toDesign(dragAt)
         model.dropPart(kind, p.x.roundToInt(), p.y.roundToInt())
+        /* one short tick says the part has landed */
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
     }
 
+    /* the panel leaves the moment the part is lifted, so the canvas is bare under the finger */
+    val startDrag: (ai.m3ecanvas.core.Kind, androidx.compose.ui.geometry.Offset) -> Unit = { kind, at ->
+        dragKind = kind
+        dragAt = at
+        sheet = null
+    }
+    val moveDrag: (androidx.compose.ui.geometry.Offset) -> Unit = { at ->
+        dragAt = at
+        dropGuide = geometry?.toDesign(at)
+    }
+    val liveDrag by androidx.compose.runtime.rememberUpdatedState(dragKind)
+    val liveRoot by androidx.compose.runtime.rememberUpdatedState(rootAt)
+
     LaunchedEffect(model.selectedPartId) {
-        if (!expanded && model.selectedPartId != null) sheet = Panel.Inspector
+        if (!expanded && model.selectedPartId != null) {
+            sheet = Panel.Inspector
+            detent = 0.5f
+        }
     }
 
     fun exportProject() {
@@ -137,10 +160,6 @@ fun DesignerScreen(model: AppModel) {
                 s.export,
             ),
         )
-    }
-
-    fun openPanel(p: Panel) {
-        if (expanded) panel = p else sheet = p
     }
 
     Scaffold(
@@ -185,17 +204,51 @@ fun DesignerScreen(model: AppModel) {
             if (!expanded) {
                 DesignerDock(
                     selected = sheet,
-                    onPick = { p -> sheet = if (sheet == p) null else p },
+                    onPick = { p ->
+                        sheet = if (sheet == p) null else p
+                        if (sheet != null) detent = 0.5f
+                    },
                 )
             }
         },
     ) { pad ->
-        Box(
+        BoxWithConstraints(
             Modifier.fillMaxSize().padding(pad)
-                .onGloballyPositioned { rootAt = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero) },
+                .onGloballyPositioned { rootAt = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero) }
+                /* the whole window follows the carried part: the panel it started in is already gone,
+                   so the pointer stream is read here, where it never stops */
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            if (liveDrag == null) continue
+                            val change = event.changes.firstOrNull() ?: continue
+                            dragAt = liveRoot + change.position
+                            dropGuide = geometry?.toDesign(dragAt)
+                            if (event.changes.none { it.pressed }) dropDragged()
+                        }
+                    }
+                },
         ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 840.dp
+            /* with the panel over the lower half, the part being edited is brought into the upper half */
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            LaunchedEffect(model.selectedPartId, sheet, detent, maxHeight) {
+                if (wide || sheet == null) return@LaunchedEffect
+                val id = model.selectedPartId ?: return@LaunchedEffect
+                val g = geometry ?: return@LaunchedEffect
+                val group = model.groupOf(id) ?: return@LaunchedEffect
+                val widths = ai.m3ecanvas.core.estimatedWidths(doc.groups, theme.emphasized)
+                val bb = ai.m3ecanvas.core.groupBounds(group, widths)
+                val visible = with(density) { (maxHeight * (1f - detent)).toPx() }
+                val pad = 12f * density.density
+                val top = g.base.y + pan.y + bb.t * g.zoom
+                val bottom = g.base.y + pan.y + bb.b * g.zoom
+                var dy = 0f
+                if (bottom > visible - pad) dy = visible - pad - bottom
+                if (top + dy < pad) dy = pad - top
+                if (dy != 0f) pan = pan.copy(y = pan.y + dy)
+            }
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     DesignerRail(
@@ -205,7 +258,10 @@ fun DesignerScreen(model: AppModel) {
                         onCode = { model.openCode() },
                     )
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        CanvasArea(model, doc, palette, theme, zoom, pan, { zoom = it }, { pan = it }, fitSignal, { fitSignal++ }, { geometry = it }) {
+                        CanvasArea(
+                            model, doc, palette, theme, zoom, pan, { zoom = it }, { pan = it }, fitSignal, { fitSignal++ },
+                            { geometry = it }, dropGuide,
+                        ) {
                             panel = Panel.Inspector
                         }
                     }
@@ -217,8 +273,8 @@ fun DesignerScreen(model: AppModel) {
                         Box(Modifier.padding(8.dp)) {
                             PanelContent(
                                 model, panel, doc, palette, theme,
-                                onPartDragStart = { k, p -> dragKind = k; dragAt = p },
-                                onPartDragMove = { dragAt = it },
+                                onPartDragStart = startDrag,
+                                onPartDragMove = moveDrag,
                                 onPartDragEnd = { dropDragged() },
                             )
                         }
@@ -226,10 +282,13 @@ fun DesignerScreen(model: AppModel) {
                 }
             } else {
                 Box(Modifier.fillMaxSize()) {
-                    CanvasArea(model, doc, palette, theme, zoom, pan, { zoom = it }, { pan = it }, fitSignal, { fitSignal++ }, { geometry = it }) {}
+                    CanvasArea(
+                        model, doc, palette, theme, zoom, pan, { zoom = it }, { pan = it }, fitSignal, { fitSignal++ },
+                        { geometry = it }, dropGuide,
+                    ) {}
                 }
             }
-        }
+
             /* the part under the finger while it is being carried to the canvas */
             val carried = dragKind
             if (carried != null) {
@@ -255,22 +314,81 @@ fun DesignerScreen(model: AppModel) {
                     }
                 }
             }
-        }
-    }
 
-    if (sheet != null) {
-        ModalBottomSheet(
-            onDismissRequest = { sheet = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = ai.m3ecanvas.ui.theme.Radii.sheet,
-            dragHandle = {
-                Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(width = 40.dp, height = 4.dp)
-                    .clip(ai.m3ecanvas.ui.theme.Radii.pill).background(MaterialTheme.colorScheme.outlineVariant))
-            },
-        ) {
-            Box(Modifier.fillMaxWidth().height(520.dp).padding(bottom = 24.dp)) {
-                PanelContent(model, sheet!!, doc, palette, theme)
+            /* the panel: a sheet in the same window, half the screen or all of it, dragged by its head */
+            val open = sheet
+            if (open != null && !wide) {
+                val full = maxHeight
+                val height = full * detent
+                Box(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.32f))
+                            .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { sheet = null }
+                            .semantics { contentDescription = s.close },
+                    )
+                    Surface(
+                        shape = ai.m3ecanvas.ui.theme.Radii.sheet,
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 16.dp,
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(height),
+                    ) {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(
+                                Modifier.fillMaxWidth().height(32.dp).pointerInput(full) {
+                                    detectVerticalDragGestures(
+                                        onDragStart = { },
+                                        onDragEnd = {
+                                            detent = if (detent < 0.35f) 0.5f else if (detent < 0.75f) 0.5f else 1f
+                                        },
+                                    ) { change, dy ->
+                                        change.consume()
+                                        detent = (detent - dy / (full.toPx())).coerceIn(0.2f, 1f)
+                                    }
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    Modifier.size(width = 40.dp, height = 4.dp)
+                                        .clip(ai.m3ecanvas.ui.theme.Radii.pill)
+                                        .background(MaterialTheme.colorScheme.outlineVariant),
+                                )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    when (open) {
+                                        Panel.Parts -> s.parts
+                                        Panel.Layers -> s.layers
+                                        Panel.Theme -> s.theme
+                                        Panel.Ai -> s.ai
+                                        Panel.Inspector -> s.properties
+                                        Panel.Add -> s.addScreen
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconBtn(
+                                    M3Icons.of(if (detent > 0.75f) "expand_more" else "expand_less"),
+                                    if (detent > 0.75f) s.halfSheet else s.fullSheet,
+                                    { detent = if (detent > 0.75f) 0.5f else 1f },
+                                    container = Color.Transparent,
+                                )
+                                IconBtn(M3Icons.of("close"), s.close, { sheet = null }, container = Color.Transparent)
+                            }
+                            Box(Modifier.fillMaxSize().padding(bottom = 16.dp)) {
+                                PanelContent(
+                                    model, open, doc, palette, theme,
+                                    onPartDragStart = startDrag,
+                                    onPartDragMove = moveDrag,
+                                    onPartDragEnd = { dropDragged() },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -292,6 +410,7 @@ private fun CanvasArea(
     fitSignal: Int,
     onFit: () -> Unit,
     onGeometry: (ai.m3ecanvas.ui.canvas.CanvasGeometry) -> Unit,
+    dropGuide: androidx.compose.ui.geometry.Offset? = null,
     onInspect: () -> Unit,
 ) {
     val s = model.strings
@@ -320,6 +439,7 @@ private fun CanvasArea(
             onPartMenu = { item -> model.selectedPartId = item.id; onInspect() },
             onTab = { item, index -> model.updatePart(item.id) { it.copy(selected = index) } },
             onGeometry = onGeometry,
+            dropGuide = dropGuide,
         )
         /* the canvas' own controls: only the zoom, since everything else has a home */
         Row(

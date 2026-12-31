@@ -142,6 +142,7 @@ import androidx.compose.material.icons.filled.ViewSidebar
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.RunCircle
+import androidx.compose.material.icons.filled.Bolt
 
 /** The icon names the documents carry, mapped to the Material icons that draw them. */
 object M3Icons {
@@ -256,6 +257,7 @@ object M3Icons {
             "sports_gymnastics" to Icons.Filled.FitnessCenter,
             "sports_martial_arts" to Icons.Filled.RunCircle,
             "star" to Icons.Filled.Star,
+            "bolt" to Icons.Filled.Bolt,
             "star_border" to Icons.Filled.StarBorder,
             "tab" to Icons.Filled.Tab,
             "task_alt" to Icons.Filled.TaskAlt,

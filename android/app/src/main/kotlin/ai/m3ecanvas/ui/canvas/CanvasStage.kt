@@ -81,6 +81,9 @@ import ai.m3ecanvas.ui.components.IconBtn
 import ai.m3ecanvas.ui.components.M3Icons
 import ai.m3ecanvas.ui.theme.toColor
 import kotlin.math.roundToInt
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /** where the whole design sits, so the canvas can be fitted and panned */
 data class DesignBounds(val l: Int, val t: Int, val r: Int, val b: Int)
@@ -132,6 +135,7 @@ fun CanvasStage(
     onPartMenu: (Item) -> Unit,
     onTab: (Item, Int) -> Unit,
     onGeometry: (CanvasGeometry) -> Unit = {},
+    dropGuide: Offset? = null,
     modifier: Modifier = Modifier,
 ) {
     val widths = remember(doc) { estimatedWidths(doc.groups, theme.emphasized) }
@@ -254,6 +258,8 @@ fun CanvasStage(
                 }
 
                 if (guides.isNotEmpty()) GuideLines(guides, bounds, palette)
+                /* while a part is carried in from the panel, two lines say exactly where it will land */
+                if (dropGuide != null) DropCross(dropGuide, bounds, palette)
             }
 
         }
@@ -461,6 +467,20 @@ private fun GroupOnFrame(
                     },
                 )
             }
+            /* a part that answers a touch says so: a small bolt on its corner */
+            if (pl.item.action != null || pl.item.longAction != null) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-7).dp).size(16.dp)
+                        .clip(CircleShape).background(palette.byToken("primary").toColor())
+                        .semantics { contentDescription = strings.hasEvent },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        M3Icons.of("bolt"), null, Modifier.size(10.dp),
+                        tint = palette.byToken("onPrimary").toColor(),
+                    )
+                }
+            }
         }
     }
 }
@@ -519,6 +539,26 @@ private fun androidx.compose.foundation.layout.BoxScope.ResizeGrip(
                 .clip(RoundedCornerShape(3.dp))
                 .background(palette.primary.toColor()),
         )
+    }
+}
+
+/** the cross a carried part lands on: a dashed line down and across, in the theme's own colour */
+@Composable
+private fun DropCross(at: Offset, bounds: DesignBounds, palette: Palette) {
+    val colour = palette.byToken("primary").toColor()
+    Canvas(
+        Modifier.fillMaxSize()
+            .graphicsLayer {
+                scaleX = 1f; scaleY = 1f
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                translationX = -bounds.l.toFloat()
+                translationY = -bounds.t.toFloat()
+            },
+    ) {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+        drawLine(colour.copy(alpha = 0.7f), Offset(at.x, bounds.t.toFloat()), Offset(at.x, bounds.b.toFloat()), 1.5f, pathEffect = dash)
+        drawLine(colour.copy(alpha = 0.7f), Offset(bounds.l.toFloat(), at.y), Offset(bounds.r.toFloat(), at.y), 1.5f, pathEffect = dash)
+        drawCircle(colour.copy(alpha = 0.9f), radius = 5f, center = at, style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
     }
 }
 
