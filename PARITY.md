@@ -6,6 +6,8 @@
 - المستودع: `write2mustaf-cpu/m3e-canvas`
 - التطبيق: `android/` — Kotlin + Jetpack Compose + Material 3، بلا WebView ولا ملفات ويب.
 - حزمة التطبيق: `ai.m3ecanvas.app`، `minSdk 29`، `targetSdk 36`، `compileSdk 36`.
+- آخر تحديث: **1.14.2** (versionCode 24) — الخطوط والقوالب الستة: التفصيل الإنجليزي بنداً بنداً في
+  `android/PARITY.md`، وهذا الملف يبقى مرجع المواصفات الأصلية.
 - اختبارات: **182** اختبار (JVM + Robolectric Compose)، منها 24 متخطّى بتعليق، والباقي ناجح:
   `./gradlew :app:testDebugUnitTest` → `BUILD SUCCESSFUL`، `failures 0`، `errors 0`.
 
