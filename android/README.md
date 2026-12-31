@@ -46,24 +46,25 @@ The release build is signed with the debug keystore by default; replace the `sig
 * **Assistant** — any OpenAI-shaped endpoint with your own key, stored AES-GCM encrypted in the
   Android keystore. It can draft a whole design or edit the one on screen; the JSON answer is applied
   only after you press apply.
-* **Three languages** — English, Arabic (right to left) and Russian, switchable in Settings; every
-  screen, menu, dialog, error and the generated prompt follow the choice, and it survives a restart.
-* **Build** — a separate `:builder` process generates the design as a Kotlin project, checks the
-  toolchain, runs aapt2 / the Kotlin compiler / d8 / apksig, logs every step, can be cancelled, and
-  installs or shares the result.
+* **Seven languages** — English, Arabic (right to left), Russian, Hindi, Japanese, Korean and Chinese,
+  switchable in Settings; every screen, menu, dialog, error and the generated prompt follow the
+  choice, and it survives a restart.
+* **Build** — a separate `:builder` process assembles the APK from the design without a toolchain
+  and without the network, logs every step, can be cancelled, and installs or shares the result.
 
-## The in-app build toolchain
+## How the in-app build works
 
-The build needs `aapt2`, `android.jar`, `kotlin-compiler.jar` and `d8.jar` (and optionally
-`zipalign`) beside the app. Drop them in either place:
+There is no `aapt2` and no Kotlin compiler on the phone, and none is needed: `build/BuildEngine.kt`
+writes the archive itself — a binary `AndroidManifest.xml` (`build/apk/Axml.kt`), the resource table
+(`build/apk/Arsc.kt`), icons (`build/apk/Png.kt`), the runtime dex that ships in `assets/runtime/`, and
+the design as JSON — then signs it in-app with `apksig` (v1/v2/v3) using a key made on the device with
+BouncyCastle, and reads the file back (`ApkCheck`) to verify what it wrote.
 
-* `filesDir/toolchain/` (adb push, or an in-app import), or
-* the APK's `nativeLibraryDir` as `libaapt2.so`, `libandroid.jar.so`, … — Android only runs binaries
-  from there.
+The design is also written out as a readable Kotlin project (`build/DesignSourceGen.kt`) so the same
+work can be opened in Android Studio when a person wants a compiler.
 
-Without them the build writes the complete Kotlin project, says exactly which tool is missing and
-stops. Signing is always available: a debug key is made on the device with BouncyCastle and the APK is
-signed in-app with `apksig` (v1/v2/v3).
+A `aapt2` cannot be shipped in `jniLibs/`: Google publishes no Android build of it, so a file named
+`libaapt2.so` would never execute.
 
 ## Tests
 
@@ -72,7 +73,8 @@ signed in-app with `apksig` (v1/v2/v3).
 | File | Covers |
 |---|---|
 | `TokensTest` | colour science, the 36 part kinds, measured sizes |
-| `PantryTest` | all six templates, the Pantry screens, actions, JSON, prompts (en + ar), tidy |
+| `TemplatesTest` | the six ready templates: screens, palettes, the Pantry walk-through, Arabic names |
+| `PantryTest` | the Pantry document, actions, JSON, prompts (en + ar), tidy |
 | `GeneratorTest` | the generated Kotlin project, assistant JSON parsing, key rules |
 | `ScreenLayoutTest` | composition at 320/360/412 dp, landscape three columns, preview, settings, build, assistant, Arabic RTL, SDK 29 and 34 |
 | `RussianLanguageTest` | Russian is the third language, reads left to right, every word is translated, the prompt is written in Russian, the choice survives a restart |
