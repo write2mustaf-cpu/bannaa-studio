@@ -124,6 +124,16 @@ fun PartsPanel(
                     }
                 }
             }
+            val fromLibraries = model.libraryParts()
+            if (fromLibraries.isNotEmpty() && query.isBlank()) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                    Column {
+                        SectionTitle("من المكتبات")
+                        FlowParts(fromLibraries.map { it.second.second }, model, onDragStart, onDragMove, onDragEnd)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+            }
             if (favorites.isNotEmpty() && query.isBlank()) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
                     Column {

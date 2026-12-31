@@ -32,6 +32,7 @@ import ai.m3ecanvas.core.paletteOf
 import ai.m3ecanvas.ui.screens.AiChatScreen
 import ai.m3ecanvas.ui.screens.BuildScreen
 import ai.m3ecanvas.ui.screens.LibrariesScreen
+import ai.m3ecanvas.ui.screens.LibraryScreen
 import ai.m3ecanvas.ui.screens.CodeEditorScreen
 import ai.m3ecanvas.ui.screens.DesignerScreen
 import ai.m3ecanvas.ui.screens.PreviewScreen
@@ -111,6 +112,7 @@ fun App(model: AppModel) {
                             Route.Settings -> SettingsScreen(model)
                             Route.Build -> BuildScreen(model)
                             Route.Libraries -> LibrariesScreen(model)
+                            Route.Library -> LibraryScreen(model)
                             Route.AiChat -> AiChatScreen(model)
                         }
                     }

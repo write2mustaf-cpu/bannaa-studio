@@ -242,6 +242,20 @@ class BuildEngine(private val context: Context) {
         fetched.flatMap { it.assets.entries }.forEach { (name, data) ->
             if (name !in assets) assets[name] = data
         }
+        /* what the enabled libraries need in the manifest and beside the dex */
+        val enabled = doc.libs.filterValues { it.enabled }
+        val libMeta = enabled.flatMap { (id, config) ->
+            ai.m3ecanvas.core.LibraryManager.metaData(id, config.fields)
+        }
+        enabled[ai.m3ecanvas.core.LibraryManager.FIREBASE]?.fields?.get("json")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { json ->
+                assets[ai.m3ecanvas.core.GoogleServices.assetName()] = json.toByteArray()
+                log("google-services.json: ${json.length / 1024} KB packed with the app", onLine)
+            }
+        if (libMeta.isNotEmpty()) {
+            log("manifest meta-data: " + libMeta.joinToString { it.first }, onLine)
+        }
         val designJson = DocJson.encodeToString(Doc.serializer(), packed)
 
         /* the signing key is needed before assembly now: the seal is stretched from its certificate */
@@ -281,6 +295,7 @@ class BuildEngine(private val context: Context) {
                 assets = sealedAssets,
                 orientation = request.orientation,
                 permissions = fetched.flatMap { it.permissions },
+                metaData = libMeta,
             ),
         )
         log("manifest: $pkg v${request.versionName} (${request.versionCode}) ${if (release) "release" else "debug"}", onLine)

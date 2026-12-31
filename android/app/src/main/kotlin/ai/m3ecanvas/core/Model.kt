@@ -304,6 +304,8 @@ data class Doc(
     val theme: ThemeDoc? = null,
     /** ids from [Libraries.ALL] the design asked for */
     val libraries: List<String> = emptyList(),
+    /** what the library manager holds for each of its seven pages, saved with the project */
+    val libs: Map<String, LibConfig> = emptyMap(),
 ) {
     val themeOrDefault: Theme get() = theme?.toTheme() ?: Theme.DEFAULT
 }

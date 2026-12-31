@@ -50,6 +50,19 @@ class LibraryInApkTest {
         paletteKey = "blue",
         title = "Coil",
         libraries = listOf("io.coil-kt.coil3:coil-core:3.0.4"),
+        libs = mapOf(
+            "admob" to ai.m3ecanvas.core.LibConfig(
+                enabled = true,
+                fields = mapOf(
+                    "appId" to "ca-app-pub-3940256099942544~3347511713",
+                    "testMode" to "true",
+                ),
+            ),
+            "firebase" to ai.m3ecanvas.core.LibConfig(
+                enabled = false,
+                fields = mapOf("json" to "{\"project_info\":{}}"),
+            ),
+        ),
     )
 
     @Test
@@ -87,6 +100,37 @@ class LibraryInApkTest {
         }
         println("library apk: ${apk.length() / 1024} KB")
         File("build/test-apks").apply { mkdirs() }.let { apk.copyTo(File(it, "coil-release.apk"), overwrite = true) }
+    }
+
+    @Test
+    fun theManagerSettingsDecideWhatTheManifestCarries() {
+        val png = ByteArray(16)
+        val apk = ApkAssembler.assemble(
+            ApkAssembler.Input(
+                packageName = "ai.m3ecanvas.libs",
+                appName = "Libs",
+                versionCode = 1,
+                versionName = "1.0",
+                debug = true,
+                designJson = "{}",
+                dexFiles = listOf(byteArrayOf(0x64, 0x65, 0x78, 0x0a)),
+                iconPng = png,
+                metaData = ai.m3ecanvas.core.LibraryManager.metaData(
+                    "admob",
+                    mapOf("appId" to "ca-app-pub-3940256099942544~3347511713"),
+                ),
+            ),
+        )
+        val file = File.createTempFile("libs", ".apk").also { it.writeBytes(apk) }
+        ZipFile(file).use { zip ->
+            val manifest = zip.getInputStream(zip.getEntry("AndroidManifest.xml")).readBytes()
+                .toString(Charsets.ISO_8859_1)
+            assertTrue(
+                "the AdMob application id is in the manifest",
+                manifest.contains("com.google.android.gms.ads.APPLICATION_ID"),
+            )
+            assertTrue("with its value", manifest.contains("ca-app-pub-3940256099942544~3347511713"))
+        }
     }
 
     @Test

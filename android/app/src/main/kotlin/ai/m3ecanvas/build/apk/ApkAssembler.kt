@@ -32,12 +32,14 @@ object ApkAssembler {
         val orientation: String? = null,
         /** permissions a library brought with it; merged once each */
         val permissions: List<String> = emptyList(),
+        /** meta-data a library needs in the manifest (AdMob's app id, Maps' key) */
+        val metaData: List<Pair<String, String>> = emptyList(),
     )
 
     fun assemble(input: Input): ByteArray {
         val manifest = Manifest.build(
             input.packageName, input.appName, input.versionCode, input.versionName,
-            input.debug, input.minSdk, input.targetSdk, input.orientation, input.permissions,
+            input.debug, input.minSdk, input.targetSdk, input.orientation, input.permissions, input.metaData,
         )
         val arsc = Arsc.write(input.packageName, input.appName)
 
