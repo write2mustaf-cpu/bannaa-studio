@@ -87,3 +87,17 @@ separate: pt-PT keeps "ficheiro", "ecrã", "guardar"; pt-BR has "arquivo", "tela
 - No `libaapt2.so` in `jniLibs` that never runs.
 - No "Play Integrity" toggle that verifies nothing.
 - No claim that an APK built on the phone contains the AdMob SDK.
+
+## 1.19.0 — the library manager (replaces the search page)
+
+| # | Asked | What was there | What is there now |
+|---|---|---|---|
+| 1 | Keep the button, delete the page, put a manager in its place | `LibrariesScreen.kt` was a Maven search: results only appeared after typing, and the category chips could not be pressed to any effect | One white card, seven rows (icon, name, description, state), each row opens its page |
+| 2 | Seven pages with real function | nothing | `core/LibraryManager.kt` holds the fields; the page writes `Doc.libs`, which is saved with the project |
+| 3 | Enabling changes the state at once and is saved | — | `setLibraryEnabled` writes the setting and the coordinate in one `edit`, so the row flips and the build list changes together |
+| 4 | Enabled library is merged into the APK, disabled is not | coordinate-only | + permissions, + `meta-data` (AdMob app id, Maps key) in the manifest, + `google-services.json` in assets; disabling removes all of it |
+| 5 | Wrong input gets a clear Arabic message | — | `LibRules.check` returns the sentence; it shows under the field and again on the row without opening the page |
+| 6 | No decorative buttons; what cannot be merged is said on the page | — | every page lists `merges` (what really happens) and `notMerged` (what does not, and why) |
+
+Honest limits, per library, in `LIBRARIES.md`. No device in this environment: persistence is proven by
+rebuilding the model from the project files, not by restarting the app by hand.
