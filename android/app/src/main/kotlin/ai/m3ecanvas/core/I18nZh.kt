@@ -507,6 +507,8 @@ internal object zhStrings {
         "Install it first: the installer has not reported success yet." to "请先安装：安装程序尚未报告成功。",
         "Installed, but it has no screen to open." to "已安装，但它没有可打开的界面。",
         "Android refused to start it." to "Android 拒绝启动它。",
+        "Libraries" to "库",
+        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "所选库会写入你导出的项目。这台手机自行组装的 APK 无法合并 SDK，因此它会在构建日志里说明，而不是假装可以。",
     )
 
     operator fun get(en: String): String? = all[en]

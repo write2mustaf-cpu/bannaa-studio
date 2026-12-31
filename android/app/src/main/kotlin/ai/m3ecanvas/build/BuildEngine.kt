@@ -104,6 +104,9 @@ class BuildEngine(private val context: Context) {
             log("Bannaa Studio — ${request.kind} / ${request.variant}", onLine)
             onProgress(0.05f, "reading the design")
             val doc: Doc = DocJson.decodeFromString(Doc.serializer(), request.docJson)
+            for (spec in ai.m3ecanvas.core.Libraries.chosen(doc.libraries)) {
+                log(ai.m3ecanvas.core.Libraries.inAppNote(spec), onLine)
+            }
             checkCancelled()
 
             onProgress(0.15f, "writing the Android Studio project")

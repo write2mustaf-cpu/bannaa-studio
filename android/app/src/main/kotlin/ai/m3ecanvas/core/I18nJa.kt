@@ -511,6 +511,8 @@ internal object jaStrings {
         "Install it first: the installer has not reported success yet." to "先にインストールしてください。インストーラーはまだ成功を報告していません。",
         "Installed, but it has no screen to open." to "インストール済みですが、開く画面がありません。",
         "Android refused to start it." to "Android が起動を拒否しました。",
+        "Libraries" to "ライブラリ",
+        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "選んだライブラリは書き出したプロジェクトに書き込まれます。この端末が組み立てる APK は SDK を取り込めないため、偽らずにビルドログにその旨を出します。",
     )
 
     operator fun get(en: String): String? = all[en]

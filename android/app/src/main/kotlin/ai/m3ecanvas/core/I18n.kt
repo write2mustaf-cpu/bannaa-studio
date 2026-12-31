@@ -350,6 +350,13 @@ class Strings(val lang: Lang) {
     val seedHint = t("One colour generates a full Material 3 scheme, role by role.", "يولّد من لون واحد لوحة كاملة بأدوار Material 3.", "Один цвет создаёт полную схему Material 3, роль за ролью.")
     val fineTune = t("Fine tune", "ضبط الأدوار", "Точная настройка")
     val dynamicColor = t("Dynamic color", "لون ديناميكي", "Динамический цвет")
+    val libraries = t("Libraries", "المكتبات", "Библиотеки")
+    val librariesNote = t(
+        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending.",
+        "المكتبة تُكتب في المشروع الذي تصدّره. الـAPK الذي يبنيه هذا الهاتف لا يستطيع دمج SDK، ويقول ذلك في سجل البناء بدل أن يدّعي غير ذلك.",
+        "Библиотека записывается в проект, который вы экспортируете. APK, который собирает этот телефон, не может встроить SDK и говорит об этом в журнале сборки, а не делает вид.",
+    )
+
     val dynamicOnHint = t("On Android 12+ the app takes its colours from the user's wallpaper; the palette below is the fallback.", "على أندرويد 12+ يأخذ التطبيق ألوانه من خلفية المستخدم؛ اللوحة أدناه بديل.", "В Android 12+ приложение берёт цвета с обоев пользователя; палитра ниже — запасной вариант.")
     val dynamicOffHint = t("Turned off, the chosen palette is used exactly as it is.", "عند التشغيل تستخدم اللوحة المختارة كما هي.", "Если выключено, выбранная палитра используется как есть.")
     val shapeScale = t("Shape scale", "مقياس الأشكال", "Шкала форм")
