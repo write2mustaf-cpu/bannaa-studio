@@ -53,7 +53,8 @@ object DesignSourceGen {
             """.trimIndent(),
         )
         File(root, "gradle.properties").writeText(
-            "org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\nkotlin.code.style=official\n",
+            "org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\nkotlin.code.style=official\n" +
+                "android.enableR8.fullMode=true\n",
         )
         File(root, "app/build.gradle.kts").writeText(
             """
@@ -78,6 +79,8 @@ object DesignSourceGen {
                 buildTypes {
                     release {
                         isMinifyEnabled = ${if (variant == "release") "true" else "false"}
+                        isShrinkResources = ${if (variant == "release") "true" else "false"}
+                        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
                         signingConfig = signingConfigs.getByName("debug")
                     }
                 }
@@ -100,6 +103,19 @@ object DesignSourceGen {
                 implementation("androidx.compose.material3:material3:1.4.0")
                 implementation("androidx.compose.material:material-icons-extended")
             }
+            """.trimIndent(),
+        )
+        File(File(root, "app").apply { mkdirs() }, "proguard-rules.pro").writeText(
+            """
+            # Bannaa Studio writes these rules. R8 full mode renames everything it can; these are the
+            # names that must survive because something reaches them by string.
+            -keepattributes *Annotation*, InnerClasses, Signature, RuntimeVisibleAnnotations
+            -keepclassmembers class ${applicationId}.design.** { *; }
+            -keep class ${applicationId}.MainActivity { *; }
+            -keepnames class ${applicationId}.design.** { *; }
+            # kotlinx.serialization reads the design through generated serializers
+            -keepclassmembers @kotlinx.serialization.Serializable class ** { *** Companion; }
+            -dontwarn org.jetbrains.annotations.**
             """.trimIndent(),
         )
         File(app, "AndroidManifest.xml").writeText(
@@ -159,6 +175,11 @@ object DesignSourceGen {
 
             Build with `./gradlew assembleDebug` on a machine with the Android SDK, or from inside
             Bannaa Studio on a device that has the bundled toolchain.
+
+            A release build shrinks with R8 in full mode and reads `app/proguard-rules.pro`. After
+            `./gradlew assembleRelease` the name mapping lands in
+            `app/build/outputs/mapping/release/mapping.txt` — keep it beside the APK, it is the only
+            way to read a crash report from a shrunk build.
             """.trimIndent(),
         )
         return root

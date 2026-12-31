@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
@@ -73,7 +74,7 @@ class CodeEditorTest {
 
         compose.onNodeWithContentDescription(m.strings.files).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("MainActivity.kt").performClick()
+        compose.onNodeWithText("MainActivity.kt").performScrollTo().performClick()
         compose.waitForIdle()
 
         compose.onNodeWithTag("code-field").performClick()
@@ -96,7 +97,7 @@ class CodeEditorTest {
 
         compose.onNodeWithContentDescription(m.strings.files).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("MainActivity.kt").performClick()
+        compose.onNodeWithText("MainActivity.kt").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("code-field").performClick()
         compose.onNodeWithTag("code-field").performTextInput("\n// undo me")
@@ -148,7 +149,7 @@ class CodeEditorTest {
 
         compose.onNodeWithContentDescription(m.strings.files).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("MainActivity.kt").performClick()
+        compose.onNodeWithText("MainActivity.kt").performScrollTo().performClick()
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription(m.strings.search).performClick()

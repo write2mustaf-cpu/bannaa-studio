@@ -298,7 +298,7 @@ fun PartView(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        M3Icons.of(if (tab.icon.isBlank()) "circle" else tab.icon), null, Modifier.size(22.dp),
+                                        M3Icons.of(if (tab.icon.isBlank()) "circle" else tab.icon), null, Modifier.size(24.dp),
                                         tint = (if (chosen) p.onSecondaryContainer else p.onSurfaceVariant).toColor(),
                                     )
                                 }
@@ -342,7 +342,7 @@ fun PartView(
                             horizontalArrangement = if (expanded) Arrangement.Start else Arrangement.Center,
                         ) {
                             Icon(
-                                M3Icons.of(if (tab.icon.isBlank()) "circle" else tab.icon), null, Modifier.size(22.dp),
+                                M3Icons.of(if (tab.icon.isBlank()) "circle" else tab.icon), null, Modifier.size(24.dp),
                                 tint = (if (chosen) p.onSecondaryContainer else p.onSurfaceVariant).toColor(),
                             )
                             if (wide) {
@@ -365,7 +365,7 @@ fun PartView(
                     Modifier.fillMaxSize().clip(shape).background(p.surfaceContainerHigh.toColor()).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(M3Icons.of(item.icon ?: "search"), null, Modifier.size(22.dp), tint = p.onSurfaceVariant.toColor())
+                    Icon(M3Icons.of(item.icon ?: "search"), null, Modifier.size(24.dp), tint = p.onSurfaceVariant.toColor())
                     Spacer(Modifier.width(12.dp))
                     /* the label is the hint: a field that holds nothing says what it is for */
                     BasicTextField(
@@ -384,7 +384,7 @@ fun PartView(
                             }
                         },
                     )
-                    item.icon2?.let { Icon(M3Icons.of(it), null, Modifier.size(22.dp), tint = p.onSurfaceVariant.toColor()) }
+                    item.icon2?.let { Icon(M3Icons.of(it), null, Modifier.size(24.dp), tint = p.onSurfaceVariant.toColor()) }
                 }
             }
 
@@ -427,7 +427,7 @@ fun PartView(
                     Box(
                         Modifier.size(40.dp).clip(CircleShape).background(p.secondaryContainer.toColor()),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(M3Icons.of(item.icon ?: "person"), null, Modifier.size(22.dp), tint = p.onSecondaryContainer.toColor()) }
+                    ) { Icon(M3Icons.of(item.icon ?: "person"), null, Modifier.size(24.dp), tint = p.onSecondaryContainer.toColor()) }
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.label, fontSize = 16.sp, color = p.onSurface.toColor(), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -435,7 +435,7 @@ fun PartView(
                             Text(it, fontSize = 13.sp, color = p.onSurfaceVariant.toColor(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    item.icon2?.let { Icon(M3Icons.of(it), null, Modifier.size(22.dp), tint = p.onSurfaceVariant.toColor()) }
+                    item.icon2?.let { Icon(M3Icons.of(it), null, Modifier.size(24.dp), tint = p.onSurfaceVariant.toColor()) }
                 }
             }
 
@@ -750,7 +750,7 @@ fun PartView(
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(M3Icons.of(tab.icon.ifBlank { "circle" }), null, Modifier.size(22.dp), tint = p.onSurfaceVariant.toColor())
+                            Icon(M3Icons.of(tab.icon.ifBlank { "circle" }), null, Modifier.size(24.dp), tint = p.onSurfaceVariant.toColor())
                             Spacer(Modifier.width(12.dp))
                             Text(tab.label, fontSize = 15.sp, color = p.onSurface.toColor(), maxLines = 1)
                         }
@@ -773,7 +773,7 @@ fun PartView(
                         Icon(M3Icons.of(tab.icon.ifBlank { "circle" }), null, Modifier.padding(6.dp).size(22.dp), tint = p.onSurfaceVariant.toColor())
                     }
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(22.dp).clip(CircleShape).background(p.primary.toColor()))
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(p.primary.toColor()))
                 }
             }
 
