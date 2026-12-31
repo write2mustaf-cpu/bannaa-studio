@@ -3,6 +3,16 @@ package ai.m3ecanvas.core
 /** The Japanese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object jaStrings {
     val all: Map<String, String> = mapOf(
+    "All open files" to "開いているすべてのファイル",
+    "AI assistant" to "AI アシスタント",
+    "AI coding agent" to "AI コーディングエージェント",
+    "Describe the app you want, or ask for a change, and the screens are drawn for you." to "作りたいアプリを説明するか変更を頼むと、画面が描かれます。",
+    "Add an API key to start chatting" to "チャットを始めるには API キーを追加してください",
+    "Add API key" to "API キーを追加",
+    "Ask" to "質問",
+    "Ask only — the design is not changed" to "質問のみ — デザインは変わりません",
+    "Code" to "コード",
+    "Search in file" to "ファイル内を検索",
     "Spacing" to "間隔",
     "Margins" to "余白",
     "Padding" to "内側の余白",

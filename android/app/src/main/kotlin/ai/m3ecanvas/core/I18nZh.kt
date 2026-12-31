@@ -3,6 +3,16 @@ package ai.m3ecanvas.core
 /** The Simplified Chinese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object zhStrings {
     val all: Map<String, String> = mapOf(
+        "All open files" to "所有打开的文件",
+        "AI assistant" to "AI 助手",
+        "AI coding agent" to "AI 编程代理",
+        "Describe the app you want, or ask for a change, and the screens are drawn for you." to "描述你想要的应​​用或提出修改，界面会为你绘制。",
+        "Add an API key to start chatting" to "添加 API 密钥以开始对话",
+        "Add API key" to "添加 API 密钥",
+        "Ask" to "提问",
+        "Ask only — the design is not changed" to "仅提问 — 设计不会改变",
+        "Code" to "代码",
+        "Search in file" to "在文件中搜索",
         "Bannaa Studio" to "班纳工作室",
         "Sketch Material 3 Expressive screens, then turn them into an app" to "勾勒 Material 3 Expressive 界面，再把它变成应用",
         "How do you want to start?" to "你想怎样开始？",

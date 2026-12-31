@@ -3,6 +3,16 @@ package ai.m3ecanvas.core
 /** The Korean interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object koStrings {
     val all: Map<String, String> = mapOf(
+        "All open files" to "열린 파일 모두",
+        "AI assistant" to "AI 도우미",
+        "AI coding agent" to "AI 코딩 에이전트",
+        "Describe the app you want, or ask for a change, and the screens are drawn for you." to "원하는 앱을 설명하거나 변경을 요청하면 화면이 그려집니다.",
+        "Add an API key to start chatting" to "채팅을 시작하려면 API 키를 추가하세요",
+        "Add API key" to "API 키 추가",
+        "Ask" to "질문",
+        "Ask only — the design is not changed" to "질문만 — 디자인은 바뀌지 않습니다",
+        "Code" to "코드",
+        "Search in file" to "파일에서 검색",
         "Bannaa Studio" to "반나 스튜디오",
         "Sketch Material 3 Expressive screens, then turn them into an app" to "Material 3 Expressive 화면을 스케치한 뒤 앱으로 만드세요",
         "How do you want to start?" to "어떻게 시작할까요?",

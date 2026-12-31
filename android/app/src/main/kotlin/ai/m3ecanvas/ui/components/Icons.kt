@@ -2,6 +2,14 @@ package ai.m3ecanvas.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DataObject
+import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.AddComment
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Cloud
@@ -276,6 +284,14 @@ object M3Icons {
             "yard" to Icons.Filled.Yard,
             "zoom_in" to Icons.Filled.ZoomIn,
             "zoom_out" to Icons.Filled.ZoomOut,
+            "save" to Icons.Filled.Save,
+            "folder" to Icons.Filled.Folder,
+            "description" to Icons.Filled.Description,
+            "data_object" to Icons.Filled.DataObject,
+            "article" to Icons.Filled.Article,
+            "key" to Icons.Filled.Key,
+            "add_comment" to Icons.Filled.AddComment,
+            "terminal" to Icons.Filled.Terminal,
         )
     }
 
