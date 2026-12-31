@@ -20,7 +20,7 @@ class GeneratorTest {
 
         listOf(
             "settings.gradle.kts", "build.gradle.kts", "gradle.properties",
-            "app/build.gradle.kts", "app/src/main/AndroidManifest.xml",
+            "app/build.gradle.kts", "app/proguard-rules.pro", "app/src/main/AndroidManifest.xml",
             "app/src/main/kotlin/ai/m3ecanvas/design/DesignData.kt",
             "app/src/main/kotlin/ai/m3ecanvas/design/DesignTheme.kt",
             "app/src/main/kotlin/ai/m3ecanvas/design/MainActivity.kt",
@@ -54,6 +54,27 @@ class GeneratorTest {
 }
 
 class AiDocTest {
+
+    @Test
+    fun anExportedReleaseShrinksAndSaysWhereTheMappingIs() {
+        val dir = File(System.getProperty("java.io.tmpdir"), "m3e-gen-" + System.nanoTime())
+        dir.mkdirs()
+        DesignSourceGen.generate(dir, PantryFixture.design(Lang.En), "release")
+
+        val properties = File(dir, "gradle.properties").readText()
+        assertTrue("R8 full mode", properties.contains("android.enableR8.fullMode=true"))
+
+        val gradle = File(dir, "app/build.gradle.kts").readText()
+        assertTrue("shrinking is on", gradle.contains("isMinifyEnabled = true"))
+        assertTrue("resources shrink too", gradle.contains("isShrinkResources = true"))
+        assertTrue("the rules file is named", gradle.contains("proguard-rules.pro"))
+
+        val rules = File(dir, "app/proguard-rules.pro").readText()
+        assertTrue("the design package survives renaming", rules.contains(".design.**"))
+
+        val design = File(dir, "DESIGN.md").readText()
+        assertTrue("the mapping file is named where it lands", design.contains("mapping.txt"))
+    }
 
     @Test
     fun aFencedDesignIsRead() {

@@ -31,8 +31,7 @@ What was done, in order:
 2. `BottomNav`, `TopAppBar` and `Toolbar` take the screen width; `NavRail` takes its height.
 3. RTL: `fitInto` mirrors x inside the frame when the direction is RTL, and Compose reverses the tab
    row by itself.
-4. Icon sizes from one table: still open — nav icons are 22 dp in `Renderer.kt` while the rest of the
-   interface uses 24 dp.
+4. Icon sizes: **done in 1.15.0** — every icon in `Renderer.kt` is 24 dp, the Material size.
 5. `LayoutFitTest` (5 tests): the bar spans 320/360/412, a FAB dragged to x=400 comes back inside, a
    part dragged above the top is pulled down, nothing leaves the content box at 320/360/412/1280, and
    RTL mirrors.
@@ -44,7 +43,8 @@ What was done, in order:
 - `BuildEngine` writes to `filesDir/builds/...` and keeps every build forever: the directory grows by
   ~9 MB per build. Prune to the last five at start of a build.
 - `ApkInstaller.watch()` registers a receiver and never unregisters it → leak on rotation.
-- `AppModel` saves the whole document on every drag frame; debounce to 400 ms.
+- ~~`AppModel` saves on every drag frame~~ — **wrong, checked**: `persist()` already coalesces writes
+   behind `WRITE_SETTLE_MS` and one running job. No change needed.
 
 ## M2 — Protection (partly possible, partly not)
 
@@ -54,7 +54,7 @@ with `apksig`. There is no compiler on the device. That single fact decides ever
 
 | Request | Possible? | How |
 |---|---|---|
-| R8 full mode + rules editor + `mapping.txt` | **Yes, on the exported project** | The exported Gradle project gets `isMinifyEnabled`, `isShrinkResources`, `proguard-rules.pro` written from an editor in the Build screen, and `android.buildTypes.release.proguardFiles`. Every exported build then produces `mapping.txt` beside the APK, and the studio copies it into the build folder and offers it for download. The self-assembled APK cannot be R8'd (no R8 on device) — it ships straight-line runtime code that needs no shrinking |
+| R8 full mode + rules + `mapping.txt` | **Done in 1.15.0, on the exported project** | Every exported project now carries `app/proguard-rules.pro`, `isMinifyEnabled`/`isShrinkResources`, `proguardFiles(getDefaultProguardFile(...))`, and `android.enableR8.fullMode=true`; `DESIGN.md` names where `mapping.txt` lands. An editor for the rules inside the app is still open. The self-assembled APK cannot be R8'd — there is no R8 on a phone — and it ships straight-line runtime code that needs no shrinking |
 | StringFog-style string encryption | **Yes, for the design payload; not for the runtime dex** | The design JSON — the only text the person authored — is encrypted with AES-256-GCM under a key from Android Keystore; the runtime decrypts at start. Text inside the runtime dex cannot be re-encrypted without a dex rewriter |
 | AES-256-GCM resources + HKDF-SHA256 + unique IV | **Yes** | `Seal` already exists for the design blob. Extend it: HKDF-SHA256 from a Keystore-held master secret, random 96-bit IV per build, the IV written into the manifest metadata |
 | Signature/binary hash pinning, debug/root/hook detection | **Partly** | The runtime dex is ours, so the built app can check its own signature against the one recorded at build time, refuse to run under `adb`-attached debuggers, and look for su/Magisk paths and known hooking libraries. It cannot detect a repackaged APK that was re-signed with a *different* key unless the expected certificate is baked in — which it is, at build time |
