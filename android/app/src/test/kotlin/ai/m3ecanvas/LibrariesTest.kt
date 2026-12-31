@@ -20,9 +20,19 @@ class LibrariesTest {
     }
 
     @Test
+    fun aCoordinateExportsItsOwnDependencyLine() {
+        val root = exported(
+            PantryFixture.design(Lang.En).copy(libraries = listOf("io.coil-kt.coil3:coil-compose:3.0.4")),
+        )
+        val gradle = File(root, "app/build.gradle.kts").readText()
+        assertTrue("the coordinate becomes an implementation line",
+            gradle.contains("implementation(\"io.coil-kt.coil3:coil-compose:3.0.4\")"))
+    }
+
+    @Test
     fun everyLibraryInTheCatalogueSaysWhatItAdds() {
-        assertTrue("five libraries", Libraries.ALL.size == 5)
-        Libraries.ALL.forEach { spec ->
+        assertTrue("five legacy rows", Libraries.LEGACY.size == 5)
+        Libraries.LEGACY.forEach { spec ->
             assertTrue("${spec.id} has a name", spec.name.isNotBlank())
             assertTrue("${spec.id} explains itself", spec.adds.length > 20)
             assertTrue("${spec.id} brings code", spec.dependencies.isNotEmpty())

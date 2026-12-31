@@ -509,6 +509,20 @@ internal object zhStrings {
         "Android refused to start it." to "Android 拒绝启动它。",
         "Libraries" to "库",
         "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "所选库会写入你导出的项目。这台手机自行组装的 APK 无法合并 SDK，因此它会在构建日志里说明，而不是假装可以。",
+        "Search Google Maven and Maven Central" to "搜索 Google Maven 与 Maven Central",
+        "Added" to "已添加",
+        "Results" to "结果",
+        "Nothing found — try another word." to "没有找到 — 换个词试试。",
+        "Pick a version first." to "请先选择版本。",
+        "Added to the project." to "已添加到项目。",
+        "Removed from the project." to "已从项目移除。",
+        "Updated to the newest version." to "已更新到最新版本。",
+        "Configure" to "配置",
+        "Update" to "更新",
+        "Remove" to "移除",
+        "Example" to "示例",
+        "Size" to "大小",
+        "Version" to "版本",
     )
 
     operator fun get(en: String): String? = all[en]

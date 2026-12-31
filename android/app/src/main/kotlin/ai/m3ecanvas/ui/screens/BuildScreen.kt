@@ -259,31 +259,6 @@ fun BuildScreen(model: AppModel) {
                         )
                     }
 
-                    SectionTitle(s.libraries)
-                    Text(
-                        s.librariesNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ai.m3ecanvas.core.Libraries.ALL.forEach { spec ->
-                        val on = spec.id in (doc?.libraries ?: emptyList())
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .clickable { model.toggleLibrary(spec.id) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(spec.name, style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    spec.adds,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(checked = on, onCheckedChange = null)
-                        }
-                    }
-
                     SectionTitle(s.protectTitle)
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)

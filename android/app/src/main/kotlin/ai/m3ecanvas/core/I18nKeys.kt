@@ -2,6 +2,20 @@ package ai.m3ecanvas.core
 
 /** Every English word the interface says, so a translation gap is found by a test rather than by a reader. */
 internal val usedEnglish: List<String> = listOf(
+    "Search Google Maven and Maven Central",
+    "Added",
+    "Results",
+    "Nothing found — try another word.",
+    "Pick a version first.",
+    "Added to the project.",
+    "Removed from the project.",
+    "Updated to the newest version.",
+    "Configure",
+    "Update",
+    "Remove",
+    "Example",
+    "Size",
+    "Version",
     "Libraries",
     "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending.",
     "Bannaa Studio",

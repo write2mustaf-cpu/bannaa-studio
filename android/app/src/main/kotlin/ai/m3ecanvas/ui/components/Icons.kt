@@ -1,6 +1,14 @@
 package ai.m3ecanvas.ui.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.AddCircle
@@ -195,6 +203,14 @@ object M3Icons {
             "linear_scale" to Icons.Filled.LinearScale,
             "local_florist" to Icons.Filled.LocalFlorist,
             "map" to Icons.Filled.Map,
+            "library_books" to Icons.Filled.LibraryBooks,
+            "widgets" to Icons.Filled.Widgets,
+            "cloud" to Icons.Filled.Cloud,
+            "storage" to Icons.Filled.Storage,
+            "analytics" to Icons.Filled.Analytics,
+            "campaign" to Icons.Filled.Campaign,
+            "hub" to Icons.Filled.Hub,
+            "bar_chart" to Icons.Filled.BarChart,
             "menu" to Icons.Filled.Menu,
             "menu_book" to Icons.Filled.MenuBook,
             "mic" to Icons.Filled.Mic,
