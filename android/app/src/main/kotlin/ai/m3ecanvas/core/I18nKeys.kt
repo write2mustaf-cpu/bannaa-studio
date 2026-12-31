@@ -2,6 +2,8 @@ package ai.m3ecanvas.core
 
 /** Every English word the interface says, so a translation gap is found by a test rather than by a reader. */
 internal val usedEnglish: List<String> = listOf(
+    "Libraries",
+    "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending.",
     "Bannaa Studio",
     "Sketch Material 3 Expressive screens, then turn them into an app",
     "How do you want to start?",

@@ -2,6 +2,7 @@ package ai.m3ecanvas.build
 
 import ai.m3ecanvas.core.Action
 import ai.m3ecanvas.core.Doc
+import ai.m3ecanvas.core.Libraries
 import ai.m3ecanvas.core.DocJson
 import ai.m3ecanvas.core.Frame
 import ai.m3ecanvas.core.Palette
@@ -34,6 +35,7 @@ object DesignSourceGen {
         val widths = estimatedWidths(doc.groups, theme.emphasized)
         val safeName = doc.title.trim().ifBlank { "design" }
         val applicationId = "ai.m3ecanvas.design." + slug(safeName)
+        val libs = Libraries.chosen(doc.libraries)
 
         File(root, "settings.gradle.kts").writeText(
             """
@@ -62,6 +64,8 @@ object DesignSourceGen {
                 id("com.android.application")
                 id("org.jetbrains.kotlin.android")
                 id("org.jetbrains.kotlin.plugin.compose")
+            ${libs.joinToString("") { it.plugins.joinToString("") { p -> "\n    $p" }}
+                .takeIf { it.isNotBlank() } ?: ""}
             }
 
             android {
@@ -102,6 +106,8 @@ object DesignSourceGen {
                 implementation("androidx.compose.foundation:foundation")
                 implementation("androidx.compose.material3:material3:1.4.0")
                 implementation("androidx.compose.material:material-icons-extended")
+            ${libs.joinToString("") { it.dependencies.joinToString("") { d -> "\n    $d" }}
+                .takeIf { it.isNotBlank() } ?: ""}
             }
             """.trimIndent(),
         )
@@ -122,6 +128,7 @@ object DesignSourceGen {
             """
             <?xml version="1.0" encoding="utf-8"?>
             <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            ${libs.flatMap { it.permissions }.distinct().joinToString("") { p -> "\n    <uses-permission android:name=\"$p\" />" }}
                 <application
                     android:allowBackup="true"
                     android:label="@string/app_name"
@@ -137,6 +144,7 @@ object DesignSourceGen {
                             <category android:name="android.intent.category.LAUNCHER" />
                         </intent-filter>
                     </activity>
+            ${libs.flatMap { it.metaData }.joinToString("") { m -> "\n        $m" }}
                 </application>
             </manifest>
             """.trimIndent(),
@@ -176,6 +184,9 @@ object DesignSourceGen {
             Build with `./gradlew assembleDebug` on a machine with the Android SDK, or from inside
             Bannaa Studio on a device that has the bundled toolchain.
 
+            ${if (libs.isEmpty()) "" else libs.joinToString("\n") { l ->
+                "* ${l.name} — ${l.adds}" + (l.assetFile?.let { " Put $it in app/." } ?: "")
+            } + "\n"}
             A release build shrinks with R8 in full mode and reads `app/proguard-rules.pro`. After
             `./gradlew assembleRelease` the name mapping lands in
             `app/build/outputs/mapping/release/mapping.txt` — keep it beside the APK, it is the only

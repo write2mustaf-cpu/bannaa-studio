@@ -302,6 +302,8 @@ data class Doc(
     val promptEdit: String? = null,
     val promptOptions: List<String>? = null,
     val theme: ThemeDoc? = null,
+    /** ids from [Libraries.ALL] the design asked for */
+    val libraries: List<String> = emptyList(),
 ) {
     val themeOrDefault: Theme get() = theme?.toTheme() ?: Theme.DEFAULT
 }

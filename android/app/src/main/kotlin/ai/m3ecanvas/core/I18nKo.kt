@@ -507,6 +507,8 @@ internal object koStrings {
         "Install it first: the installer has not reported success yet." to "먼저 설치하세요: 설치 관리자가 아직 성공을 보고하지 않았습니다.",
         "Installed, but it has no screen to open." to "설치되었지만 열 화면이 없습니다.",
         "Android refused to start it." to "Android가 실행을 거부했습니다.",
+        "Libraries" to "라이브러리",
+        "A library is written into the project you export. The APK this phone assembles cannot merge an SDK, and says so in the build log instead of pretending." to "선택한 라이브러리는 내보낸 프로젝트에 기록됩니다. 이 기기가 조립하는 APK는 SDK를 포함할 수 없으며, 그 사실을 빌드 로그에 그대로 적습니다.",
     )
 
     operator fun get(en: String): String? = all[en]

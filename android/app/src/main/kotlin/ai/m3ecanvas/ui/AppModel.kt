@@ -507,6 +507,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         flushWrites()
     }
 
+    /** adds or removes a library; the exported project and the build log both read this list */
+    fun toggleLibrary(id: String) = edit { d ->
+        d.copy(libraries = if (id in d.libraries) d.libraries - id else d.libraries + id)
+    }
+
     fun updateTheme(block: (Theme) -> Theme) {
         edit { d ->
             /* "both" means follow the phone, so it can never be on at the same time as "dark"; a panel
