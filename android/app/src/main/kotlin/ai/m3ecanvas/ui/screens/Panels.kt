@@ -629,12 +629,7 @@ private fun ShapeTab(model: AppModel, theme: Theme) {
 private fun TypeTab(model: AppModel, theme: Theme) {
     val s = model.strings
     FieldLabel(s.fontFamily)
-    listOf(
-        ai.m3ecanvas.core.FontKey.Roboto to "Roboto",
-        ai.m3ecanvas.core.FontKey.RobotoFlex to "Roboto Flex",
-        ai.m3ecanvas.core.FontKey.RobotoSerif to "Roboto Serif",
-        ai.m3ecanvas.core.FontKey.System to "System",
-    ).chunked(2).forEach { row ->
+    ai.m3ecanvas.core.FontKey.entries.map { it to ai.m3ecanvas.core.BundledFonts.labelOf(it) }.chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { (key, label) ->
                 Capsule(label, { model.updateTheme { it.copy(font = key) } }, selected = theme.font == key, modifier = Modifier.weight(1f))

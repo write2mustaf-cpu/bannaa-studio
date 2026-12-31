@@ -126,6 +126,27 @@ fun typographyOf(font: FontKey, emphasized: Boolean): Typography {
     val family = when (font) {
         FontKey.RobotoSerif -> FontFamily.Serif
         FontKey.System -> FontFamily.Default
+        FontKey.WorkSans -> BundledFamilies.WorkSans
+        FontKey.Lora -> BundledFamilies.Lora
+        FontKey.CrimsonPro -> BundledFamilies.CrimsonPro
+        FontKey.Bricolage -> BundledFamilies.Bricolage
+        FontKey.JetBrainsMono -> BundledFamilies.JetBrainsMono
+        FontKey.RedHatMono -> BundledFamilies.RedHatMono
+        FontKey.BigShoulders -> BundledFamilies.BigShoulders
+        FontKey.PlexSerif -> BundledFamilies.PlexSerif
+        FontKey.DMMono -> BundledFamilies.DMMono
+        FontKey.GeistMono -> BundledFamilies.GeistMono
+        FontKey.PlexMono -> BundledFamilies.PlexMono
+        FontKey.InstrumentSans -> BundledFamilies.InstrumentSans
+        FontKey.Outfit -> BundledFamilies.Outfit
+        FontKey.Jura -> BundledFamilies.Jura
+        FontKey.Gloock -> BundledFamilies.Gloock
+        FontKey.YoungSerif -> BundledFamilies.YoungSerif
+        FontKey.LibreBaskerville -> BundledFamilies.LibreBaskerville
+        FontKey.Italiana -> BundledFamilies.Italiana
+        FontKey.PoiretOne -> BundledFamilies.PoiretOne
+        FontKey.SmoochSans -> BundledFamilies.SmoochSans
+        FontKey.Tektur -> BundledFamilies.Tektur
         else -> FontFamily.SansSerif
     }
     val t = Typography()

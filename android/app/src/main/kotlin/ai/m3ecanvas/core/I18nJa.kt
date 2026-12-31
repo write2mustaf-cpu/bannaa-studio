@@ -37,6 +37,8 @@ internal object jaStrings {
     "Get started" to "はじめる",
     "Skip" to "スキップ",
     "Projects" to "プロジェクト",
+    "Ready templates" to "既製テンプレート",
+    "Start from a template" to "テンプレートから始める",
     "Project" to "プロジェクト",
     "Back" to "戻る",
     "Close" to "閉じる",

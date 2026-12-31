@@ -20,6 +20,8 @@ internal object zhStrings {
         "Get started" to "开始使用",
         "Skip" to "跳过",
         "Projects" to "项目",
+        "Ready templates" to "现成模板",
+        "Start from a template" to "从模板开始",
         "Project" to "项目",
         "Back" to "返回",
         "Close" to "关闭",

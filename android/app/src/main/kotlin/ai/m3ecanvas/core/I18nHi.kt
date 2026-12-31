@@ -37,6 +37,8 @@ internal object hiStrings {
     "Get started" to "शुरू करें",
     "Skip" to "छोड़ें",
     "Projects" to "प्रोजेक्ट",
+    "Ready templates" to "तैयार टेम्पलेट",
+    "Start from a template" to "टेम्पलेट से शुरू करें",
     "Project" to "प्रोजेक्ट",
     "Back" to "वापस",
     "Close" to "बंद करें",

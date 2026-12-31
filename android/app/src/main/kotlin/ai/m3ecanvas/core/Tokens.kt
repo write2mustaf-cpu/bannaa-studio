@@ -63,7 +63,12 @@ enum class Variant { Filled, Tonal, Elevated, Outlined, Text }
 
 enum class ShapeScale { Square, Rounded, Full }
 
-enum class FontKey { Roboto, RobotoFlex, RobotoSerif, System }
+/* the four the platform can be asked for, then the families the app ships itself */
+enum class FontKey {
+    Roboto, RobotoFlex, RobotoSerif, System,
+    WorkSans, Lora, CrimsonPro, Bricolage, JetBrainsMono, RedHatMono, BigShoulders, PlexSerif,
+    DMMono, GeistMono, PlexMono, InstrumentSans, Outfit, Jura, Gloock, YoungSerif, LibreBaskerville, Italiana, PoiretOne, SmoochSans, Tektur,
+}
 
 enum class MotionScheme { Standard, Expressive }
 

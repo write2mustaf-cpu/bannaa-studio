@@ -119,7 +119,10 @@ class SigningProviderTest {
                 .map { it.name to zip.getInputStream(it).readBytes() }
                 .toList()
         }
-        assertEquals("every dex must be a dex", entries.map { it.first }.sorted(), listOf("classes.dex", "classes2.dex", "classes3.dex"))
+        /* the runtime is minified, so how many dex it needs is an implementation detail; the names the
+           platform reads must simply be contiguous from classes.dex */
+        val names = entries.map { it.first }.sorted()
+        assertEquals("the dex names must be contiguous from classes.dex", listOf("classes.dex") + (2..names.size).map { "classes$it.dex" }, names)
         entries.forEach { (name, bytes) ->
             assertEquals("$name must start with the dex magic", "dex\n", String(bytes, 0, 4, Charsets.ISO_8859_1))
         }
