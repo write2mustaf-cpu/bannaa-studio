@@ -330,6 +330,24 @@ class Strings(val lang: Lang) {
     val aiDesignReady = t("A design is ready", "التصميم جاهز", "Дизайн готов")
     val aiUndoDesign = t("Undo", "تراجع", "Отменить")
 
+    /* ---------- the assistant, as a screen of its own ---------- */
+    val aiTitle = t("AI assistant", "مساعد الذكاء الاصطناعي", "Помощник ИИ")
+    val aiAgentTitle = t("AI coding agent", "وكيل البرمجة بالذكاء الاصطناعي", "ИИ-агент для кода")
+    val aiAgentBody = t(
+        "Describe the app you want, or ask for a change, and the screens are drawn for you.",
+        "صِف التطبيق الذي تريده أو اطلب تعديلاً، وتُرسم لك الشاشات.",
+        "Опишите приложение или изменение — экраны нарисуются сами.",
+    )
+    val aiAddKeyToStart = t("Add an API key to start chatting", "أضف مفتاح API لبدء الدردشة", "Добавьте ключ API, чтобы начать")
+    val aiAddKey = t("Add API key", "إضافة مفتاح API", "Добавить ключ API")
+    val aiAskMode = t("Ask", "سؤال", "Спросить")
+    val aiAskModeOn = t("Ask only — the design is not changed", "وضع السؤال — التصميم لا يتغيّر", "Только вопрос — дизайн не меняется")
+
+    /* ---------- the code editor's own chrome ---------- */
+    val codeLabel = t("Code", "الكود", "Код")
+    val editorSearch = t("Search in file", "بحث في الملف", "Поиск в файле")
+    val allOpenFiles = t("All open files", "كل الملفات المفتوحة", "Все открытые файлы")
+
     /* ---------- theme panel ---------- */
     val colors = t("Colors", "الألوان", "Цвета")
     val shape = t("Shape", "الأشكال", "Форма")
