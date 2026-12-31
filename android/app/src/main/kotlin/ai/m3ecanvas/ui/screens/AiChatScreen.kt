@@ -82,6 +82,7 @@ import ai.m3ecanvas.ui.editor.CodeText
 import ai.m3ecanvas.ui.editor.Token
 import ai.m3ecanvas.ui.editor.TokenKind
 import ai.m3ecanvas.ui.theme.EditorSkin
+import androidx.compose.foundation.layout.imePadding
 
 /** the assistant's face: the spark in a rounded square, the same mark the screen's head carries */
 @Composable
@@ -109,15 +110,16 @@ fun AiChatScreen(model: AppModel) {
     val provider = AiClient.provider(ai.provider)
     val configured = ai.key.isNotBlank() || !provider.needsKey
 
-    var input by remember { mutableStateOf("") }
     var askOnly by remember { mutableStateOf(false) }
     var providerMenu by remember { mutableStateOf(false) }
+    val input = model.chatDraft
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = EditorSkin.page,
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).background(EditorSkin.page)) {
+        /* the keyboard pushes the field up instead of covering the last message */
+        Column(Modifier.fillMaxSize().padding(pad).imePadding().background(EditorSkin.page)) {
             ChatHead(
                 title = s.aiTitle,
                 subtitle = if (configured) ai.model.ifBlank { provider.label } else s.providerUnsetHint,
@@ -135,7 +137,7 @@ fun AiChatScreen(model: AppModel) {
                 onKey = { model.go(Route.Settings) },
                 onNew = {
                     model.clearChat()
-                    input = ""
+                    model.chatDraft = ""
                 },
                 onClose = { model.go(if (model.doc != null) Route.Designer else Route.Projects) },
             )
@@ -150,7 +152,7 @@ fun AiChatScreen(model: AppModel) {
             }
             Composer(
                 value = input,
-                onValue = { input = it },
+                onValue = { model.chatDraft = it },
                 askOnly = askOnly,
                 onAskOff = { askOnly = false },
                 enabled = !model.aiBusy,
@@ -158,7 +160,7 @@ fun AiChatScreen(model: AppModel) {
                     val text = input.trim()
                     if (text.isNotEmpty()) {
                         model.sendChat(if (askOnly) askPrefix + text else text)
-                        input = ""
+                        model.chatDraft = ""
                     }
                 },
             )
