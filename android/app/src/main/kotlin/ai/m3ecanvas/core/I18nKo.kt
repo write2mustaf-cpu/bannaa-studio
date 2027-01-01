@@ -3,6 +3,8 @@ package ai.m3ecanvas.core
 /** The Korean interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object koStrings {
     val all: Map<String, String> = mapOf(
+    "Spacer" to "여백",
+    "Accordion" to "아코디언",
     "Rating" to "평점",
     "Quantity" to "수량",
     "Loading Placeholder" to "불러오는 자리",

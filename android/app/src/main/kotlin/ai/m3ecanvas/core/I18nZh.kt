@@ -3,6 +3,8 @@ package ai.m3ecanvas.core
 /** The Simplified Chinese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object zhStrings {
     val all: Map<String, String> = mapOf(
+    "Spacer" to "空隙",
+    "Accordion" to "折叠面板",
     "Rating" to "评分",
     "Quantity" to "数量",
     "Loading Placeholder" to "加载占位",

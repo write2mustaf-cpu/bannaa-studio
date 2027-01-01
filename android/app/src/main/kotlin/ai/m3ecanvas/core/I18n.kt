@@ -791,6 +791,7 @@ class Strings(val lang: Lang) {
         Kind.SplitButton to "Split Button", Kind.FabMenu to "FAB Menu", Kind.Toolbar to "Toolbar", Kind.Tabs to "Tabs",
         Kind.Radio to "Radio Button", Kind.Carousel to "Carousel", Kind.DatePicker to "Date Picker", Kind.TimePicker to "Time Picker",
         Kind.Rating to "Rating", Kind.Quantity to "Quantity", Kind.Skeleton to "Loading Placeholder",
+        Kind.Spacer to "Spacer", Kind.Accordion to "Accordion",
     )
 
     private val kindLabels: Map<Kind, String>

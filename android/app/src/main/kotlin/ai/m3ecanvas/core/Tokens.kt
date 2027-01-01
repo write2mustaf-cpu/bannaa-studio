@@ -85,7 +85,8 @@ enum class Kind(val specName: String) {
     LoadingIndicator("loadingIndicator"), LinearProgress("linearProgress"), CircularProgress("circularProgress"),
     SplitButton("splitButton"), FabMenu("fabMenu"), Toolbar("toolbar"), Tabs("tabs"), Radio("radio"),
     Carousel("carousel"), DatePicker("datePicker"), TimePicker("timePicker"),
-    Rating("rating"), Quantity("quantity"), Skeleton("skeleton");
+    Rating("rating"), Quantity("quantity"), Skeleton("skeleton"),
+    Spacer("spacer"), Accordion("accordion");
 
     companion object {
         fun fromKey(key: String): Kind? = entries.firstOrNull { it.specName == key }
@@ -410,12 +411,16 @@ val KIND_SPEC: Map<Kind, KindSpec> = mapOf(
         hasValue = true, defLabel = "الكمية", defIcon = "add"),
     Kind.Skeleton to KindSpec("Skeleton", "skeleton", Category.Progress, "view_agenda", 0, 72, 12, false, false, false, false,
         hasValue = true),
+    Kind.Spacer to KindSpec("Spacer", "spacer", Category.Containment, "space_bar", 0, 16, 0, false, false, false, false,
+        size2 = SizeSpec(8, 200, 8, listOf(8, 12, 16, 24), "height")),
+    Kind.Accordion to KindSpec("Accordion", "accordion", Category.Containment, "expand_more", 0, 104, 12, false, true, true, true,
+        hasChecked = true, hasTabs = true, defLabel = "تفاصيل الطلب", defSupporting = "الشحن والتغليف", defIcon = "expand_more"),
 )
 
 val KIND_ORDER: List<Kind> = listOf(
     Kind.Button, Kind.IconButton, Kind.Fab, Kind.ExtendedFab, Kind.SplitButton, Kind.FabMenu, Kind.Chip,
     Kind.TopAppBar, Kind.BottomNav, Kind.NavRail, Kind.Toolbar, Kind.Tabs, Kind.SearchBar,
-    Kind.Card, Kind.ListItem, Kind.Box, Kind.BottomSheet, Kind.Dialog, Kind.Snackbar,
+    Kind.Card, Kind.ListItem, Kind.Box, Kind.BottomSheet, Kind.Dialog, Kind.Snackbar, Kind.Accordion, Kind.Spacer,
     Kind.TextField, Kind.Select, Kind.Switch, Kind.Checkbox, Kind.Radio, Kind.Slider, Kind.Rating, Kind.Quantity,
     Kind.DatePicker, Kind.TimePicker,
     Kind.Text, Kind.Image, Kind.Carousel, Kind.Camera, Kind.Map, Kind.Divider,

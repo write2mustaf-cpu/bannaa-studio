@@ -243,6 +243,68 @@ fun PartView(
                 }
             }
 
+            /* empty space is a part: it keeps its height in the document and draws nothing */
+            Kind.Spacer -> Box(Modifier.fillMaxSize())
+
+            Kind.Accordion -> {
+                val open = item.checked
+                val rows = item.tabs.ifEmpty {
+                    listOf(
+                        ai.m3ecanvas.core.NavTab(label = "الشحن", icon = "local_shipping"),
+                        ai.m3ecanvas.core.NavTab(label = "الإرجاع", icon = "undo"),
+                    )
+                }
+                Column(Modifier.fillMaxSize().padding(vertical = 2.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 12.dp)
+                            .noRippleClick { onToggle?.invoke(!open) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (item.icon != null) {
+                            Icon(M3Icons.of(item.icon), null, Modifier.size(20.dp), tint = p.onSurfaceVariant.toColor())
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                item.label.ifBlank { strings.kindLabel(Kind.Accordion) ?: "Accordion" },
+                                fontSize = 14.sp,
+                                color = p.onSurface.toColor(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            item.supporting?.let {
+                                Text(it, fontSize = 12.sp, color = p.onSurfaceVariant.toColor(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        Icon(
+                            M3Icons.of(if (open) "expand_less" else "expand_more"),
+                            null,
+                            Modifier.size(20.dp),
+                            tint = p.onSurfaceVariant.toColor(),
+                        )
+                    }
+                    if (open) {
+                        rows.forEach { row ->
+                            Row(
+                                Modifier.fillMaxWidth().height(44.dp).padding(start = 44.dp, end = 12.dp)
+                                    .noRippleClick { onTab?.invoke(rows.indexOf(row)) },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    row.label,
+                                    fontSize = 13.sp,
+                                    color = p.onSurfaceVariant.toColor(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(M3Icons.of("chevron_right"), null, Modifier.size(16.dp), tint = p.outlineVariant.toColor())
+                            }
+                        }
+                    }
+                }
+            }
+
             Kind.Divider -> Box(Modifier.fillMaxWidth().height(1.dp).background(p.outlineVariant.toColor()))
 
             Kind.Button -> {
