@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Simplified Chinese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object zhStrings {
     val all: Map<String, String> = mapOf(
+    "Voice input is not available on this device." to "此设备不支持语音输入。",
+    "That file has no readable text." to "该文件没有可读文本。",
+    "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "服务器返回的不是 JSON。请检查接口地址：通常以 /v1 结尾。",
+    "The provider did not answer before the timeout. Raise the timeout or check the endpoint." to "提供方在超时前没有响应。请延长超时或检查接口地址。",
+    "The change was undone" to "已撤销更改",
+    "Regenerate" to "重新生成",
+    "Edit" to "编辑",
+    "Attach" to "附件",
+    "Dictate" to "语音输入",
+    "How can I help?" to "我能帮什么？",
+    "Retries" to "重试次数",
+    "Fallback model" to "备用模型",
+    "Not tested" to "未测试",
+    "Gemini agents such as antigravity use the Interactions API, not chat. Pick a chat model such as gemini-2.5-flash." to "antigravity 等 Gemini 代理使用 Interactions API 而非聊天。请选择 gemini-2.5-flash 等聊天模型。",
+    "Status code" to "状态码",
     "This model does not support the current way of chatting. Please choose a compatible model to continue." to "此模型不支持当前的聊天方式。请选择兼容的模型继续。",
     "Change model" to "更换模型",
     "The model returned nothing. Try again, or choose another model." to "模型没有返回内容。请重试或选择其他模型。",

@@ -48,6 +48,10 @@ data class AiAdvanced(
     val timeoutSeconds: Int = 90,
     val stream: Boolean = false,
     val systemPrompt: String = "",
+    /** how many extra attempts a dropped socket, a rate limit or a provider hiccup gets */
+    val retries: Int = 1,
+    /** asked instead when the chosen model is refused or the provider is busy */
+    val fallbackModel: String = "",
 )
 
 data class AiSettings(
@@ -221,6 +225,8 @@ class Store(context: Context) {
                 timeoutSeconds = prefs.getInt("ai.timeout", 90),
                 stream = prefs.getBoolean("ai.stream", false),
                 systemPrompt = prefs.getString("ai.system", "") ?: "",
+                retries = prefs.getInt("ai.retries", 1),
+                fallbackModel = prefs.getString("ai.fallback", "") ?: "",
             ),
             saved = savedAiConfigs(),
             favorites = savedFavorites(),
@@ -257,6 +263,8 @@ class Store(context: Context) {
             putInt("ai.timeout", s.ai.advanced.timeoutSeconds)
             putBoolean("ai.stream", s.ai.advanced.stream)
             putString("ai.system", s.ai.advanced.systemPrompt)
+            putInt("ai.retries", s.ai.advanced.retries)
+            putString("ai.fallback", s.ai.advanced.fallbackModel)
             s.ai.saved.forEach { (key, c) ->
                 putString("ai.$key.baseUrl", c.baseUrl)
                 putString("ai.$key.model", c.model)

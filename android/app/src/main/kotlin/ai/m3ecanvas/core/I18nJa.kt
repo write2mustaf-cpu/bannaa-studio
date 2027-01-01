@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Japanese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object jaStrings {
     val all: Map<String, String> = mapOf(
+    "Voice input is not available on this device." to "この端末では音声入力が使えません。",
+    "That file has no readable text." to "そのファイルに読めるテキストがありません。",
+    "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "サーバーが JSON 以外を返しました。エンドポイントを確認してください（通常は /v1 で終わります）。",
+    "The provider did not answer before the timeout. Raise the timeout or check the endpoint." to "プロバイダーがタイムアウトまでに応答しませんでした。タイムアウトを延ばすか、エンドポイントを確認してください。",
+    "The change was undone" to "変更を取り消しました",
+    "Regenerate" to "再生成",
+    "Edit" to "編集",
+    "Attach" to "添付",
+    "Dictate" to "音声入力",
+    "How can I help?" to "何をお手伝いしましょうか？",
+    "Retries" to "再試行",
+    "Fallback model" to "予備モデル",
+    "Not tested" to "未確認",
+    "Gemini agents such as antigravity use the Interactions API, not chat. Pick a chat model such as gemini-2.5-flash." to "antigravity などの Gemini エージェントはチャットではなく Interactions API を使います。gemini-2.5-flash などのチャットモデルを選んでください。",
+    "Status code" to "ステータスコード",
     "This model does not support the current way of chatting. Please choose a compatible model to continue." to "このモデルは現在のチャット方式に対応していません。互換性のあるモデルを選んでください。",
     "Change model" to "モデルを変更",
     "The model returned nothing. Try again, or choose another model." to "モデルから応答がありません。再試行するか別のモデルを選んでください。",

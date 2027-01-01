@@ -171,16 +171,22 @@ fun DesignerScreen(model: AppModel) {
             /* the exit stands alone on the start edge, 12dp from it; the five tools sit together on the
                far edge, so a right-to-left interface reads: more, download, play, redo, undo, gap, exit */
             Row(
-                Modifier.fillMaxWidth().padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconBtn(
-                    M3Icons.of("logout"), s.exit, { model.exitToProjects() },
-                    modifier = Modifier.testTag("designer-exit"),
-                    container = MaterialTheme.colorScheme.primaryContainer,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
+                /* the way out is pinned to the physical right edge: first in a right-to-left row,
+                   last in a left-to-right one, so the thumb finds it in the same place either way */
+                val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+                    androidx.compose.ui.unit.LayoutDirection.Rtl
+                if (rtl) {
+                    IconBtn(
+                        M3Icons.of("logout"), s.exit, { model.exitToProjects() },
+                        modifier = Modifier.testTag("designer-exit"),
+                        container = MaterialTheme.colorScheme.primaryContainer,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 IconBtn(M3Icons.of("undo"), s.undo, { model.undo() }, enabled = model.canUndo)
                 IconBtn(M3Icons.of("redo"), s.redo, { model.redo() }, enabled = model.canRedo)
@@ -196,8 +202,15 @@ fun DesignerScreen(model: AppModel) {
                         MenuRow(s.projects, M3Icons.of("folder")) { moreMenu = false; model.exitToProjects() }
                         MenuRow(s.export, M3Icons.of("share")) { moreMenu = false; exportProject() }
                         MenuRow(s.codeEditor, M3Icons.of("code")) { moreMenu = false; model.openCode() }
-                        MenuRow(s.libraries, M3Icons.of("library_books")) { moreMenu = false; model.go(Route.Libraries) }
                     }
+                }
+                if (!rtl) {
+                    IconBtn(
+                        M3Icons.of("logout"), s.exit, { model.exitToProjects() },
+                        modifier = Modifier.testTag("designer-exit"),
+                        container = MaterialTheme.colorScheme.primaryContainer,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
                 }
             }
         },

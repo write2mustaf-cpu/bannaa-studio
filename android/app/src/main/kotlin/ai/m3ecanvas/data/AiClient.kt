@@ -113,6 +113,12 @@ class AiClient {
 
     data class Message(val role: String, val text: String)
 
+    /** the body arrived but is not the JSON the protocol promises (an HTML page, a plain sentence) */
+    private fun parseObject(text: String, model: String): JSONObject =
+        runCatching { JSONObject(text) }.getOrElse {
+            throw ProviderError(0, "notjson", text.trim().take(2000), model)
+        }
+
     private fun trim(u: String) = u.trim().trimEnd('/')
 
 
@@ -227,7 +233,7 @@ class AiClient {
     /** the text out of a completed (non-streamed) answer */
     private fun answer(s: AiSettings, text: String): String =
         if (provider(s.provider).kind == Kind.Anthropic) {
-            val j = JSONObject(text)
+            val j = parseObject(text, s.model)
             if (j.optString("stop_reason") == "refusal") throw IllegalStateException("refusal")
             val content = j.optJSONArray("content") ?: JSONArray()
             buildString {
@@ -237,7 +243,7 @@ class AiClient {
                 }
             }
         } else {
-            JSONObject(text).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+            parseObject(text, s.model).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
         }
 
     suspend fun complete(s: AiSettings, system: String, user: String, maxTokens: Int = 0): String = withContext(Dispatchers.IO) {
@@ -281,19 +287,41 @@ class AiClient {
         tools: List<ToolSpec>,
         onDelta: ((String) -> Unit)? = null,
     ): Turn = withContext(Dispatchers.IO) {
+        try {
+            turnOnce(s, system, messages, tools, onDelta)
+        } catch (e: ProviderError) {
+            val spare = s.advanced.fallbackModel.trim()
+            if (spare.isBlank() || spare == s.model || !ModelCompat.isChatModel(spare)) throw e
+            val modelBroke = e.code == 0 || ModelCompat.isModelRejection(e.code, e.body)
+            val overloaded = e.code == 429 || e.code >= 500
+            if (!modelBroke && !overloaded) throw e
+            turnOnce(s.copy(model = spare), system, messages, tools, onDelta)
+        }
+    }
+
+    /** one turn, with the retries the settings allow for the failures a second attempt can cure */
+    private fun turnOnce(
+        s: AiSettings,
+        system: String,
+        messages: List<Message>,
+        tools: List<ToolSpec>,
+        onDelta: ((String) -> Unit)? = null,
+    ): Turn {
         if (s.model.isBlank()) throw IllegalStateException("model")
         if (!ModelCompat.isChatModel(s.model)) throw ProviderError(0, "agent", s.model, s.model)
         val base = trim(s.baseUrl)
         if (base.isBlank()) throw IllegalStateException("endpoint")
         if (!isSecure(base)) throw IllegalStateException("insecure")
         val headers = if (provider(s.provider).kind == Kind.Anthropic) anthropicHeaders(s) else openAiHeaders(s)
-        val text = try {
-            post(endpoint(s), bodies(s, system, messages, tools), headers, s.advanced.timeoutSeconds)
-        } catch (e: IllegalStateException) {
-            throw asProviderError(e.message.orEmpty(), s.model)
+        val text = retrying(s.advanced.retries) {
+            try {
+                post(endpoint(s), bodies(s, system, messages, tools), headers, s.advanced.timeoutSeconds)
+            } catch (e: IllegalStateException) {
+                throw asProviderError(e.message.orEmpty(), s.model)
+            }
         }
-        val json = JSONObject(text)
-        if (provider(s.provider).kind == Kind.Anthropic) {
+        val json = parseObject(text, s.model)
+        return if (provider(s.provider).kind == Kind.Anthropic) {
             val content = json.optJSONArray("content") ?: JSONArray()
             val words = StringBuilder()
             val calls = mutableListOf<ToolInvocation>()
@@ -314,6 +342,23 @@ class AiClient {
                 }
             }.orEmpty()
             Turn(message?.optString("content").orEmpty(), calls)
+        }
+    }
+
+    /** a second attempt is worth making for a dropped socket, a rate limit, or a provider hiccup */
+    private fun <T> retrying(times: Int, block: () -> T): T {
+        var left = times.coerceIn(0, 5)
+        var last: Exception? = null
+        while (true) {
+            try {
+                return block()
+            } catch (e: Exception) {
+                val curable = e is java.io.IOException || (e is ProviderError && (e.code == 429 || e.code >= 500))
+                if (!curable || left <= 0) throw e
+                left--
+                last = e
+                Thread.sleep(500L * (times.coerceIn(0, 5) - left))
+            }
         }
     }
 

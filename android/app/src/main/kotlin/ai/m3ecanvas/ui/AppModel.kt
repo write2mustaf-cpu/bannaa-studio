@@ -37,6 +37,7 @@ import ai.m3ecanvas.core.tidyFrame
 import ai.m3ecanvas.core.uid
 import ai.m3ecanvas.data.AiSettings
 import ai.m3ecanvas.data.BuildSettings
+import ai.m3ecanvas.data.ConnResult
 import ai.m3ecanvas.data.AppSettings
 import ai.m3ecanvas.data.ProjectMeta
 import ai.m3ecanvas.data.Store
@@ -1022,6 +1023,43 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
     /* ---------- the assistant ---------- */
     var chat by mutableStateOf(listOf<ChatMessage>())
 
+    /** what a connection test vouched for, by provider key: "connected" is earned, never assumed */
+    data class Checked(val result: ConnResult, val fingerprint: String)
+
+    var aiChecks by mutableStateOf<Map<String, Checked>>(emptyMap())
+        private set
+
+    /** the endpoint and model a check was run against; a changed setting makes the check stale */
+    fun aiFingerprint(ai: AiSettings) = ai.baseUrl.trim() + "|" + ai.model.trim()
+
+    /** the last test for that provider, but only while it still describes the settings in front of us */
+    fun aiCheck(providerKey: String, ai: AiSettings): ConnResult? =
+        aiChecks[providerKey]?.takeIf { it.fingerprint == aiFingerprint(ai) }?.result
+
+    var aiTesting by mutableStateOf<String?>(null)
+        private set
+
+    /** one short round trip; the result carries the provider's own status and words */
+    fun testConnection() {
+        val ai = settings.ai
+        val key = ai.provider
+        if (aiTesting != null) return
+        aiTesting = key
+        viewModelScope.launch {
+            val r = runCatching { client.test(ai) }.getOrElse {
+                ConnResult(false, 0, it.message ?: it::class.java.simpleName)
+            }
+            aiChecks = aiChecks + (key to Checked(r, aiFingerprint(ai)))
+            aiTesting = null
+        }
+    }
+
+    /** the last design the assistant applied, kept whole so it can be put back */
+    data class AppliedDesign(val projectId: String?, val before: Doc?, val messageId: String)
+
+    var lastApplied by mutableStateOf<AppliedDesign?>(null)
+        private set
+
     /** what is typed but not sent: it survives closing the conversation */
     var chatDraft by mutableStateOf("")
 
@@ -1106,6 +1144,8 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
     private fun describeFailure(e: Exception): Pair<String, String> {
         if (e is ProviderError) {
             val words = when {
+                e.detail == "notjson" -> strings.aiNotJson
+                e.detail == "agent" -> strings.aiModelNotCompatible
                 e.code == 0 -> strings.aiModelNotCompatible
                 ModelCompat.isModelRejection(e.code, e.body) -> strings.aiModelNotCompatible
                 e.code == 401 || e.code == 403 -> strings.aiBadKey
@@ -1121,7 +1161,9 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
             "endpoint" -> strings.aiNoEndpoint
             "insecure" -> strings.aiInsecure
             "agent" -> strings.aiModelNotCompatible
-            else -> raw.ifBlank { strings.connectionFailed }
+            "notjson" -> strings.aiNotJson
+            else -> if (e is java.net.SocketTimeoutException) strings.aiTimeout
+            else raw.ifBlank { strings.connectionFailed }
         }
         return words to raw
     }
@@ -1247,10 +1289,13 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
 
     fun applyChatDesign(message: ChatMessage) {
         val d = message.design ?: return
+        val before = doc
+        val projectId = meta?.id
         if (doc == null) {
             val m = store.create(d, d.title.ifBlank { strings.untitledProject })
             refresh()
             open(m.id)
+            lastApplied = AppliedDesign(m.id, null, message.id)
         } else {
             val merged = d.copy(
                 title = doc?.title?.takeIf { it.isNotBlank() } ?: d.title,
@@ -1258,8 +1303,69 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
                 theme = d.theme ?: doc?.theme,
             )
             replaceDoc(merged)
+            lastApplied = AppliedDesign(projectId, before, message.id)
         }
-        chat = chat.map { if (it === message) it.copy(applied = true) else it }
+        chat = chat.map { if (it.id == message.id) it.copy(applied = true) else it }
         route = Route.Designer
+    }
+
+    /** puts the document back as it was before the last apply, or takes away the project it created */
+    fun undoAppliedDesign() {
+        val a = lastApplied ?: return
+        val back = a.before
+        if (back == null) {
+            a.projectId?.let { store.remove(it) }
+            refresh()
+            route = Route.Projects
+        } else {
+            a.projectId?.let { if (meta?.id != it) open(it) }
+            replaceDoc(back)
+            route = Route.Designer
+        }
+        chat = chat.map { if (it.id == a.messageId) it.copy(applied = false) else it }
+        lastApplied = null
+        notice = strings.aiUndone
+    }
+
+    fun canUndo(id: String) = lastApplied?.messageId == id
+
+    /** what the design will do to the open project, in the fewest words that are still true */
+    fun designDiff(message: ChatMessage): List<String> {
+        val next = message.design ?: return emptyList()
+        val now = doc
+        val out = mutableListOf<String>()
+        if (now == null) {
+            out += "＋ " + strings.screensMany(next.frames.size)
+            out += "＋ " + next.paletteKey
+            return out
+        }
+        val had = now.frames.map { it.name.trim() }
+        val will = next.frames.map { it.name.trim() }
+        will.filter { it.isNotBlank() && it !in had && !had.contains(it) }.take(6).forEach { out += "＋ " + it }
+        had.distinct().filter { it.isNotBlank() && it !in will }.take(6).forEach { out += "－ " + it }
+        if (now.paletteKey != next.paletteKey) out += now.paletteKey + " → " + next.paletteKey
+        val oldCount = now.frames.size to now.groups.size
+        val newCount = next.frames.size to next.groups.size
+        if (oldCount != newCount) out += "▦ " + oldCount.second + " → " + newCount.second
+        return out
+    }
+
+    /** asks the same question again, replacing the answer it produced */
+    fun regenerate(message: ChatMessage) {
+        if (aiBusy) return
+        val at = chat.indexOfFirst { it.id == message.id }
+        if (at < 0) return
+        val asked = chat.take(at).lastOrNull { it.role == "user" } ?: return
+        chat = chat.take(chat.indexOfFirst { it.id == asked.id })
+        sendChat(asked.text)
+    }
+
+    /** takes a question back into the field, with everything after it, so it can be said differently */
+    fun editChatMessage(message: ChatMessage) {
+        if (aiBusy) return
+        val at = chat.indexOfFirst { it.id == message.id }
+        if (at < 0) return
+        chatDraft = message.text
+        chat = chat.take(at)
     }
 }

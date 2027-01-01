@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Hindi interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object hiStrings {
     val all: Map<String, String> = mapOf(
+    "Voice input is not available on this device." to "इस डिवाइस पर वॉइस इनपुट उपलब्ध नहीं है।",
+    "That file has no readable text." to "उस फ़ाइल में पढ़ने योग्य पाठ नहीं है।",
+    "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "सर्वर ने JSON के अलावा कुछ भेजा। एंडपॉइंट जाँचें: वह आमतौर पर /v1 पर समाप्त होता है।",
+    "The provider did not answer before the timeout. Raise the timeout or check the endpoint." to "प्रदाता ने समय-सीमा से पहले उत्तर नहीं दिया। समय-सीमा बढ़ाएँ या एंडपॉइंट जाँचें।",
+    "The change was undone" to "बदलाव पूर्ववत किया गया",
+    "Regenerate" to "फिर से बनाएँ",
+    "Edit" to "संपादित करें",
+    "Attach" to "संलग्न करें",
+    "Dictate" to "बोलकर लिखें",
+    "How can I help?" to "मैं कैसे मदद करूँ?",
+    "Retries" to "पुनः प्रयास",
+    "Fallback model" to "वैकल्पिक मॉडल",
+    "Not tested" to "जाँचा नहीं गया",
+    "Gemini agents such as antigravity use the Interactions API, not chat. Pick a chat model such as gemini-2.5-flash." to "antigravity जैसे Gemini एजेंट Interactions API उपयोग करते हैं, चैट नहीं। gemini-2.5-flash जैसा चैट मॉडल चुनें।",
+    "Status code" to "स्टेटस कोड",
     "This model does not support the current way of chatting. Please choose a compatible model to continue." to "यह मॉडल बातचीत का मौजूदा तरीका नहीं संभालता। कृपया संगत मॉडल चुनें।",
     "Change model" to "मॉडल बदलें",
     "The model returned nothing. Try again, or choose another model." to "मॉडल ने कुछ नहीं लौटाया। पुनः प्रयास करें या दूसरा मॉडल चुनें।",

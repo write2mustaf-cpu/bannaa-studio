@@ -5,7 +5,13 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +43,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -118,7 +126,23 @@ fun AiChatScreen(model: AppModel) {
     var askOnly by remember { mutableStateOf(false) }
     var providerMenu by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
     val input = model.chatDraft
+    val context = LocalContext.current
+
+    /* the microphone: the system recogniser's own words into the field, or a plain refusal */
+    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val said = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!said.isNullOrBlank()) model.chatDraft = (model.chatDraft + " " + said).trim()
+    }
+    val attach = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+        }.getOrNull()
+        if (text.isNullOrBlank()) model.announce(s.aiFileUnreadable)
+        else model.chatDraft = (model.chatDraft + "\n\n" + text.trim().take(20_000)).trim()
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -131,8 +155,6 @@ fun AiChatScreen(model: AppModel) {
                 subtitle = if (configured) ai.model.ifBlank { provider.label } else s.providerUnsetHint,
                 provider = provider,
                 configured = configured,
-                askOnly = askOnly,
-                onAsk = { askOnly = !askOnly },
                 onProvider = { providerMenu = true },
                 providerMenu = providerMenu,
                 onDismissProvider = { providerMenu = false },
@@ -147,8 +169,16 @@ fun AiChatScreen(model: AppModel) {
                     model.chatDraft = ""
                 },
                 onHistory = { history = true },
+                onSaved = { saved = true },
                 onClose = { model.go(if (model.doc != null) Route.Designer else Route.Projects) },
             )
+            if (saved) {
+                SavedDesignsSheet(
+                    model = model,
+                    onDismiss = { saved = false },
+                    onApplied = { saved = false },
+                )
+            }
             if (history) {
                 ChatHistorySheet(
                     model = model,
@@ -172,7 +202,6 @@ fun AiChatScreen(model: AppModel) {
                 value = input,
                 onValue = { model.chatDraft = it },
                 askOnly = askOnly,
-                onAskOff = { askOnly = false },
                 enabled = !model.aiBusy,
                 onSend = {
                     val text = input.trim()
@@ -182,6 +211,18 @@ fun AiChatScreen(model: AppModel) {
                     }
                 },
                 onStop = { model.stopChat() },
+                onToggleAsk = { askOnly = !askOnly },
+                onAttach = { attach.launch("text/*") },
+                onDictate = {
+                    val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, s.aiDictate)
+                    try {
+                        dictate.launch(ask)
+                    } catch (e: ActivityNotFoundException) {
+                        model.announce(s.aiVoiceUnavailable)
+                    }
+                },
             )
         }
     }
@@ -238,7 +279,6 @@ fun AiPanel(model: AppModel, embedded: Boolean = true) {
             value = input,
             onValue = { input = it },
             askOnly = false,
-            onAskOff = {},
             enabled = !model.aiBusy,
             onSend = {
                 val text = input.trim()
@@ -248,13 +288,16 @@ fun AiPanel(model: AppModel, embedded: Boolean = true) {
                 }
             },
             onStop = { model.stopChat() },
+            onAttach = {},
+            onDictate = {},
         )
     }
 }
 
 /**
- * The head, in two rows: the way out beside the title, then the three things a conversation needs.
- * Nothing has a fixed width, so a narrow screen wraps the title instead of cutting it.
+ * One row, as asked: the way out, the model in use, then new chat, history, saved and the key.
+ * The model capsule takes whatever width the screen leaves and ellipsizes there, so no button is
+ * ever pushed off the edge; the whole name is in the sheet the capsule opens.
  */
 @Composable
 private fun ChatHead(
@@ -262,8 +305,6 @@ private fun ChatHead(
     subtitle: String,
     provider: Provider,
     configured: Boolean,
-    askOnly: Boolean,
-    onAsk: () -> Unit,
     onProvider: () -> Unit,
     providerMenu: Boolean,
     onDismissProvider: () -> Unit,
@@ -271,87 +312,50 @@ private fun ChatHead(
     onKey: () -> Unit,
     onNew: () -> Unit,
     onHistory: () -> Unit,
+    onSaved: () -> Unit,
     onClose: () -> Unit,
 ) {
     val s = ai.m3ecanvas.ui.theme.LocalStrings.current
-    Column(
-        Modifier.fillMaxWidth().background(AiSkin.bar).padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxWidth().background(AiSkin.bar)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             ChatAction(M3Icons.of("close"), s.close, onClose)
-            Spacer(Modifier.width(10.dp))
-            /* the title lives in its own capsule, with the model under it, and wraps when narrow */
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(AiSkin.page)
-                    .clickable(onClick = onProvider)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            Row(
+                Modifier.weight(1f).padding(horizontal = 2.dp).heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(24.dp)).background(AiSkin.page)
+                    .clickable(onClick = onProvider).padding(start = 10.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    title,
-                    style = TextStyle(fontSize = 15.sp, color = AiSkin.ink, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ProviderLogo(provider.key, provider.label, 14.dp)
-                    Spacer(Modifier.width(5.dp))
+                ProviderLogo(provider.key, provider.label, 18.dp)
+                Spacer(Modifier.width(6.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = TextStyle(fontSize = 13.sp, color = AiSkin.ink, fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                         subtitle,
-                        style = TextStyle(fontSize = 11.sp, color = AiSkin.muted, lineHeight = 15.sp),
-                        maxLines = 2,
+                        style = TextStyle(fontSize = 10.5.sp, color = AiSkin.muted),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Icon(M3Icons.of("expand_more"), null, Modifier.size(16.dp), tint = AiSkin.muted)
             }
+            ChatAction(M3Icons.of("add_comment"), s.aiNewChat, onNew)
+            ChatAction(M3Icons.of("schedule"), s.aiHistory, onHistory)
+            ChatAction(M3Icons.of("bookmark"), s.savedState, onSaved)
+            ChatAction(
+                M3Icons.of("key"),
+                s.aiManageKeys,
+                onKey,
+                tint = if (configured) Color.Unspecified else AiSkin.accent,
+            )
         }
-        /* one capsule holds the three ways to start over; Ask sits apart because it changes the send */
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.clip(RoundedCornerShape(26.dp)).background(AiSkin.page).padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                ChatAction(M3Icons.of("add_comment"), s.aiNewChat, onNew)
-                ChatAction(M3Icons.of("schedule"), s.aiHistory, onHistory)
-                ChatAction(
-                    M3Icons.of("key"),
-                    s.aiManageKeys,
-                    onKey,
-                    tint = if (configured) Color.Unspecified else AiSkin.accent,
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Row(
-                Modifier
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(if (askOnly) AiSkin.active else AiSkin.page)
-                    .clickable(onClick = onAsk)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    M3Icons.of("chat_bubble"),
-                    null,
-                    Modifier.size(18.dp),
-                    tint = if (askOnly) AiSkin.accent else AiSkin.muted,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    s.aiAskMode,
-                    style = TextStyle(
-                        fontSize = 12.5.sp,
-                        color = if (askOnly) AiSkin.accent else AiSkin.muted,
-                        fontWeight = if (askOnly) FontWeight.SemiBold else FontWeight.Normal,
-                    ),
-                    maxLines = 1,
-                )
-            }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(AiSkin.line))
         DropdownMenu(expanded = providerMenu, onDismissRequest = onDismissProvider) {
             AiClient.PROVIDERS.forEach { q ->
                 DropdownMenuItem(
@@ -368,6 +372,21 @@ private fun ChatHead(
                     onClick = { onPickProvider(q) },
                 )
             }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = {
+                    Column {
+                        Text(s.modelsTitle, style = TextStyle(fontSize = 13.sp, color = AiSkin.ink))
+                        Text(
+                            subtitle.ifBlank { "—" },
+                            style = TextStyle(fontSize = 11.sp, color = AiSkin.muted),
+                            maxLines = 2,
+                        )
+                    }
+                },
+                trailingIcon = { Icon(M3Icons.of("tune"), null, Modifier.size(16.dp), tint = AiSkin.muted) },
+                onClick = onDismissProvider,
+            )
         }
     }
 }
@@ -402,7 +421,7 @@ private fun Conversation(
     ) {
         items(model.chat, key = { it.id.ifBlank { it.hashCode().toString() } }) { message ->
             if (message.role == "user") {
-                UserBubble(message)
+                UserBubble(model, message)
             } else {
                 when (message.status) {
                     ChatStatus.Failed -> FailedBubble(model, message)
@@ -456,9 +475,9 @@ private fun EmptyState(
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            s.aiAgentTitle,
+            s.aiWelcomeTitle,
             style = TextStyle(
-                fontSize = if (compact) 16.sp else 19.sp,
+                fontSize = if (compact) 16.sp else 22.sp,
                 color = AiSkin.ink,
                 fontWeight = FontWeight.SemiBold,
             ),
@@ -467,7 +486,7 @@ private fun EmptyState(
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            s.aiAgentBody,
+            s.aiGreeting,
             style = TextStyle(fontSize = 13.sp, color = AiSkin.muted, lineHeight = 20.sp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp),
@@ -515,8 +534,9 @@ private fun SuggestionPill(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun UserBubble(message: ChatMessage) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+private fun UserBubble(model: AppModel, message: ChatMessage) {
+    val s = model.strings
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Box(
             Modifier.widthIn(max = 320.dp).clip(
                 RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp),
@@ -526,6 +546,10 @@ private fun UserBubble(message: ChatMessage) {
                 message.text,
                 style = TextStyle(fontSize = 14.sp, color = Color.White, lineHeight = 21.sp),
             )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            ChatAction(M3Icons.of("content_copy"), s.aiCopy, { model.copyText(message.text) })
+            ChatAction(M3Icons.of("edit"), s.aiEditMessage, { model.editChatMessage(message) }, enabled = !model.aiBusy)
         }
     }
 }
@@ -553,6 +577,19 @@ private fun AssistantMessage(model: AppModel, message: ChatMessage, askOnly: Boo
                     }
                 }
             }
+            if (message.status == ChatStatus.Done) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (message.text.isNotBlank()) {
+                        ChatAction(M3Icons.of("content_copy"), s.aiCopy, { model.copyText(message.text) })
+                    }
+                    ChatAction(
+                        M3Icons.of("refresh"),
+                        s.aiRegenerate,
+                        { model.regenerate(message) },
+                        enabled = !model.aiBusy,
+                    )
+                }
+            }
             message.calls.forEach { call -> ToolCard(model, call) }
             message.design?.let { design ->
                 Row(
@@ -575,11 +612,30 @@ private fun AssistantMessage(model: AppModel, message: ChatMessage, askOnly: Boo
                             maxLines = 1,
                         )
                     }
+                    if (message.applied && model.canUndo(message.id)) {
+                        ChatAction(M3Icons.of("undo"), s.aiUndoDesign, { model.undoAppliedDesign() })
+                    }
                     PrimaryCapsule(
                         if (message.applied) s.done else s.aiApplyDesign,
                         { model.applyChatDesign(message) },
                         icon = M3Icons.of(if (message.applied) "check" else "brush"),
                     )
+                }
+                /* what the design will change, said before the button is pressed */
+                model.designDiff(message).takeIf { it.isNotEmpty() }?.let { lines ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        lines.forEach { line ->
+                            Text(
+                                line,
+                                style = TextStyle(fontSize = 11.sp, color = AiSkin.muted, lineHeight = 16.sp),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -855,38 +911,70 @@ private fun Composer(
     value: String,
     onValue: (String) -> Unit,
     askOnly: Boolean,
-    onAskOff: () -> Unit,
     enabled: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    onAttach: () -> Unit,
+    onDictate: () -> Unit,
+    onToggleAsk: () -> Unit = {},
 ) {
     val s = ai.m3ecanvas.ui.theme.LocalStrings.current
     Column(Modifier.fillMaxWidth().background(AiSkin.page)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(AiSkin.line))
-        if (askOnly) {
+        /* ask mode: answers in words and leaves the design alone. It says so, and it is one tap away */
+        Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 6.dp),
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
+                    .background(if (askOnly) AiSkin.active else AiSkin.bar)
+                    .clickable(onClick = onToggleAsk)
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(M3Icons.of("chat_bubble"), null, Modifier.size(14.dp), tint = AiSkin.accent)
+                Icon(
+                    M3Icons.of("chat_bubble"), null, Modifier.size(16.dp),
+                    tint = if (askOnly) AiSkin.accent else AiSkin.muted,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    s.aiAskMode,
+                    style = TextStyle(
+                        fontSize = 12.5.sp,
+                        color = if (askOnly) AiSkin.accent else AiSkin.muted,
+                        fontWeight = if (askOnly) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+        if (askOnly) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(M3Icons.of("chat_bubble"), null, Modifier.size(13.dp), tint = AiSkin.accent)
                 Spacer(Modifier.width(6.dp))
                 Text(
                     s.aiAskModeOn,
                     style = TextStyle(fontSize = 11.sp, color = AiSkin.accent),
-                    modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                ChatAction(M3Icons.of("close"), s.close, onAskOff)
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(AiSkin.bar)
+                .border(1.dp, AiSkin.line, RoundedCornerShape(28.dp))
+                .padding(4.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
+            ChatAction(M3Icons.of("attach_file"), s.aiAttach, onAttach)
             Box(
-                Modifier.weight(1f).heightIn(min = 56.dp, max = 176.dp)
-                    .clip(RoundedCornerShape(24.dp)).background(AiSkin.bar),
+                Modifier.weight(1f).heightIn(min = 48.dp, max = 168.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.isEmpty()) {
@@ -895,24 +983,25 @@ private fun Composer(
                         style = TextStyle(fontSize = 14.sp, color = AiSkin.muted),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
                 BasicTextField(
                     value = value,
                     onValueChange = onValue,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("chat-input"),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("chat-input"),
                     textStyle = TextStyle(fontSize = 14.sp, color = AiSkin.ink, lineHeight = 20.sp),
                     cursorBrush = SolidColor(AiSkin.accent),
                     maxLines = 6,
                     decorationBox = { inner ->
-                        Box(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), contentAlignment = Alignment.CenterStart) {
-                            inner()
-                        }
+                        Box(
+                            Modifier.padding(horizontal = 8.dp, vertical = 13.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) { inner() }
                     },
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            ChatAction(M3Icons.of("mic"), s.aiDictate, onDictate)
             ChatAction(
                 icon = M3Icons.of(if (enabled) "send" else "pause"),
                 description = if (enabled) s.aiSend else s.aiStop,
@@ -922,6 +1011,70 @@ private fun Composer(
                 edge = Color.Transparent,
                 enabled = if (enabled) value.isNotBlank() else true,
             )
+        }
+    }
+}
+
+/**
+ * The designs the assistant produced in this conversation and the person kept. "Saved" is not a second
+ * list to keep in step: it is a view over the turns already here, so it can never disagree with them.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SavedDesignsSheet(model: AppModel, onDismiss: () -> Unit, onApplied: () -> Unit) {
+    val s = model.strings
+    val saved = model.chat.filter { it.role == "assistant" && it.design != null }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AiSkin.page) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Text(
+                s.savedState,
+                style = TextStyle(fontSize = 16.sp, color = AiSkin.ink, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            if (saved.isEmpty()) {
+                Text(
+                    s.aiGreeting,
+                    style = TextStyle(fontSize = 13.sp, color = AiSkin.muted, lineHeight = 19.sp),
+                )
+            } else {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    saved.forEach { message ->
+                        val design = message.design ?: return@forEach
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                .background(AiSkin.bar).padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(M3Icons.of("layers"), null, Modifier.size(18.dp), tint = AiSkin.accent)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    design.title.ifBlank { s.aiDesignReady },
+                                    style = TextStyle(fontSize = 13.sp, color = AiSkin.ink, fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    s.screensMany(design.frames.size) + " · " + design.paletteKey,
+                                    style = TextStyle(fontSize = 11.sp, color = AiSkin.muted),
+                                    maxLines = 1,
+                                )
+                            }
+                            PrimaryCapsule(
+                                if (message.applied) s.done else s.aiApplyDesign,
+                                {
+                                    model.applyChatDesign(message)
+                                    onApplied()
+                                },
+                                icon = M3Icons.of(if (message.applied) "check" else "brush"),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -102,6 +102,10 @@ fun SettingsScreen(model: AppModel) {
             AppearanceCard(model)
             AiSettingsCard(model)
             McpSettingsCard(model)
+            /* the libraries left the designer's menu, so this is where they are found now */
+            SettingsCard(s.libraries, "library_books", s.librariesNote) {
+                Capsule(s.libraries, { model.go(Route.Libraries) }, tonal = true, icon = M3Icons.of("library_books"))
+            }
             DeveloperCard(model)
             /* read from the package, so it cannot drift from the build */
             val context = LocalContext.current

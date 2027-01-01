@@ -3,6 +3,21 @@ package ai.m3ecanvas.core
 /** The Korean interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object koStrings {
     val all: Map<String, String> = mapOf(
+    "Voice input is not available on this device." to "이 기기에서는 음성 입력을 쓸 수 없습니다.",
+    "That file has no readable text." to "그 파일에 읽을 수 있는 텍스트가 없습니다.",
+    "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "서버가 JSON이 아닌 응답을 보냈습니다. 엔드포인트를 확인하세요. 보통 /v1로 끝납니다.",
+    "The provider did not answer before the timeout. Raise the timeout or check the endpoint." to "제공자가 시간 제한 안에 응답하지 않았습니다. 시간 제한을 늘리거나 엔드포인트를 확인하세요.",
+    "The change was undone" to "변경을 되돌렸습니다",
+    "Regenerate" to "다시 생성",
+    "Edit" to "수정",
+    "Attach" to "첨부",
+    "Dictate" to "받아쓰기",
+    "How can I help?" to "무엇을 도와드릴까요?",
+    "Retries" to "재시도",
+    "Fallback model" to "대체 모델",
+    "Not tested" to "테스트 안 함",
+    "Gemini agents such as antigravity use the Interactions API, not chat. Pick a chat model such as gemini-2.5-flash." to "antigravity 같은 Gemini 에이전트는 채팅이 아니라 Interactions API를 씁니다. gemini-2.5-flash 같은 채팅 모델을 선택하세요.",
+    "Status code" to "상태 코드",
     "This model does not support the current way of chatting. Please choose a compatible model to continue." to "이 모델은 현재 대화 방식을 지원하지 않습니다. 호환되는 모델을 선택하세요.",
     "Change model" to "모델 변경",
     "The model returned nothing. Try again, or choose another model." to "모델이 아무것도 반환하지 않았습니다. 다시 시도하거나 다른 모델을 선택하세요.",

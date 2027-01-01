@@ -73,7 +73,7 @@ class DesignerBarTest {
     }
 
     @Test
-    fun theOverflowHoldsFourWaysOutAndNothingElse() {
+    fun theOverflowHoldsThreeWaysOutAndNothingElse() {
         open()
 
         compose.onNodeWithTag("designer-more").performClick()
@@ -83,12 +83,12 @@ class DesignerBarTest {
         fun inMenu(label: String) =
             compose.onAllNodes(hasText(label) and hasAnyAncestor(isPopup())).fetchSemanticsNodes()
 
-        listOf(s.projects, s.export, s.codeEditor, s.libraries).forEach { label ->
+        listOf(s.projects, s.export, s.codeEditor).forEach { label ->
             assertTrue("$label must be in the menu", inMenu(label).isNotEmpty())
         }
         assertEquals(
-            "four rows and no more",
-            4,
+            "three rows and no more",
+            3,
             compose.onAllNodes(hasClickAction() and hasAnyAncestor(isPopup())).fetchSemanticsNodes().size,
         )
         listOf(s.theme, s.rename, s.addScreen, s.preview, s.tidy, s.undoTidy, s.clearCanvasLabel, s.settings).forEach { gone ->
@@ -140,20 +140,21 @@ class DesignerBarTest {
     }
 
     @Test
-    fun theExitLeadsTheRowInEnglish() {
+    fun theExitStandsAtTheRightEdgeInEnglish() {
         val m = open()
         val s = m.strings
 
         val exit = compose.onNodeWithTag("designer-exit").getUnclippedBoundsInRoot()
-        assertEquals("12dp from the left edge", 12f, exit.left.value, 1f)
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        assertEquals("12dp from the right edge", 12f, (root.right - exit.right).value, 1f)
 
         val order = listOf(
-            exit,
             box(s.undo),
             box(s.redo),
             box(s.preview),
             box(s.buildApk),
             compose.onNodeWithTag("designer-more").getUnclippedBoundsInRoot(),
+            exit,
         )
         assertNoOverlap(order)
     }

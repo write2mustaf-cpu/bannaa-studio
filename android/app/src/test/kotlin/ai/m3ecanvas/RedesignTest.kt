@@ -136,7 +136,7 @@ class RedesignTest {
         compose.waitForIdle()
 
         assertTrue(compose.onAllNodesWithText(m.strings.aiTitle).fetchSemanticsNodes().isNotEmpty())
-        assertTrue(compose.onAllNodesWithText(m.strings.aiAgentTitle).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText(m.strings.aiWelcomeTitle).fetchSemanticsNodes().isNotEmpty())
         assertTrue(
             "the editor is not drawn behind the conversation",
             compose.onAllNodesWithTag("code-field").fetchSemanticsNodes().isEmpty(),

@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
@@ -85,7 +86,6 @@ fun AiSettingsCard(model: AppModel) {
     var showKey by remember { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<ConnResult?>(null) }
     var modelsOpen by remember { mutableStateOf(false) }
 
     fun commit(next: AiSettings) {
@@ -113,13 +113,10 @@ fun AiSettingsCard(model: AppModel) {
                     ProviderTile(
                         provider = p,
                         selected = ai.provider == p.key,
-                        state = providerState(ai, p, result),
+                        state = providerState(model, ai, p),
                         s = s,
                         modifier = Modifier.weight(1f),
-                        onClick = {
-                            result = null
-                            commit(ai.forProvider(p.key, p.baseUrl, p.model))
-                        },
+                        onClick = { commit(ai.forProvider(p.key, p.baseUrl, p.model)) },
                     )
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -162,6 +159,14 @@ fun AiSettingsCard(model: AppModel) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (!ModelCompat.isChatModel(ai.model)) {
+            Text(
+                s.aiAgentNotice,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 4.dp).testTag("agent-notice"),
+            )
+        }
         if (AiClient.provider(ai.provider).kind == Kind.Azure) {
             Text(
                 s.azureDeploymentHint,
@@ -214,8 +219,39 @@ fun AiSettingsCard(model: AppModel) {
         }
 
         if (advanced) {
-            Spacer(Modifier.height(8.dp))
-            Text(s.temperatureLabel + ": " + String.format(java.util.Locale.US, "%.1f", ai.advanced.temperature), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth().testTag("advanced-card"),
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        /* the assistant's own mark on the area it governs */
+                        Box(
+                            Modifier.size(34.dp).clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                M3Icons.of("smart_toy"), null, Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(s.advancedSettings, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                s.temperatureLabel + " · " + s.aiRetriesLabel + " · " + s.aiFallbackLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(s.temperatureLabel + ": " + String.format(java.util.Locale.US, "%.1f", ai.advanced.temperature), style = MaterialTheme.typography.bodySmall)
             Slider(
                 value = ai.advanced.temperature,
                 onValueChange = { commit(ai.copy(advanced = ai.advanced.copy(temperature = it))) },
@@ -240,14 +276,45 @@ fun AiSettingsCard(model: AppModel) {
                     modifier = Modifier.weight(1f),
                 )
             }
-            Switch(
-                checked = ai.advanced.stream,
-                onCheckedChange = { on -> commit(ai.copy(advanced = ai.advanced.copy(stream = on))) },
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            Text(s.streamingLabel, style = MaterialTheme.typography.bodyMedium)
-            Text(s.streamingBody, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppField(
+                    value = ai.advanced.retries.toString(),
+                    onValueChange = { v ->
+                        v.filter { it.isDigit() }.toIntOrNull()?.let { n ->
+                            commit(ai.copy(advanced = ai.advanced.copy(retries = n.coerceIn(0, 5))))
+                        }
+                    },
+                    label = { Text(s.aiRetriesLabel) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f).testTag("retries-field"),
+                )
+                AppField(
+                    value = ai.advanced.fallbackModel,
+                    onValueChange = { commit(ai.copy(advanced = ai.advanced.copy(fallbackModel = it))) },
+                    label = { Text(s.aiFallbackLabel) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1.4f).testTag("fallback-field"),
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(s.streamingLabel, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        s.streamingBody,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = ai.advanced.stream,
+                    onCheckedChange = { on -> commit(ai.copy(advanced = ai.advanced.copy(stream = on))) },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
             AppField(
                 value = ai.advanced.systemPrompt,
                 onValueChange = { commit(ai.copy(advanced = ai.advanced.copy(systemPrompt = it))) },
@@ -256,25 +323,18 @@ fun AiSettingsCard(model: AppModel) {
                 maxLines = 5,
                 modifier = Modifier.fillMaxWidth(),
             )
+                }
+            }
         }
 
         Spacer(Modifier.height(10.dp))
         PrimaryCapsule(
             if (testing) s.aiThinking else s.testConnection,
-            {
-                if (!testing) {
-                    testing = true
-                    result = null
-                    scope.launch {
-                        result = AiClient().test(ai)
-                        testing = false
-                    }
-                }
-            },
+            { if (!testing) model.testConnection() },
             icon = M3Icons.of("run"),
             enabled = !testing,
         )
-        result?.let { r ->
+        model.aiCheck(ai.provider, ai)?.let { r ->
             Column(Modifier.padding(top = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -292,6 +352,23 @@ fun AiSettingsCard(model: AppModel) {
                     Spacer(Modifier.weight(1f))
                     Text(s.latencyLabel + ": " + s.millisText(r.millis), style = MaterialTheme.typography.labelSmall)
                 }
+                if (!r.ok) {
+                    val raw = r.message.trim()
+                    val status = Regex("^(\\d{3})\\b").find(raw)?.groupValues?.getOrNull(1)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            s.aiStatusLabel + ": " + (status ?: "—"),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.testTag("conn-status"),
+                        )
+                    }
+                    Text(
+                        raw.take(400),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp).testTag("conn-server-message"),
+                    )
+                }
                 Text(
                     when (r.code) {
                         "key" -> s.keyMissing
@@ -299,7 +376,7 @@ fun AiSettingsCard(model: AppModel) {
                         "endpoint" -> s.aiNoEndpoint
                         "insecure" -> s.aiInsecure
                         "lan" -> s.lanRefused
-                        else -> r.message
+                        else -> ""
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -320,14 +397,20 @@ fun AiSettingsCard(model: AppModel) {
     }
 }
 
-/** the dot beside a provider's name: ready, never set up, or the last test said no */
-private enum class ProviderState { Ready, Unset, Error }
+/** the dot beside a provider's name: tested and answered, set up but unproven, or never set up */
+private enum class ProviderState { Ready, Untested, Unset, Error }
 
-private fun providerState(ai: AiSettings, p: Provider, result: ConnResult?): ProviderState {
-    if (result != null && !result.ok && ai.provider == p.key) return ProviderState.Error
+/**
+ * "Connected" means one thing only: a test against these exact settings came back well. Set up but
+ * untested stays untested, so the screen never promises a connection it has not seen.
+ */
+private fun providerState(model: AppModel, ai: AiSettings, p: Provider): ProviderState {
+    val own = if (ai.provider == p.key) ai else ai.forProvider(p.key, p.baseUrl, p.model)
+    val check = model.aiCheck(p.key, own)
+    if (check != null) return if (check.ok) ProviderState.Ready else ProviderState.Error
     val configured = ai.isConfigured(p.key) || (ai.provider == p.key && ai.baseUrl.isNotBlank() && ai.model.isNotBlank())
     val hasKey = if (ai.provider == p.key) ai.key.isNotBlank() else ai.saved[p.key]?.key?.isNotBlank() == true
-    return if (configured && (hasKey || !p.needsKey)) ProviderState.Ready else ProviderState.Unset
+    return if (configured && (hasKey || !p.needsKey)) ProviderState.Untested else ProviderState.Unset
 }
 
 @Composable
@@ -368,6 +451,7 @@ private fun ProviderTile(
                 Text(
                     when (state) {
                         ProviderState.Ready -> s.providerConnected
+                        ProviderState.Untested -> s.aiNotTested
                         ProviderState.Unset -> s.providerNotSet
                         ProviderState.Error -> s.providerErrorState
                     },
@@ -375,6 +459,7 @@ private fun ProviderTile(
                     color = when (state) {
                         ProviderState.Ready -> if (selected) fg else MaterialTheme.colorScheme.primary
                         ProviderState.Error -> MaterialTheme.colorScheme.error
+                        ProviderState.Untested -> if (selected) fg else MaterialTheme.colorScheme.onSurfaceVariant
                         ProviderState.Unset -> if (selected) fg else MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )

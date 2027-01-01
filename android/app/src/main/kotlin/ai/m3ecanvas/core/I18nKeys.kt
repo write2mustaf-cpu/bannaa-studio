@@ -2,6 +2,21 @@ package ai.m3ecanvas.core
 
 /** Every English word the interface says, so a translation gap is found by a test rather than by a reader. */
 internal val usedEnglish: List<String> = listOf(
+    "Voice input is not available on this device.",
+    "That file has no readable text.",
+    "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1.",
+    "The provider did not answer before the timeout. Raise the timeout or check the endpoint.",
+    "The change was undone",
+    "Regenerate",
+    "Edit",
+    "Attach",
+    "Dictate",
+    "How can I help?",
+    "Retries",
+    "Fallback model",
+    "Not tested",
+    "Gemini agents such as antigravity use the Interactions API, not chat. Pick a chat model such as gemini-2.5-flash.",
+    "Status code",
     "Search Google Maven and Maven Central",
     "Added",
     "Results",
