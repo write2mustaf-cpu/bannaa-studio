@@ -61,6 +61,7 @@ import ai.m3ecanvas.ui.components.IconBtn
 import ai.m3ecanvas.ui.components.M3Icons
 import ai.m3ecanvas.ui.components.RoundIcon
 import ai.m3ecanvas.ui.components.SwitchRow
+import ai.m3ecanvas.ui.components.PalestineFlag
 import ai.m3ecanvas.ui.components.SyriaFlag
 import ai.m3ecanvas.ui.components.TextPill
 import ai.m3ecanvas.ui.components.ThinRule
@@ -335,7 +336,16 @@ private fun DeveloperCard(model: AppModel) {
         title = s.developerTitle,
         icon = "person",
         body = s.developerBody,
-        trailing = { SyriaFlag(Modifier.padding(start = 8.dp)) },
+        trailing = {
+            /* the two flags share one column: same width, same height, eight dp apart */
+            Column(
+                modifier = Modifier.padding(start = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SyriaFlag()
+                PalestineFlag()
+            }
+        },
     ) {
         Text(s.developerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))

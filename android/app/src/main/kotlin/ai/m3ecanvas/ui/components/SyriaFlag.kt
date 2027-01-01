@@ -1,9 +1,12 @@
 package ai.m3ecanvas.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +56,23 @@ fun SyriaFlag(modifier: Modifier = Modifier, width: Dp = 72.dp, height: Dp = 48.
             style = Stroke(1.dp.toPx()),
         )
     }
+}
+
+/**
+ * The flag of Palestine, a vector rather than a drawing: black, white, green, and the red triangle
+ * at the hoist on the left. It keeps that side in Arabic too, so it is never mirrored.
+ */
+@Composable
+fun PalestineFlag(modifier: Modifier = Modifier, width: Dp = 72.dp, height: Dp = 48.dp) {
+    Image(
+        painter = painterResource(ai.m3ecanvas.R.drawable.flag_palestine),
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        modifier = modifier
+            .size(width, height)
+            .clip(RoundedCornerShape(6.dp))
+            .testTag("palestine-flag"),
+    )
 }
 
 private fun DrawScope.drawStar(centre: Offset, radius: Float, color: Color) {
