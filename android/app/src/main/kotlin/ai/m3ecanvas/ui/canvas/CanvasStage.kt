@@ -134,6 +134,7 @@ fun CanvasStage(
     onFrameMenu: (Frame) -> Unit,
     onPartMenu: (Item) -> Unit,
     onTab: (Item, Int) -> Unit,
+    onSetValue: (String, Int) -> Unit,
     onGeometry: (CanvasGeometry) -> Unit = {},
     dropGuide: Offset? = null,
     modifier: Modifier = Modifier,
@@ -222,6 +223,7 @@ fun CanvasStage(
                         onSelectPart = onSelectPart,
                         onPartMenu = onPartMenu,
                         onTab = onTab,
+                onSetValue = onSetValue,
                         onRename = onRenameFrame,
                         onToggleDevice = onToggleDevice,
                         onMenu = onFrameMenu,
@@ -282,6 +284,7 @@ private fun FrameOnCanvas(
     onSelectPart: (String?) -> Unit,
     onPartMenu: (Item) -> Unit,
     onTab: (Item, Int) -> Unit,
+    onSetValue: (String, Int) -> Unit,
     onRename: (String, String) -> Unit,
     onToggleDevice: (String) -> Unit,
     onMenu: (Frame) -> Unit,
@@ -364,6 +367,7 @@ private fun FrameOnCanvas(
                             onSelect = { id -> onSelectFrame(frame.id); onSelectPart(id) },
                             onMenu = onPartMenu,
                             onTab = onTab,
+                            onSetValue = onSetValue,
                             onDragStart = onDragStart,
                             onMoveTo = onMoveTo,
                             onDragEnd = onDragEnd,
@@ -396,6 +400,7 @@ private fun GroupOnFrame(
     onSelect: (String) -> Unit,
     onMenu: (Item) -> Unit,
     onTab: (Item, Int) -> Unit,
+    onSetValue: (String, Int) -> Unit,
     onDragStart: (String) -> Unit,
     onMoveTo: (String, Int, Int) -> Unit,
     onDragEnd: () -> Unit,
@@ -453,6 +458,7 @@ private fun GroupOnFrame(
                 pl.item, palette, theme, strings, pl.w, pl.h,
                 onAction = null,
                 onTab = { i -> onTab(pl.item, i) },
+                onValue = { n -> onSetValue(pl.item.id, n) },
             )
             if (selected) {
                 SelectionFrame(

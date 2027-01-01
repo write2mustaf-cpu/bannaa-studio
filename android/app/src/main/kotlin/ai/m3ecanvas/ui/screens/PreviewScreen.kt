@@ -109,6 +109,8 @@ fun PreviewScreen(model: AppModel) {
     var backStack by remember { mutableStateOf(listOf<String>()) }
     val tabState = remember { mutableStateMapOf<String, Int>() }
     val checkedState = remember { mutableStateMapOf<String, Boolean>() }
+    /* the number a stepper shows during a run: the document keeps the value it was designed with */
+    val valueState = remember { mutableStateMapOf<String, Int>() }
     val textState = remember { mutableStateMapOf<String, String>() }
 
     /* the timer a screen carries: a mm:ss label with a pause and a reset beside it */
@@ -348,7 +350,7 @@ fun PreviewScreen(model: AppModel) {
                                                     .size(pl.w.dp, pl.h.dp),
                                             ) {
                                                 PartView(
-                                                    item, palette, theme, s, pl.w, pl.h,
+                                                    item.copy(value = valueState[item.id] ?: item.value), palette, theme, s, pl.w, pl.h,
                                                     onAction = { run(it, item.id) },
                                                     onLongAction = { run(it, item.id) },
                                                     onTab = { i ->
@@ -357,6 +359,7 @@ fun PreviewScreen(model: AppModel) {
                                                     },
                                                     onText = { typed -> textState[item.id] = typed },
                                                     onToggle = { on -> checkedState[item.id] = on },
+                                                    onValue = { n -> valueState[item.id] = n },
                                                     onIconPress = { icon ->
                                                         if (timerItem == null) {
                                                             item.action?.let { run(it, item.id) }

@@ -112,6 +112,7 @@ fun PartView(
     onTab: ((Int) -> Unit)? = null,
     onText: ((String) -> Unit)? = null,
     onToggle: ((Boolean) -> Unit)? = null,
+    onValue: ((Int) -> Unit)? = null,
     onIconPress: ((String) -> Unit)? = null,
     onLongAction: ((Action) -> Unit)? = null,
     textValue: String? = null,
@@ -169,6 +170,77 @@ fun PartView(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+
+            Kind.Rating -> {
+                val filled = (item.value ?: 4).coerceIn(0, 5)
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (item.label.isNotBlank()) {
+                        Text(
+                            item.label,
+                            fontSize = 14.sp,
+                            color = p.onSurface.toColor(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(5) { i ->
+                        Icon(
+                            M3Icons.of("star"),
+                            null,
+                            Modifier.size(20.dp),
+                            tint = if (i < filled) p.primary.toColor() else p.outlineVariant.toColor(),
+                        )
+                    }
+                }
+            }
+
+            Kind.Quantity -> {
+                val n = (item.value ?: 1).coerceAtLeast(0)
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (item.label.isNotBlank()) {
+                        Text(
+                            item.label,
+                            fontSize = 14.sp,
+                            color = p.onSurface.toColor(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Box(
+                        Modifier.size(32.dp).clip(CircleShape).background(p.surfaceContainerHighest.toColor())
+                            .noRippleClick { onValue?.invoke((n - 1).coerceAtLeast(0)) },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(M3Icons.of("remove"), null, Modifier.size(16.dp), tint = p.onSurfaceVariant.toColor()) }
+                    Text(n.toString(), fontSize = 16.sp, color = p.onSurface.toColor())
+                    Box(
+                        Modifier.size(32.dp).clip(CircleShape).background(p.surfaceContainerHighest.toColor())
+                            .noRippleClick { onValue?.invoke(n + 1) },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(M3Icons.of("add"), null, Modifier.size(16.dp), tint = p.onSurfaceVariant.toColor()) }
+                }
+            }
+
+            Kind.Skeleton -> Column(
+                Modifier.fillMaxSize().padding(4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(1f, 0.7f, 0.9f).forEach { part ->
+                    Box(
+                        Modifier.fillMaxWidth(part).height(14.dp).clip(RoundedCornerShape(7.dp))
+                            .background(p.surfaceContainerHighest.toColor()),
+                    )
+                }
             }
 
             Kind.Divider -> Box(Modifier.fillMaxWidth().height(1.dp).background(p.outlineVariant.toColor()))

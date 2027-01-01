@@ -3,6 +3,9 @@ package ai.m3ecanvas.core
 /** The Korean interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object koStrings {
     val all: Map<String, String> = mapOf(
+    "Rating" to "평점",
+    "Quantity" to "수량",
+    "Loading Placeholder" to "불러오는 자리",
     "Hex colour" to "16진수 색상",
     "I could not apply that change, so the project is untouched." to "적용하지 못했습니다. 프로젝트는 그대로입니다.",
     "Nothing changed. Say what should be different." to "아무것도 바뀌지 않았습니다. 무엇이 달라야 하는지 알려 주세요.",

@@ -3,6 +3,9 @@ package ai.m3ecanvas.core
 /** The Hindi interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object hiStrings {
     val all: Map<String, String> = mapOf(
+    "Rating" to "रेटिंग",
+    "Quantity" to "मात्रा",
+    "Loading Placeholder" to "लोड होने की जगह",
     "Hex colour" to "हेक्स रंग",
     "I could not apply that change, so the project is untouched." to "मैं यह बदलाव लागू नहीं कर सका, प्रोजेक्ट जैसा था वैसा है।",
     "Nothing changed. Say what should be different." to "कुछ नहीं बदला। बताइए क्या अलग होना चाहिए।",

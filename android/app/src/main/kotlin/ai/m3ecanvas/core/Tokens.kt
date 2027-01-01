@@ -84,7 +84,8 @@ enum class Kind(val specName: String) {
     Text("text"), Image("image"), Camera("camera"), Map("map"), Divider("divider"),
     LoadingIndicator("loadingIndicator"), LinearProgress("linearProgress"), CircularProgress("circularProgress"),
     SplitButton("splitButton"), FabMenu("fabMenu"), Toolbar("toolbar"), Tabs("tabs"), Radio("radio"),
-    Carousel("carousel"), DatePicker("datePicker"), TimePicker("timePicker");
+    Carousel("carousel"), DatePicker("datePicker"), TimePicker("timePicker"),
+    Rating("rating"), Quantity("quantity"), Skeleton("skeleton");
 
     companion object {
         fun fromKey(key: String): Kind? = entries.firstOrNull { it.specName == key }
@@ -403,15 +404,22 @@ val KIND_SPEC: Map<Kind, KindSpec> = mapOf(
         hasTabs = true, size = SizeSpec(200, PHONE_W, 4, listOf(HALF_W, CONTENT_W, PHONE_W)), defSize = PHONE_W),
     Kind.Radio to KindSpec("Radio Button", "radio", Category.Inputs, "radio_button_checked", 0, 40, 20, false, true, false, false,
         hasChecked = true, defLabel = "Option"),
+    Kind.Rating to KindSpec("Rating", "rating", Category.Inputs, "star", 0, 32, 16, false, true, true, true,
+        hasValue = true, defLabel = "التقييم", defIcon = "star", defSupporting = "٤٫٥ من ٥"),
+    Kind.Quantity to KindSpec("Quantity", "quantity", Category.Inputs, "add_circle", 0, 48, 24, false, true, false, true,
+        hasValue = true, defLabel = "الكمية", defIcon = "add"),
+    Kind.Skeleton to KindSpec("Skeleton", "skeleton", Category.Progress, "view_agenda", 0, 72, 12, false, false, false, false,
+        hasValue = true),
 )
 
 val KIND_ORDER: List<Kind> = listOf(
     Kind.Button, Kind.IconButton, Kind.Fab, Kind.ExtendedFab, Kind.SplitButton, Kind.FabMenu, Kind.Chip,
     Kind.TopAppBar, Kind.BottomNav, Kind.NavRail, Kind.Toolbar, Kind.Tabs, Kind.SearchBar,
     Kind.Card, Kind.ListItem, Kind.Box, Kind.BottomSheet, Kind.Dialog, Kind.Snackbar,
-    Kind.TextField, Kind.Select, Kind.Switch, Kind.Checkbox, Kind.Radio, Kind.Slider, Kind.DatePicker, Kind.TimePicker,
+    Kind.TextField, Kind.Select, Kind.Switch, Kind.Checkbox, Kind.Radio, Kind.Slider, Kind.Rating, Kind.Quantity,
+    Kind.DatePicker, Kind.TimePicker,
     Kind.Text, Kind.Image, Kind.Carousel, Kind.Camera, Kind.Map, Kind.Divider,
-    Kind.LoadingIndicator, Kind.LinearProgress, Kind.CircularProgress,
+    Kind.LoadingIndicator, Kind.LinearProgress, Kind.CircularProgress, Kind.Skeleton,
 )
 
 val PALETTE_HIDDEN = listOf(Kind.ExtendedFab, Kind.FabMenu, Kind.CircularProgress)

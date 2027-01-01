@@ -461,6 +461,7 @@ private fun CanvasArea(
             onFrameMenu = { frame -> model.selectedFrameId = frame.id },
             onPartMenu = { item -> model.selectedPartId = item.id; onInspect() },
             onTab = { item, index -> model.updatePart(item.id) { it.copy(selected = index) } },
+            onSetValue = { id, n -> model.updatePart(id) { it.copy(value = n) } },
             onGeometry = onGeometry,
             dropGuide = dropGuide,
         )
