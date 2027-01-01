@@ -1296,6 +1296,8 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
                             opsError = outcome.message
                             aiTrace("✗ " + outcome.message)
                         }
+                        /* a question: the prose is the answer, and the project stays as it was */
+                        is DesignOps.Outcome.Answer -> aiTrace("• answer only, nothing applied")
                     }
                 } else {
                     design = client.parseDoc(answerText)

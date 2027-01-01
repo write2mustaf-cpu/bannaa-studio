@@ -22,10 +22,10 @@ class ProviderSettingsTest {
         val wanted = listOf(
             "openai", "claude", "gemini", "deepseek", "xai", "mistral", "groq", "openrouter",
             "together", "fireworks", "cohere", "perplexity", "qwen", "moonshot", "zhipu",
-            "nvidia", "azure", "ollama", "lmstudio", "custom",
+            "nvidia", "azure", "ollama", "lmstudio", "openhands", "custom",
         )
         val keys = AiClient.PROVIDERS.map { it.key }
-        assertEquals(20, keys.size)
+        assertEquals(21, keys.size)
         wanted.forEach { assertTrue("missing provider $it", it in keys) }
     }
 
@@ -35,6 +35,8 @@ class ProviderSettingsTest {
         assertFalse(AiClient.PROVIDERS.first { it.key == "lmstudio" }.needsKey)
         assertTrue(AiClient.PROVIDERS.first { it.key == "openai" }.needsKey)
         assertTrue(AiClient.PROVIDERS.first { it.key == "azure" }.needsKey)
+        /* the proxy answers only with a key: the LLM key, not the cloud key */
+        assertTrue(AiClient.PROVIDERS.first { it.key == "openhands" }.needsKey)
     }
 
     @Test

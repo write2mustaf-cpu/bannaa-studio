@@ -322,7 +322,7 @@ private fun ChatHead(
             Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ChatAction(M3Icons.of("close"), s.close, onClose, size = 38.dp, iconSize = 20.dp)
+            ChatAction(M3Icons.of("close"), s.close, onClose, size = 36.dp, iconSize = 20.dp)
             Row(
                 Modifier.weight(1f).padding(horizontal = 2.dp).heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(24.dp)).background(AiSkin.page)
@@ -347,7 +347,7 @@ private fun ChatHead(
                 }
                 Icon(M3Icons.of("expand_more"), null, Modifier.size(16.dp), tint = AiSkin.muted)
             }
-            ChatAction(M3Icons.of("add_comment"), s.aiNewChat, onNew, size = 38.dp, iconSize = 20.dp)
+            ChatAction(M3Icons.of("add_comment"), s.aiNewChat, onNew, size = 36.dp, iconSize = 20.dp)
             ChatAction(M3Icons.of("schedule"), s.aiHistory, onHistory)
             ChatAction(M3Icons.of("bookmark"), s.savedState, onSaved)
             ChatAction(

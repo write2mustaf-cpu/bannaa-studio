@@ -41,6 +41,9 @@ object DesignOps {
     sealed interface Outcome {
         data class Ok(val result: Result) : Outcome
         data class Bad(val message: String) : Outcome
+
+        /** a question was asked: prose came back, nothing was meant to change */
+        data class Answer(val text: String) : Outcome
     }
 
     /** the item fields an update may touch, by the name the model writes */
@@ -68,7 +71,9 @@ object DesignOps {
      */
     fun apply(base: Doc, raw: String): Outcome {
         val json = runCatching { extract(raw) }.getOrElse {
-            return Outcome.Bad("الرد لا يحتوي JSON صالحاً")
+            /* no JSON at all: the person asked something, so the prose is the whole answer */
+            return if (raw.contains("{") || raw.contains("[")) Outcome.Bad("الرد لا يحتوي JSON صالحاً")
+            else Outcome.Answer(raw)
         }
         val ops: JSONArray = when {
             json.has("ops") -> json.optJSONArray("ops") ?: return Outcome.Bad("ops ليست قائمة")
@@ -76,9 +81,9 @@ object DesignOps {
             raw.trimStart().startsWith("[") -> runCatching { JSONArray(extractArray(raw)) }.getOrElse {
                 return Outcome.Bad("قائمة العمليات غير صالحة")
             }
-            else -> return Outcome.Bad("الرد لا يحتوي قائمة عمليات (ops)")
+            else -> return Outcome.Answer(raw)
         }
-        if (ops.length() == 0) return Outcome.Bad("قائمة العمليات فارغة")
+        if (ops.length() == 0) return Outcome.Answer(raw)
 
         var doc = base
         var added = 0

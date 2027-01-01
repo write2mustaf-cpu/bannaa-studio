@@ -617,6 +617,10 @@ class AiClient {
             Provider("azure", "Azure OpenAI", "https://YOUR-RESOURCE.openai.azure.com/openai/v1", "", "https://portal.azure.com", Kind.Azure),
             Provider("ollama", "Ollama", "http://localhost:11434/v1", "llama3.2", "https://ollama.com/download", Kind.Ollama, needsKey = false),
             Provider("lmstudio", "LM Studio", "http://localhost:1234/v1", "local-model", "https://lmstudio.ai", Kind.Ollama, needsKey = false),
+            Provider(
+                "openhands", "OpenHands Cloud", "https://llm-proxy.app.all-hands.dev/v1", "claude-sonnet-4-5",
+                "https://app.all-hands.dev/settings/api-keys", kind = Kind.OpenAI,
+            ),
             Provider("custom", "Custom", "https://", "", "", Kind.OpenAI, needsKey = false),
         )
 

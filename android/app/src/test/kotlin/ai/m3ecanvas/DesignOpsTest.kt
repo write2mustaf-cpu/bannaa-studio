@@ -121,8 +121,21 @@ class DesignOpsTest {
     }
 
     @Test
-    fun anEmptyListIsNotSuccess() {
+    fun anEmptyListIsAnAnswerNotAnError() {
         val out = DesignOps.apply(project(), """{"summary":"لا شيء","ops":[]}""")
+        assertTrue(out is DesignOps.Outcome.Answer)
+    }
+
+    @Test
+    fun aQuestionComesBackAsProse() {
+        val out = DesignOps.apply(project(), "هذه شاشة رئيسية فيها عنوان وصورة، والزر ينقل إلى القائمة.")
+        assertTrue(out is DesignOps.Outcome.Answer)
+    }
+
+    @Test
+    fun proseThatMeantToCarryJsonIsStillRetried() {
+        /* a truncated object is a mistake, not an answer: it must be refused so the model tries again */
+        val out = DesignOps.apply(project(), """{"ops":[{"op":"update","id":"title1"""")
         assertTrue(out is DesignOps.Outcome.Bad)
     }
 
