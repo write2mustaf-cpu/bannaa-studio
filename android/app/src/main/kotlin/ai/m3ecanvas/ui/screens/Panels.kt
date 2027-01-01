@@ -223,7 +223,7 @@ private fun PartTile(
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(72.dp)
             .onGloballyPositioned { origin = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero) }
             /* a short press lifts the part out of the panel, and the finger carries it from there */
             .pointerInput(kind) {
@@ -244,11 +244,11 @@ private fun PartTile(
     ) {
         Box {
             Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(M3Icons.of(sp.paletteIcon), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(M3Icons.of(sp.paletteIcon), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     s.kindLabel(kind) ?: sp.label,
-                    fontSize = 9.5.sp,
-                    lineHeight = 11.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
