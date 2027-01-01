@@ -3,6 +3,7 @@ package ai.m3ecanvas.core
 /** The Japanese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object jaStrings {
     val all: Map<String, String> = mapOf(
+    "Hex colour" to "16進数の色",
     "I could not apply that change, so the project is untouched." to "変更を適用できませんでした。プロジェクトはそのままです。",
     "Nothing changed. Say what should be different." to "何も変わりませんでした。どこを変えるか教えてください。",
     "Changes" to "変更",

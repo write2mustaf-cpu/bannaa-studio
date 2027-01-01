@@ -32,6 +32,7 @@ import ai.m3ecanvas.ui.components.MenuRow
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import ai.m3ecanvas.ui.components.AppField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -454,6 +455,33 @@ private fun ColorPicker(model: AppModel, label: String, current: String?, onPick
             }
         }
     }
+    HexField(current, s.hexColor, onPick)
+}
+
+/** any colour the palette does not name, typed as #RRGGBB, and it lands like a swatch */
+@Composable
+private fun HexField(current: String?, label: String, onPick: (String) -> Unit) {
+    val literal = current?.takeIf { it.startsWith("#") }.orEmpty()
+    var text by remember(literal) { mutableStateOf(literal) }
+    val clean = text.trim()
+    val valid = clean.length == 7 && clean.startsWith("#") &&
+        clean.drop(1).all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.take(7) },
+            singleLine = true,
+            placeholder = { Text("#4E342E", style = MaterialTheme.typography.bodySmall) },
+            textStyle = MaterialTheme.typography.bodyMedium,
+            isError = text.isNotBlank() && !valid,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "hex" },
+        )
+        Capsule(label, { if (valid) onPick(clean) }, selected = false)
+    }
 }
 
 /** one colour: a 48dp target with a 28dp dot inside it, ringed while it is the part's own */
@@ -797,7 +825,10 @@ private fun NumberSlider(
     onFinish: () -> Unit = {},
     onChange: (Int) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,

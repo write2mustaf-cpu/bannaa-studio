@@ -3,6 +3,7 @@ package ai.m3ecanvas.core
 /** The Simplified Chinese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object zhStrings {
     val all: Map<String, String> = mapOf(
+    "Hex colour" to "十六进制颜色",
     "I could not apply that change, so the project is untouched." to "无法应用该修改，项目保持原样。",
     "Nothing changed. Say what should be different." to "没有任何变化。请说明需要改什么。",
     "Changes" to "更改",

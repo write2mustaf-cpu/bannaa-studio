@@ -122,23 +122,25 @@ data class Palette(
     val errorContainer: String = "#F9DEDC",
     val onErrorContainer: String = "#410E0B",
 ) {
-    fun byToken(token: String): String = when (token) {
-        "surface" -> surface
-        "surfaceContainerLow" -> surfaceContainerLow
-        "surfaceContainer" -> surfaceContainer
-        "surfaceContainerHigh" -> surfaceContainerHigh
-        "surfaceContainerHighest" -> surfaceContainerHighest
-        "primaryContainer" -> primaryContainer
-        "secondaryContainer" -> secondaryContainer
-        "tertiaryContainer" -> tertiaryContainer
-        "primary" -> primary
-        "inverseSurface" -> inverseSurface
-        "onSurface" -> onSurface
-        "onSurfaceVariant" -> onSurfaceVariant
-        "secondary" -> secondary
-        "errorContainer" -> errorContainer
-        "error" -> error
-        "none" -> "transparent"
+    fun byToken(token: String): String = when {
+        token == "surface" -> surface
+        token == "surfaceContainerLow" -> surfaceContainerLow
+        token == "surfaceContainer" -> surfaceContainer
+        token == "surfaceContainerHigh" -> surfaceContainerHigh
+        token == "surfaceContainerHighest" -> surfaceContainerHighest
+        token == "primaryContainer" -> primaryContainer
+        token == "secondaryContainer" -> secondaryContainer
+        token == "tertiaryContainer" -> tertiaryContainer
+        token == "primary" -> primary
+        token == "inverseSurface" -> inverseSurface
+        token == "onSurface" -> onSurface
+        token == "onSurfaceVariant" -> onSurfaceVariant
+        token == "secondary" -> secondary
+        token == "errorContainer" -> errorContainer
+        token == "error" -> error
+        token == "none" -> "transparent"
+        /* a literal colour the model or the picker wrote: it is already what the screen needs */
+        token.startsWith("#") && (token.length == 7 || token.length == 9) -> token
         else -> surface
     }
 }

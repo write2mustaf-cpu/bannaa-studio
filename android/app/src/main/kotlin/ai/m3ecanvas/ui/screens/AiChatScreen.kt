@@ -322,7 +322,7 @@ private fun ChatHead(
             Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ChatAction(M3Icons.of("close"), s.close, onClose)
+            ChatAction(M3Icons.of("close"), s.close, onClose, size = 38.dp, iconSize = 20.dp)
             Row(
                 Modifier.weight(1f).padding(horizontal = 2.dp).heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(24.dp)).background(AiSkin.page)
@@ -347,7 +347,7 @@ private fun ChatHead(
                 }
                 Icon(M3Icons.of("expand_more"), null, Modifier.size(16.dp), tint = AiSkin.muted)
             }
-            ChatAction(M3Icons.of("add_comment"), s.aiNewChat, onNew)
+            ChatAction(M3Icons.of("add_comment"), s.aiNewChat, onNew, size = 38.dp, iconSize = 20.dp)
             ChatAction(M3Icons.of("schedule"), s.aiHistory, onHistory)
             ChatAction(M3Icons.of("bookmark"), s.savedState, onSaved)
             ChatAction(
@@ -549,7 +549,7 @@ private fun UserBubble(model: AppModel, message: ChatMessage) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            ChatAction(M3Icons.of("content_copy"), s.aiCopy, { model.copyText(message.text) })
+            ChatAction(M3Icons.of("content_copy"), s.aiCopy, { model.copyText(message.text) }, size = 30.dp, iconSize = 16.dp)
             ChatAction(M3Icons.of("edit"), s.aiEditMessage, { model.editChatMessage(message) }, enabled = !model.aiBusy)
         }
     }
@@ -581,7 +581,7 @@ private fun AssistantMessage(model: AppModel, message: ChatMessage, askOnly: Boo
             if (message.status == ChatStatus.Done) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (message.text.isNotBlank()) {
-                        ChatAction(M3Icons.of("content_copy"), s.aiCopy, { model.copyText(message.text) })
+                        ChatAction(M3Icons.of("content_copy"), s.aiCopy, { model.copyText(message.text) }, size = 30.dp, iconSize = 16.dp)
                     }
                     ChatAction(
                         M3Icons.of("refresh"),
@@ -614,10 +614,10 @@ private fun AssistantMessage(model: AppModel, message: ChatMessage, askOnly: Boo
                         )
                     }
                     if (message.applied && model.canUndo(message.id)) {
-                        ChatAction(M3Icons.of("undo"), s.aiUndoDesign, { model.undoAppliedDesign() })
+                        ChatAction(M3Icons.of("undo"), s.aiUndoDesign, { model.undoAppliedDesign() }, size = 30.dp, iconSize = 16.dp)
                     }
                     if (message.applied) {
-                        ChatAction(M3Icons.of("layers"), s.aiView, { model.go(Route.Designer) })
+                        ChatAction(M3Icons.of("layers"), s.aiView, { model.go(Route.Designer) }, size = 30.dp, iconSize = 16.dp)
                     }
                     PrimaryCapsule(
                         if (message.applied) s.done else s.aiApplyDesign,
@@ -1193,7 +1193,7 @@ private fun ChatHistorySheet(model: AppModel, onDismiss: () -> Unit, onOpen: (St
                                     maxLines = 1,
                                 )
                             }
-                            ChatAction(M3Icons.of("delete"), s.delete, { model.deleteArchivedChat(saved.id) })
+                            ChatAction(M3Icons.of("delete"), s.delete, { model.deleteArchivedChat(saved.id) }, size = 30.dp, iconSize = 16.dp)
                         }
                     }
                 }

@@ -52,6 +52,7 @@ import ai.m3ecanvas.data.McpStatus
 import ai.m3ecanvas.data.McpTool
 import ai.m3ecanvas.data.blankDoc
 import ai.m3ecanvas.core.AI_EDIT_GUIDE
+import ai.m3ecanvas.core.AI_EXAMPLES
 import ai.m3ecanvas.core.AI_GUIDE
 import ai.m3ecanvas.core.DocJson
 import ai.m3ecanvas.core.DESKTOP_H
@@ -1203,9 +1204,10 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
                     Lang.Ko -> "Korean"; Lang.Zh -> "Simplified Chinese"
                 }) + "."
                 val system = if (d == null || d.groups.isEmpty()) {
-                    AI_GUIDE + inLanguage
+                    AI_GUIDE + "\n\n" + AI_EXAMPLES + inLanguage
                 } else {
-                    AI_EDIT_GUIDE.format(Kind.entries.joinToString(", ") { it.specName }) + inLanguage
+                    AI_EDIT_GUIDE.format(Kind.entries.joinToString(", ") { it.specName }) + inLanguage +
+                        "\n\nTwo screens that show the shape a good answer has:\n" + AI_EXAMPLES
                 }
                 /* the open screen and the selected part travel with the request: an edit that says
                    "this one" or "make it brown" has to know which one is meant */

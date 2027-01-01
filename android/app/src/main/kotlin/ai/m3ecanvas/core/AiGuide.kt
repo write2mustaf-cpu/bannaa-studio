@@ -96,3 +96,45 @@ Design rules:
 - No crowding, and no more than two prominent colours.
 - Use only the parts and props in this list: %s
 """.trimIndent()
+
+/**
+ * Two screens that show the shape a good answer has: real Arabic content, one primary button,
+ * spacing that adds up. They travel with the guide so the model has something to copy rather than
+ * something to imagine.
+ */
+val AI_EXAMPLES = """
+Example 1, a shop screen:
+{"title":"متجر قهوة","paletteKey":"coral",
+ "frames":[{"id":"shop","name":"المتجر","x":0,"y":0,"w":412,"h":892,"place":"top"}],
+ "groups":[
+  {"id":"g_top","x":16,"y":40,"axis":"x","items":[
+   {"id":"t_title","kind":"text","label":"قهوتنا اليوم","size":24,"bold":true},
+   {"id":"b_cart","kind":"iconButton","icon":"shopping_cart","action":{"to":"shop"}}]},
+  {"id":"g_hero","x":16,"y":112,"axis":"x","items":[
+   {"id":"img_hero","kind":"image","size":380,"size2":180,"radiusTop":20,"radiusBottom":20}]},
+  {"id":"g_cards","x":16,"y":312,"axis":"y","items":[
+   {"id":"c1","kind":"card","label":"إسبريسو مزدوج","supporting":"18 ر.س · تحميص غامق","icon":"local_cafe","fill":"surfaceContainerHigh","radiusTop":20,"radiusBottom":20},
+   {"id":"c2","kind":"card","label":"لاتيه بالفانيلا","supporting":"22 ر.س · حليب كامل","icon":"coffee","fill":"surfaceContainerHigh","radiusTop":20,"radiusBottom":20}]},
+  {"id":"g_cta","x":16,"y":700,"axis":"x","items":[
+   {"id":"btn_order","kind":"button","label":"اطلب الآن","size":380,"radiusTop":16,"radiusBottom":16,"action":{"to":"shop"}}]},
+  {"id":"g_nav","x":0,"y":788,"axis":"x","items":[
+   {"id":"nav","kind":"bottomNav","tabs":[{"icon":"home","label":"المتجر"},{"icon":"receipt_long","label":"طلباتي"},{"icon":"person","label":"حسابي"}],"selected":0}]}
+ ]}
+
+Example 2, a profile screen:
+{"title":"ملفي","paletteKey":"purple",
+ "frames":[{"id":"me","name":"ملفي","x":0,"y":0,"w":412,"h":892,"place":"top"}],
+ "groups":[
+  {"id":"g_bar","x":0,"y":0,"axis":"x","items":[
+   {"id":"bar","kind":"topAppBar","label":"ملفي","icon":"arrow_back"}]},
+  {"id":"g_head","x":16,"y":96,"axis":"x","items":[
+   {"id":"avatar","kind":"image","size":72,"size2":72,"radiusTop":36,"radiusBottom":36},
+   {"id":"who","kind":"text","label":"سارة العلي","size":18,"bold":true,"supporting":"عضوة منذ 2024"}]},
+  {"id":"g_rows","x":16,"y":200,"axis":"y","items":[
+   {"id":"r1","kind":"listItem","label":"طلباتي","icon":"receipt_long","supporting":"3 طلبات جارية"},
+   {"id":"r2","kind":"listItem","label":"العناوين","icon":"location_on","supporting":"عنوانان محفوظان"},
+   {"id":"r3","kind":"listItem","label":"الإشعارات","icon":"notifications","switch":true}]},
+  {"id":"g_out","x":16,"y":520,"axis":"x","items":[
+   {"id":"btn_out","kind":"button","label":"تسجيل الخروج","variant":"outlined","size":380,"radiusTop":16,"radiusBottom":16}]}
+ ]}
+""".trimIndent()

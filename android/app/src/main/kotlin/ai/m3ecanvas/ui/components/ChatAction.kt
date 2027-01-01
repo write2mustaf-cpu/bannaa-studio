@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -23,12 +24,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ai.m3ecanvas.ui.theme.AiSkin
 
 /**
- * The assistant's own round action: 48dp, a 1dp edge, a 24dp line icon, and no shadow. It is used
- * only inside the assistant screens; the rest of the app keeps its own button.
+ * The assistant's own round action: a 1dp edge, a line icon, and no shadow. The circle may be 38dp
+ * in a header or 30dp under a message, and the finger still gets a 48dp square to land in.
  */
 @Composable
 fun ChatAction(
@@ -42,6 +44,8 @@ fun ChatAction(
     enabled: Boolean = true,
     loading: Boolean = false,
     selected: Boolean = false,
+    size: Dp = 48.dp,
+    iconSize: Dp = 24.dp,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -67,11 +71,7 @@ fun ChatAction(
     }
     Box(
         modifier = modifier
-            .size(48.dp)
-            .scale(scale)
-            .clip(CircleShape)
-            .background(fill)
-            .border(1.dp, stroke, CircleShape)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(
                 interactionSource = source,
                 indication = ripple(bounded = true),
@@ -83,14 +83,24 @@ fun ChatAction(
             .alpha(if (enabled) 1f else 0.38f),
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = ink,
-            )
-        } else {
-            Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp), tint = ink)
+        Box(
+            modifier = Modifier
+                .size(size)
+                .scale(scale)
+                .clip(CircleShape)
+                .background(fill)
+                .border(1.dp, stroke, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(iconSize * 0.8f),
+                    strokeWidth = 2.dp,
+                    color = ink,
+                )
+            } else {
+                Icon(icon, contentDescription = description, modifier = Modifier.size(iconSize), tint = ink)
+            }
         }
     }
 }

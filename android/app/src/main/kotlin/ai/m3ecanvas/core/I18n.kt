@@ -366,6 +366,8 @@ class Strings(val lang: Lang) {
 
     val aiParts = t("parts", "مكونات", "элементов")
 
+    val hexColor = t("Hex colour", "لون HEX", "Цвет HEX")
+
     val aiView = t("View", "عرض", "Открыть")
 
     val aiEmptyReply = t("The model returned nothing. Try again, or choose another model.", "لم يُرجع النموذج أي نص. أعد المحاولة أو اختر نموذجاً آخر.", "Модель ничего не вернула. Повторите или выберите другую модель.")
