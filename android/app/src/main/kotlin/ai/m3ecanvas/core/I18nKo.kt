@@ -3,6 +3,15 @@ package ai.m3ecanvas.core
 /** The Korean interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object koStrings {
     val all: Map<String, String> = mapOf(
+    "I could not apply that change, so the project is untouched." to "적용하지 못했습니다. 프로젝트는 그대로입니다.",
+    "Nothing changed. Say what should be different." to "아무것도 바뀌지 않았습니다. 무엇이 달라야 하는지 알려 주세요.",
+    "Changes" to "변경",
+    "added" to "추가",
+    "edited" to "수정",
+    "deleted" to "삭제",
+    "moved" to "이동",
+    "parts" to "요소",
+    "View" to "보기",
     "Voice input is not available on this device." to "이 기기에서는 음성 입력을 쓸 수 없습니다.",
     "That file has no readable text." to "그 파일에 읽을 수 있는 텍스트가 없습니다.",
     "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "서버가 JSON이 아닌 응답을 보냈습니다. 엔드포인트를 확인하세요. 보통 /v1로 끝납니다.",

@@ -3,6 +3,15 @@ package ai.m3ecanvas.core
 /** The Simplified Chinese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object zhStrings {
     val all: Map<String, String> = mapOf(
+    "I could not apply that change, so the project is untouched." to "无法应用该修改，项目保持原样。",
+    "Nothing changed. Say what should be different." to "没有任何变化。请说明需要改什么。",
+    "Changes" to "更改",
+    "added" to "新增",
+    "edited" to "修改",
+    "deleted" to "删除",
+    "moved" to "移动",
+    "parts" to "个组件",
+    "View" to "查看",
     "Voice input is not available on this device." to "此设备不支持语音输入。",
     "That file has no readable text." to "该文件没有可读文本。",
     "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "服务器返回的不是 JSON。请检查接口地址：通常以 /v1 结尾。",

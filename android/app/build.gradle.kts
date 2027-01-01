@@ -19,8 +19,8 @@ android {
         applicationId = "ai.m3ecanvas.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 36
-        versionName = "1.24.0"
+        versionCode = 37
+        versionName = "1.25.0"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("en", "ar")
     }

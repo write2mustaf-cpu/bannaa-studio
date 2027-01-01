@@ -3,6 +3,15 @@ package ai.m3ecanvas.core
 /** The Japanese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object jaStrings {
     val all: Map<String, String> = mapOf(
+    "I could not apply that change, so the project is untouched." to "変更を適用できませんでした。プロジェクトはそのままです。",
+    "Nothing changed. Say what should be different." to "何も変わりませんでした。どこを変えるか教えてください。",
+    "Changes" to "変更",
+    "added" to "追加",
+    "edited" to "編集",
+    "deleted" to "削除",
+    "moved" to "移動",
+    "parts" to "個の部品",
+    "View" to "表示",
     "Voice input is not available on this device." to "この端末では音声入力が使えません。",
     "That file has no readable text." to "そのファイルに読めるテキストがありません。",
     "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "サーバーが JSON 以外を返しました。エンドポイントを確認してください（通常は /v1 で終わります）。",

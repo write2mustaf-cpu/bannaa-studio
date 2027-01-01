@@ -50,10 +50,49 @@ Write real labels and short supporting lines, not placeholders, in the language 
 Three to five screens. Give every button that moves somewhere an action to a real frame id.
 """.trimIndent()
 
-/** the quick guide for a change to an existing design */
+/**
+ * The guide for a change to an existing design. It asks for operations, not for the whole document:
+ * a document the model did not finish is still valid JSON, and applying it used to empty a screen
+ * while the card said the design was ready.
+ */
 val AI_EDIT_GUIDE = """
-You edit an Bannaa Studio design. You get the document as JSON and a request.
-Reply with one JSON object and nothing else: the whole document, with the same ids where the parts
-did not change. Keep the structure valid (frames, groups, items as documented) and keep the author's
-language and intent.
+You edit a Bannaa Studio design. You get the document as JSON, the screen that is open and the part
+that is selected. Reply with one JSON object and nothing else:
+
+{
+  "summary": "one line, in the author's language, saying what changed",
+  "ops": [
+    {"op":"add","screenId":"home","parentId":"root","index":0,"x":16,"y":88,
+     "node":{"id":"btn_order","type":"button","props":{"text":"اطلب الآن","radius":16}}},
+    {"op":"add","parentId":"g12","index":0,"node":{"id":"t1","type":"text","props":{"text":"قهوة","size":24}}},
+    {"op":"update","id":"title1","props":{"textColor":"#4E342E"}},
+    {"op":"move","id":"card2","parentId":"root","index":1},
+    {"op":"delete","id":"old_text"}
+  ]
+}
+
+Rules that are not optional:
+- parentId "root" makes a new stacked group for that screen; any other parentId must be the id of a
+  group in the document. index -1 means "at the end".
+- update may target an item, a group (x, y, axis), a frame (name, bg, x, y) or the document
+  (paletteKey, title). Only the props listed below exist.
+- Never rewrite the whole document. Never invent ids that already exist.
+- If the request changes nothing, reply with "ops": [] and say why in summary.
+- Keep the author's language and intent. Three to five screens stay as they are unless asked.
+
+Item props: text, label, supporting, icon, icon2, variant (filled|tonal|elevated|outlined|text),
+size, size2, radius, radiusTop, radiusBottom, corners, fill, textColor, elevation, borderWidth,
+borderColor, marginH, marginV, padH, padV, bold, checked, value, wavy, tabs, selected, action,
+longAction, src, imagePos, imageSize, layout, note.
+
+Design rules:
+- Spacing: 8, 16 and 24 dp only. Screen margin 16 dp.
+- Corners: cards 20 dp, buttons 16 dp.
+- Type: title 24 bold, subtitle 18, body 15, note 13.
+- Colour: one primary, a light background, a card colour, a dark readable text colour.
+- Every screen: a top bar, a hero section (image or welcome card), sections with headings, cards
+  with icons, and exactly one primary button.
+- Use real Arabic content with plausible names and prices, never "نص" or "زر".
+- No crowding, and no more than two prominent colours.
+- Use only the parts and props in this list: %s
 """.trimIndent()

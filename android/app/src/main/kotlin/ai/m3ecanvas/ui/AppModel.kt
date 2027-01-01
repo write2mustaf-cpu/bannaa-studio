@@ -67,6 +67,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.m3ecanvas.core.Rect
 import ai.m3ecanvas.data.ChatStatus
+import ai.m3ecanvas.data.DesignOps
 import ai.m3ecanvas.data.ProviderError
 import ai.m3ecanvas.data.ModelCompat
 
@@ -102,6 +103,15 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
         private set
 
     var selectedFrameId by mutableStateOf<String?>(null)
+
+    /** what was sent, what came back and what landed: the trail an edit is diagnosed from */
+    var aiLog by mutableStateOf<List<String>>(emptyList())
+
+    /** the same trail in logcat: adb logcat -s M3E-AI, on the device where the model really answers */
+    fun aiTrace(line: String) {
+        aiLog = (aiLog + line).takeLast(200)
+        android.util.Log.d("M3E-AI", line)
+    }
     var selectedPartId by mutableStateOf<String?>(null)
     /** the parts last put on the canvas, newest first: the panel offers them before the catalogue */
     var recentParts by mutableStateOf(listOf<Kind>())
@@ -1187,19 +1197,31 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
         chatJob = viewModelScope.launch {
             try {
                 val d = doc
+                val inLanguage = "\n\nWrite every label, title and note in " + (when (lang) {
+                    Lang.En -> "English"; Lang.Ar -> "Arabic"; Lang.Ru -> "Russian"
+                    Lang.Hi -> "Hindi"; Lang.Ja -> "Japanese"
+                    Lang.Ko -> "Korean"; Lang.Zh -> "Simplified Chinese"
+                }) + "."
                 val system = if (d == null || d.groups.isEmpty()) {
-                    AI_GUIDE + "\n\nWrite every label, title and note in " + (when (lang) {
-                        Lang.En -> "English"; Lang.Ar -> "Arabic"; Lang.Ru -> "Russian"
-                        Lang.Hi -> "Hindi"; Lang.Ja -> "Japanese"
-                        Lang.Ko -> "Korean"; Lang.Zh -> "Simplified Chinese"
-                    }) + "."
+                    AI_GUIDE + inLanguage
                 } else {
-                    AI_EDIT_GUIDE + "\n\n" + AI_GUIDE
+                    AI_EDIT_GUIDE.format(Kind.entries.joinToString(", ") { it.specName }) + inLanguage
+                }
+                /* the open screen and the selected part travel with the request: an edit that says
+                   "this one" or "make it brown" has to know which one is meant */
+                val where = if (d == null) "" else buildString {
+                    append("\n\nOpen screen: ")
+                    append(d.frames.firstOrNull { it.id == selectedFrameId }?.let { it.id + " (\"" + it.name + "\")" } ?: "none")
+                    append("\nSelected part: ")
+                    append(d.groups.flatMap { it.items }.firstOrNull { it.id == selectedPartId }?.let {
+                        it.id + " (" + it.kind.specName + ", \"" + it.label + "\")"
+                    } ?: "none")
                 }
                 val user = if (d == null) {
                     "Sketch this app: " + text
                 } else {
-                    "The current document:\n" + DocJson.encodeToString(Doc.serializer(), d) + "\n\nRequest:\n" + text
+                    "The current document:\n" + DocJson.encodeToString(Doc.serializer(), d) + where +
+                        "\n\nRequest:\n" + text
                 }
                 val history = chat.takeLast(8).map { AiClient.Message(it.role, it.text) }
                 val ground = ai.advanced.systemPrompt.trim()
@@ -1227,19 +1249,99 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
                     }
                 }
                 streaming = false
-                val design = client.parseDoc(turn.text)
-                val prose = if (design != null) design.brief.ifBlank { strings.aiDesignReady } else turn.text.trim()
+                /* an edit answers with operations, a first design answers with a whole document.
+                   Nothing is claimed ready until the operations have actually landed. */
+                var answerText = turn.text
+                var design: Doc? = null
+                var opsResult: DesignOps.Result? = null
+                var opsError = ""
+                if (d != null && d.groups.isNotEmpty()) {
+                    aiTrace("→ ops request for project " + (meta?.id ?: "-"))
+                    aiTrace("← " + answerText.take(1500))
+                    var outcome = DesignOps.apply(d, answerText)
+                    if (outcome is DesignOps.Outcome.Bad) {
+                        /* one retry, with the reason the operations were refused */
+                        aiTrace("✗ " + outcome.message + " — retrying once")
+                        val again = runCatching {
+                            client.chatTurn(
+                                ai, fullSystem,
+                                history + AiClient.Message("user", user) +
+                                    AiClient.Message("assistant", answerText) +
+                                    AiClient.Message(
+                                        "user",
+                                        "That reply was refused: " + outcome.message +
+                                            ". Reply again with a valid {\"summary\",\"ops\"} object and nothing else.",
+                                    ),
+                                specs,
+                            ) { }
+                        }.getOrNull()
+                        if (again != null) {
+                            answerText = again.text
+                            aiTrace("← retry: " + answerText.take(800))
+                            outcome = DesignOps.apply(d, answerText)
+                        }
+                    }
+                    when (outcome) {
+                        is DesignOps.Outcome.Ok -> {
+                            opsResult = outcome.result
+                            design = outcome.result.doc
+                            aiTrace(
+                                "✓ applied +" + outcome.result.added + " ~" + outcome.result.updated +
+                                    " −" + outcome.result.deleted + " ↕" + outcome.result.moved,
+                            )
+                        }
+                        is DesignOps.Outcome.Bad -> {
+                            opsError = outcome.message
+                            aiTrace("✗ " + outcome.message)
+                        }
+                    }
+                } else {
+                    design = client.parseDoc(answerText)
+                    aiTrace(
+                        if (design == null) "✗ no document in the answer"
+                        else "✓ document: " + design.frames.size + " screens, " + design.groups.size + " groups",
+                    )
+                }
+                val prose = when {
+                    opsError.isNotBlank() -> strings.aiOpsRefused
+                    design != null -> (opsResult?.summary?.takeIf { it.isNotBlank() } ?: design.brief)
+                        .ifBlank { strings.aiDesignReady }
+                    else -> answerText.trim()
+                }
                 val cards = turn.calls.mapNotNull { call ->
                     byWire[call.wireName]?.let { (srv, tool) ->
                         ToolCallCard(srv.id, srv.name, tool.name, call.arguments, running = tool.name in srv.autoApprove)
                     }
                 }
                 val answer = prose.ifBlank { strings.aiDesignReady }
+                val zero = opsResult != null && opsResult.changes == 0
                 chat = chat.map { m ->
-                    if (m.id != replyId) m
-                    else if (prose.isBlank() && design == null && cards.isEmpty())
-                        m.copy(status = ChatStatus.Failed, error = strings.aiEmptyReply)
-                    else m.copy(text = answer, design = design, calls = cards, status = ChatStatus.Done)
+                    when {
+                        m.id != replyId -> m
+                        /* nothing was applied, so nothing may be called ready */
+                        opsError.isNotBlank() -> m.copy(
+                            status = ChatStatus.Failed,
+                            error = strings.aiOpsRefused,
+                            detail = opsError + "\n\n" + answerText.take(600),
+                        )
+                        zero -> m.copy(
+                            status = ChatStatus.Done,
+                            text = prose.ifBlank { strings.aiNoChange },
+                            noChange = true,
+                        )
+                        prose.isBlank() && design == null && cards.isEmpty() ->
+                            m.copy(status = ChatStatus.Failed, error = strings.aiEmptyReply)
+                        else -> m.copy(
+                            text = answer,
+                            design = design,
+                            calls = cards,
+                            status = ChatStatus.Done,
+                            added = opsResult?.added ?: 0,
+                            updated = opsResult?.updated ?: 0,
+                            deleted = opsResult?.deleted ?: 0,
+                            moved = opsResult?.moved ?: 0,
+                        )
+                    }
                 }
                 /* the tools the person already trusts run without a second question */
                 val trusted = cards.filter { c -> mcpServers.firstOrNull { it.id == c.serverId }?.autoApprove?.contains(c.tool) == true }
@@ -1335,20 +1437,21 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
         val now = doc
         val out = mutableListOf<String>()
         if (now == null) {
-            out += "＋ " + strings.screensMany(next.frames.size)
-            out += "＋ " + next.paletteKey
+            out += "+ " + strings.screensMany(next.frames.size)
             return out
         }
         val had = now.frames.map { it.name.trim() }
         val will = next.frames.map { it.name.trim() }
-        will.filter { it.isNotBlank() && it !in had && !had.contains(it) }.take(6).forEach { out += "＋ " + it }
-        had.distinct().filter { it.isNotBlank() && it !in will }.take(6).forEach { out += "－ " + it }
-        if (now.paletteKey != next.paletteKey) out += now.paletteKey + " → " + next.paletteKey
-        val oldCount = now.frames.size to now.groups.size
-        val newCount = next.frames.size to next.groups.size
-        if (oldCount != newCount) out += "▦ " + oldCount.second + " → " + newCount.second
+        will.filter { it.isNotBlank() && it !in had }.take(6).forEach { out += "+ " + it }
+        had.distinct().filter { it.isNotBlank() && it !in will }.take(6).forEach { out += "− " + it }
+        if (now.paletteKey != next.paletteKey) out += next.paletteKey
+        val partsBefore = now.groups.sumOf { it.items.size }
+        val partsAfter = next.groups.sumOf { it.items.size }
+        if (partsBefore != partsAfter) out += (if (partsAfter > partsBefore) "+" else "−") + " " +
+            kotlin.math.abs(partsAfter - partsBefore) + " " + strings.aiParts
         return out
     }
+
 
     /** asks the same question again, replacing the answer it produced */
     fun regenerate(message: ChatMessage) {

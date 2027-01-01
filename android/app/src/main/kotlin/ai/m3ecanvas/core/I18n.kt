@@ -342,6 +342,32 @@ class Strings(val lang: Lang) {
     /* ---------- the assistant: what a turn is, and what went wrong ---------- */
     val aiModelNotCompatible = t("This model does not support the current way of chatting. Please choose a compatible model to continue.", "هذا النموذج لا يدعم طريقة المحادثة الحالية. يرجى اختيار نموذج متوافق للمتابعة.", "Эта модель не поддерживает текущий способ общения. Выберите совместимую модель.")
     val aiChangeModel = t("Change model", "تغيير النموذج", "Сменить модель")
+    val aiOpsRefused = t(
+        "I could not apply that change, so the project is untouched.",
+        "لم أستطع تطبيق التعديل، فلم يتغير المشروع.",
+        "Я не смог применить изменение, проект не тронут.",
+    )
+
+    val aiNoChange = t(
+        "Nothing changed. Say what should be different.",
+        "لم يتغير شيء. قل ما الذي يجب أن يكون مختلفاً.",
+        "Ничего не изменилось. Скажите, что должно быть иначе.",
+    )
+
+    val aiChanges = t("Changes", "التغييرات", "Изменения")
+
+    val aiAdded = t("added", "أُضيف", "добавлено")
+
+    val aiUpdated = t("edited", "عُدّل", "изменено")
+
+    val aiDeleted = t("deleted", "حُذف", "удалено")
+
+    val aiMoved = t("moved", "نُقل", "перемещено")
+
+    val aiParts = t("parts", "مكونات", "элементов")
+
+    val aiView = t("View", "عرض", "Открыть")
+
     val aiEmptyReply = t("The model returned nothing. Try again, or choose another model.", "لم يُرجع النموذج أي نص. أعد المحاولة أو اختر نموذجاً آخر.", "Модель ничего не вернула. Повторите или выберите другую модель.")
     val aiStopped = t("Stopped", "أُوقف", "Остановлено")
     val aiRetry = t("Try again", "إعادة المحاولة", "Повторить")

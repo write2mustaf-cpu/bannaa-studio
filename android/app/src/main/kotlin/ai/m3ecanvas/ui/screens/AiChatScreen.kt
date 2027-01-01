@@ -44,6 +44,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -518,7 +519,7 @@ private fun EmptyState(
 @Composable
 private fun SuggestionPill(text: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp))
             .background(AiSkin.bar).clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -615,11 +616,27 @@ private fun AssistantMessage(model: AppModel, message: ChatMessage, askOnly: Boo
                     if (message.applied && model.canUndo(message.id)) {
                         ChatAction(M3Icons.of("undo"), s.aiUndoDesign, { model.undoAppliedDesign() })
                     }
+                    if (message.applied) {
+                        ChatAction(M3Icons.of("layers"), s.aiView, { model.go(Route.Designer) })
+                    }
                     PrimaryCapsule(
                         if (message.applied) s.done else s.aiApplyDesign,
                         { model.applyChatDesign(message) },
                         icon = M3Icons.of(if (message.applied) "check" else "brush"),
                     )
+                }
+                /* what the operations did, in counts, not in symbols */
+                if (message.changes > 0) {
+                    Text(
+                        countsLine(model, message),
+                        style = TextStyle(fontSize = 12.sp, color = AiSkin.ink, fontWeight = FontWeight.Medium),
+                        modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                    )
+                }
+                if (message.noChange) {
+                    TextButton(onClick = { model.regenerate(message) }, modifier = Modifier.padding(start = 0.dp)) {
+                        Text(s.aiRetry, style = TextStyle(fontSize = 13.sp, color = AiSkin.accent))
+                    }
                 }
                 /* what the design will change, said before the button is pressed */
                 model.designDiff(message).takeIf { it.isNotEmpty() }?.let { lines ->
@@ -640,6 +657,17 @@ private fun AssistantMessage(model: AppModel, message: ChatMessage, askOnly: Boo
             }
         }
     }
+}
+
+/** "أُضيف 3 · عُدّل 2 · حُذف 0": only the counts that happened */
+private fun countsLine(model: AppModel, message: ChatMessage): String {
+    val s = model.strings
+    val parts = mutableListOf<String>()
+    if (message.added > 0) parts += s.aiAdded + " " + message.added
+    if (message.updated > 0) parts += s.aiUpdated + " " + message.updated
+    if (message.deleted > 0) parts += s.aiDeleted + " " + message.deleted
+    if (message.moved > 0) parts += s.aiMoved + " " + message.moved
+    return parts.joinToString(" · ")
 }
 
 /** a failed turn: the cause, a way to ask again, and the provider body kept under Details */

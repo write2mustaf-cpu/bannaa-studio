@@ -34,7 +34,15 @@ data class ChatMessage(
     val requestId: String = "",
     /** the model that answered, which may differ from the one now selected */
     val model: String = "",
+    /** what the operations did, counted by kind so the card can say it plainly */
+    val added: Int = 0,
+    val updated: Int = 0,
+    val deleted: Int = 0,
+    val moved: Int = 0,
+    /** the answer said, honestly, that it changed nothing */
+    val noChange: Boolean = false,
 ) {
+    val changes: Int get() = added + updated + deleted + moved
     /** only a finished answer with words in it may be drawn as a reply */
     val hasContent: Boolean get() = text.isNotBlank() || design != null || calls.isNotEmpty()
 }
@@ -537,11 +545,16 @@ class AiClient {
         val start = text.indexOf('{')
         val end = text.lastIndexOf('}')
         if (start < 0 || end <= start) return null
-        return try {
+        val doc = try {
             DocJson.decodeFromString(Doc.serializer(), text.substring(start, end + 1))
         } catch (e: Exception) {
-            null
+            return null
         }
+        /* a document with screens but no parts is a half-written answer, not a design: applying it
+           used to empty the project while the card said it was ready */
+        if (doc.frames.isEmpty()) return null
+        if (doc.groups.none { it.items.isNotEmpty() }) return null
+        return doc
     }
 
     companion object {

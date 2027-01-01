@@ -3,6 +3,15 @@ package ai.m3ecanvas.core
 /** The Hindi interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object hiStrings {
     val all: Map<String, String> = mapOf(
+    "I could not apply that change, so the project is untouched." to "मैं यह बदलाव लागू नहीं कर सका, प्रोजेक्ट जैसा था वैसा है।",
+    "Nothing changed. Say what should be different." to "कुछ नहीं बदला। बताइए क्या अलग होना चाहिए।",
+    "Changes" to "बदलाव",
+    "added" to "जोड़ा",
+    "edited" to "संपादित",
+    "deleted" to "हटाया",
+    "moved" to "स्थानांतरित",
+    "parts" to "भाग",
+    "View" to "देखें",
     "Voice input is not available on this device." to "इस डिवाइस पर वॉइस इनपुट उपलब्ध नहीं है।",
     "That file has no readable text." to "उस फ़ाइल में पढ़ने योग्य पाठ नहीं है।",
     "The server answered with something that is not JSON. Check the endpoint: it usually ends in /v1." to "सर्वर ने JSON के अलावा कुछ भेजा। एंडपॉइंट जाँचें: वह आमतौर पर /v1 पर समाप्त होता है।",

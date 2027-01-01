@@ -414,8 +414,6 @@ private fun TextSection(model: AppModel, item: Item, sp: ai.m3ecanvas.core.KindS
         ColorPicker(model, s.textColorField, item.textColor) { token ->
             model.updatePart(item.id) { it.copy(textColor = token) }
         }
-    } else {
-        Text(s.tapToAdd, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

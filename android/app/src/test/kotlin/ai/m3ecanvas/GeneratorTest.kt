@@ -82,7 +82,7 @@ class AiDocTest {
         val text = """
             Here is the sketch:
             ```json
-            {"title":"Test app","frames":[{"id":"f1","name":"Home","x":0,"y":0}],"groups":[]}
+            {"title":"Test app","frames":[{"id":"f1","name":"Home","x":0,"y":0}],"groups":[{"id":"g1","x":16,"y":88,"items":[{"id":"t1","kind":"text","label":"قهوة"}]}]}
             ```
         """.trimIndent()
         val doc = client.parseDoc(text)
