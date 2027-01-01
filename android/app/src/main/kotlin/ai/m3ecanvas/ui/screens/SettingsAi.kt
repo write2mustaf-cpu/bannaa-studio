@@ -53,6 +53,7 @@ import ai.m3ecanvas.data.AiSettings
 import ai.m3ecanvas.data.ConnResult
 import ai.m3ecanvas.core.Strings
 import ai.m3ecanvas.data.Provider
+import ai.m3ecanvas.data.ModelCompat
 import ai.m3ecanvas.data.RemoteModel
 import ai.m3ecanvas.ui.AppModel
 import ai.m3ecanvas.ui.components.AppCard
@@ -408,7 +409,10 @@ private fun ModelsDialog(
     }
 
     val favorites = ai.favoritesOf(ai.provider).toSet()
-    val shown = models.filter { query.isBlank() || it.id.contains(query, true) }
+    /* the picker offers only models the chat endpoint answers; agents stay out, and say why */
+    val excluded = models.filter { !ModelCompat.isChatModel(it.id) }
+    val shown = models.filter { ModelCompat.isChatModel(it.id) }
+        .filter { query.isBlank() || it.id.contains(query, true) }
         .sortedWith(compareByDescending<RemoteModel> { it.id in favorites }.thenBy { it.id })
 
     AppDialog(
@@ -433,6 +437,18 @@ private fun ModelsDialog(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     models.isEmpty() -> Text(s.noModels, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
+                if (excluded.isNotEmpty()) {
+                    Text(
+                        s.t(
+                            "Left out: " + excluded.size + " agent model(s) that need a different endpoint.",
+                            "مستبعدة: " + excluded.size + " من النماذج الوكيلة التي تحتاج نقطة اتصال مختلفة.",
+                            "Исключено: " + excluded.size + " агентных моделей с другим endpoint.",
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
                 LazyColumn(Modifier.fillMaxWidth().height(300.dp).padding(top = 6.dp)) {
                     items(shown, key = { it.id }) { m ->

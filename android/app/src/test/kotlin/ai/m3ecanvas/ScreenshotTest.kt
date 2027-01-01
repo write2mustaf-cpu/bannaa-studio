@@ -62,4 +62,38 @@ class ScreenshotTest {
         compose.waitForIdle()
         shoot("03-ai-full")
     }
+
+    /** the assistant's head in the light, the same in the dark, a failed turn, and the provider list */
+    @Test
+    fun assistantStates() {
+        val model = AppModel(ApplicationProvider.getApplicationContext())
+        model.finishWelcome()
+        model.openProjectFrom("Shots", PantryFixture.design(Lang.En))
+        model.chat = listOf(
+            ai.m3ecanvas.data.ChatMessage("user", "Add a pantry screen", id = "u1", requestId = "r1"),
+            ai.m3ecanvas.data.ChatMessage(
+                "assistant", "", id = "a1", requestId = "r1",
+                status = ai.m3ecanvas.data.ChatStatus.Failed,
+                error = model.strings.aiModelNotCompatible,
+                detail = """{"error":{"code":400,"message":"This model does not support chat"}}""",
+            ),
+        )
+        model.go(ai.m3ecanvas.ui.Route.AiChat)
+        compose.activity.setContent { M3EApp(model) }
+        compose.waitForIdle()
+        shoot("04-ai-failed-light")
+
+        compose.onAllNodesWithText(model.strings.aiDetails)[0].performClick()
+        compose.waitForIdle()
+        shoot("05-ai-details-light")
+
+        model.setDarkMode("dark")
+        compose.waitForIdle()
+        shoot("06-ai-details-dark")
+
+        model.setDarkMode("light")
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(model.strings.aiHistory))[0].performClick()
+        compose.waitForIdle()
+        shoot("07-ai-history")
+    }
 }

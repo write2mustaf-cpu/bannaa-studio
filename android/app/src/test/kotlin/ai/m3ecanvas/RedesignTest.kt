@@ -152,7 +152,7 @@ class RedesignTest {
         compose.waitForIdle()
 
         assertTrue(compose.onAllNodesWithText(m.strings.aiAddKeyToStart).fetchSemanticsNodes().isNotEmpty())
-        compose.onNodeWithText(m.strings.aiAddKey).performClick()
+        compose.onNodeWithContentDescription(m.strings.aiManageKeys).performClick()
         compose.waitForIdle()
         assertEquals(Route.Settings, m.route)
     }
@@ -219,7 +219,7 @@ class RedesignTest {
         m.go(Route.AiChat)
         compose.setContent { M3EApp(m) }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription(m.strings.aiAddKey).performClick()
+        compose.onNodeWithContentDescription(m.strings.aiManageKeys).performClick()
         compose.waitForIdle()
         assertEquals(Route.Settings, m.route)
         assertTrue(

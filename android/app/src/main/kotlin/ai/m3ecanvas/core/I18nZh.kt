@@ -3,6 +3,19 @@ package ai.m3ecanvas.core
 /** The Simplified Chinese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object zhStrings {
     val all: Map<String, String> = mapOf(
+    "This model does not support the current way of chatting. Please choose a compatible model to continue." to "此模型不支持当前的聊天方式。请选择兼容的模型继续。",
+    "Change model" to "更换模型",
+    "The model returned nothing. Try again, or choose another model." to "模型没有返回内容。请重试或选择其他模型。",
+    "Stopped" to "已停止",
+    "Try again" to "重试",
+    "Details" to "详情",
+    "Copy" to "复制",
+    "The key was rejected. Check it in Manage keys." to "密钥被拒绝。请在“密钥”中检查。",
+    "Too many requests right now. Wait a moment and try again." to "请求过多。请稍后重试。",
+    "The provider is having trouble. Try again shortly." to "提供商出现问题。请稍后重试。",
+    "The request failed: %s" to "请求失败：%s",
+    "History" to "历史记录",
+    "Manage keys" to "密钥",
     "Bold" to "粗体",
     "Content" to "内容",
     "Size and position" to "尺寸与位置",

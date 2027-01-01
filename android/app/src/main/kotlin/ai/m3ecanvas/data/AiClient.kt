@@ -23,7 +23,57 @@ data class ChatMessage(
     val applied: Boolean = false,
     /** the tool calls this turn asked for, each shown as its own card with its input and result */
     val calls: List<ToolCallCard> = emptyList(),
-)
+    /** stable for the life of the message: a streaming answer is updated by id, never by position */
+    val id: String = "",
+    val status: ChatStatus = ChatStatus.Done,
+    /** what went wrong, in the reader's words; empty unless [status] is Failed */
+    val error: String = "",
+    /** the provider body, shown folded away under the error so the cause can be read */
+    val detail: String = "",
+    /** the request this answer belongs to, so a late answer lands in its own turn */
+    val requestId: String = "",
+    /** the model that answered, which may differ from the one now selected */
+    val model: String = "",
+) {
+    /** only a finished answer with words in it may be drawn as a reply */
+    val hasContent: Boolean get() = text.isNotBlank() || design != null || calls.isNotEmpty()
+}
+
+/** where a turn stands: the five states the conversation shows, and nothing in between */
+enum class ChatStatus { Sending, Streaming, Done, Failed, Cancelled }
+
+/**
+ * Which models a chat request may be sent to. Some ids a provider lists are agents that answer only
+ * on an interactions endpoint; sending them a chat body is what returns 400, so they never reach the
+ * picker for this screen.
+ */
+object ModelCompat {
+    private val agents = listOf("antigravity", "interactions", "computer-use", "browser-use")
+
+    fun isChatModel(id: String): Boolean {
+        val k = id.trim().lowercase()
+        if (k.isEmpty()) return false
+        return agents.none { k.contains(it) }
+    }
+
+    /** the reason a model is left out of the conversation, or null when it may be used */
+    fun exclusion(id: String): String? = if (isChatModel(id)) null else "agent"
+
+    /** true when the provider is telling us the model itself is the problem, not the request */
+    fun isModelRejection(code: Int, body: String): Boolean {
+        if (code != 400 && code != 404 && code != 422) return false
+        val b = body.lowercase()
+        return listOf("not supported", "unsupported", "does not support", "invalid model", "model_not_found", "not a chat").any { b.contains(it) }
+    }
+}
+
+/** a refusal kept whole: the status, the provider's words, and the body it sent them in */
+class ProviderError(
+    val code: Int,
+    val detail: String,
+    val body: String,
+    val model: String,
+) : IllegalStateException("$code $detail")
 
 /** one tool call as the chat shows it: what was asked, what came back, and whether it ran */
 data class ToolCallCard(
@@ -69,6 +119,13 @@ class AiClient {
     fun hasKey(s: AiSettings) = s.key.isNotBlank() || isLocal(s.baseUrl) || !provider(s.provider).needsKey
 
     fun isSecure(u: String) = u.trim().startsWith("https://", true) || isLocal(u)
+
+    /** "400 Bad Request: ..." back into a refusal the screen can classify */
+    fun asProviderError(message: String, model: String): ProviderError {
+        val code = message.take(3).toIntOrNull() ?: 0
+        val detail = message.substringAfter(' ', "").substringAfter(": ", "").ifBlank { message }
+        return ProviderError(code, detail, message, model)
+    }
 
     private fun readError(code: Int, message: String, body: String): String {
         val detail = try {
@@ -199,15 +256,20 @@ class AiClient {
         onDelta: ((String) -> Unit)? = null,
     ): String = withContext(Dispatchers.IO) {
         if (s.model.isBlank()) throw IllegalStateException("model")
+        if (!ModelCompat.isChatModel(s.model)) throw ProviderError(0, "agent", s.model, s.model)
         val base = trim(s.baseUrl)
         if (base.isBlank()) throw IllegalStateException("endpoint")
         if (!isSecure(base)) throw IllegalStateException("insecure")
         val headers = if (provider(s.provider).kind == Kind.Anthropic) anthropicHeaders(s) else openAiHeaders(s)
         val body = bodies(s, system, messages)
-        if (s.advanced.stream && onDelta != null) {
-            stream(endpoint(s), body, headers, s.advanced.timeoutSeconds, s.provider, onDelta)
-        } else {
-            answer(s, post(endpoint(s), body, headers, s.advanced.timeoutSeconds))
+        try {
+            if (s.advanced.stream && onDelta != null) {
+                stream(endpoint(s), body, headers, s.advanced.timeoutSeconds, s.provider, onDelta)
+            } else {
+                answer(s, post(endpoint(s), body, headers, s.advanced.timeoutSeconds))
+            }
+        } catch (e: IllegalStateException) {
+            throw asProviderError(e.message.orEmpty(), s.model)
         }
     }
 
@@ -220,11 +282,16 @@ class AiClient {
         onDelta: ((String) -> Unit)? = null,
     ): Turn = withContext(Dispatchers.IO) {
         if (s.model.isBlank()) throw IllegalStateException("model")
+        if (!ModelCompat.isChatModel(s.model)) throw ProviderError(0, "agent", s.model, s.model)
         val base = trim(s.baseUrl)
         if (base.isBlank()) throw IllegalStateException("endpoint")
         if (!isSecure(base)) throw IllegalStateException("insecure")
         val headers = if (provider(s.provider).kind == Kind.Anthropic) anthropicHeaders(s) else openAiHeaders(s)
-        val text = post(endpoint(s), bodies(s, system, messages, tools), headers, s.advanced.timeoutSeconds)
+        val text = try {
+            post(endpoint(s), bodies(s, system, messages, tools), headers, s.advanced.timeoutSeconds)
+        } catch (e: IllegalStateException) {
+            throw asProviderError(e.message.orEmpty(), s.model)
+        }
         val json = JSONObject(text)
         if (provider(s.provider).kind == Kind.Anthropic) {
             val content = json.optJSONArray("content") ?: JSONArray()

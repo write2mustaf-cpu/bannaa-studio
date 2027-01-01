@@ -65,6 +65,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.m3ecanvas.core.Rect
+import ai.m3ecanvas.data.ChatStatus
+import ai.m3ecanvas.data.ProviderError
+import ai.m3ecanvas.data.ModelCompat
 
 /** how long the document waits for the hand to stop before it is written */
 private const val WRITE_SETTLE_MS = 80L
@@ -1033,9 +1036,94 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
     /* streaming arrives on a worker thread; the conversation is state, and state belongs to the main one */
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
+    /** the request in flight, so Stop can end it and a new turn cannot overlap it */
+    private var chatJob: Job? = null
+
     fun clearChat() {
+        chatJob?.cancel()
+        chatJob = null
         chat = emptyList()
         aiError = null
+        aiBusy = false
+    }
+
+    /** puts words on the clipboard and says so; false when the platform refuses */
+    fun copyText(text: String): Boolean = runCatching {
+        val cm = getApplication<Application>().getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+            as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Bannaa", text))
+        notice = strings.copied
+        true
+    }.getOrDefault(false)
+
+    /** the conversations put away, newest first */
+    var chatArchive by mutableStateOf(store.archivedChats())
+        private set
+
+    fun refreshArchive() {
+        chatArchive = store.archivedChats()
+    }
+
+    /** puts the current conversation away before a new one starts */
+    fun archiveCurrentChat() {
+        if (chat.isEmpty()) return
+        store.archiveChat(chat.filter { it.status == ChatStatus.Done || it.role == "user" }.map { it.role to it.text })
+        refreshArchive()
+    }
+
+    fun openArchivedChat(chatId: String) {
+        val saved = chatArchive.firstOrNull { it.id == chatId } ?: return
+        chatJob?.cancel()
+        chatJob = null
+        aiBusy = false
+        chat = saved.turns.map { (role, text) -> ChatMessage(role, text, id = uid()) }
+        aiError = null
+    }
+
+    fun deleteArchivedChat(chatId: String) {
+        store.deleteArchivedChat(chatId)
+        refreshArchive()
+    }
+
+    /** stops the answer where it stands, keeping what already arrived */
+    fun stopChat() {
+        chatJob?.cancel()
+        chatJob = null
+    }
+
+    /** asks the same question again, in place: the failed turn is replaced, not appended to */
+    fun retryChat(message: ChatMessage) {
+        val index = chat.indexOfFirst { it.id == message.id }
+        if (index < 0 || aiBusy) return
+        val question = chat.take(index).lastOrNull { it.role == "user" }?.text ?: return
+        /* the failed answer and its question both go: sendChat asks the question again */
+        val asked = chat.indexOfLast { it.role == "user" && it.id.isNotBlank() }
+        chat = if (asked in 0 until index) chat.take(asked) else chat.take(index)
+        sendChat(question)
+    }
+
+    /** what to say about a failure: the cause in the reader's words, and the body behind it */
+    private fun describeFailure(e: Exception): Pair<String, String> {
+        if (e is ProviderError) {
+            val words = when {
+                e.code == 0 -> strings.aiModelNotCompatible
+                ModelCompat.isModelRejection(e.code, e.body) -> strings.aiModelNotCompatible
+                e.code == 401 || e.code == 403 -> strings.aiBadKey
+                e.code == 429 -> strings.aiRateLimited
+                e.code >= 500 -> strings.aiProviderDown
+                else -> strings.aiFailedWith.replace("%s", "${e.code} " + e.detail.take(160))
+            }
+            return words to e.body
+        }
+        val raw = e.message.orEmpty()
+        val words = when (raw) {
+            "model" -> strings.aiNoModel
+            "endpoint" -> strings.aiNoEndpoint
+            "insecure" -> strings.aiInsecure
+            "agent" -> strings.aiModelNotCompatible
+            else -> raw.ifBlank { strings.connectionFailed }
+        }
+        return words to raw
     }
 
     fun sendChat(prompt: String) {
@@ -1047,11 +1135,14 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
             return
         }
         aiError = null
-        chat = chat + ChatMessage("user", text)
-        if (settings.ai.advanced.stream) chat = chat + ChatMessage("assistant", "")
+        val requestId = uid()
+        val replyId = uid()
+        chat = chat +
+            ChatMessage("user", text, id = uid(), requestId = requestId, model = ai.model) +
+            ChatMessage("assistant", "", id = replyId, requestId = requestId, model = ai.model, status = ChatStatus.Sending)
         aiBusy = true
         var followUp: String? = null
-        viewModelScope.launch {
+        chatJob = viewModelScope.launch {
             try {
                 val d = doc
                 val system = if (d == null || d.groups.isEmpty()) {
@@ -1087,12 +1178,13 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
                     main.post {
                         if (streaming) {
                             live += delta
-                            chat = chat.dropLast(1) + ChatMessage("assistant", live)
+                            chat = chat.map { m ->
+                                if (m.id != replyId) m else m.copy(text = live, status = ChatStatus.Streaming)
+                            }
                         }
                     }
                 }
                 streaming = false
-                if (ai.advanced.stream) chat = chat.dropLast(1)
                 val design = client.parseDoc(turn.text)
                 val prose = if (design != null) design.brief.ifBlank { strings.aiDesignReady } else turn.text.trim()
                 val cards = turn.calls.mapNotNull { call ->
@@ -1100,7 +1192,13 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
                         ToolCallCard(srv.id, srv.name, tool.name, call.arguments, running = tool.name in srv.autoApprove)
                     }
                 }
-                chat = chat + ChatMessage("assistant", prose.ifBlank { strings.aiDesignReady }, design, calls = cards)
+                val answer = prose.ifBlank { strings.aiDesignReady }
+                chat = chat.map { m ->
+                    if (m.id != replyId) m
+                    else if (prose.isBlank() && design == null && cards.isEmpty())
+                        m.copy(status = ChatStatus.Failed, error = strings.aiEmptyReply)
+                    else m.copy(text = answer, design = design, calls = cards, status = ChatStatus.Done)
+                }
                 /* the tools the person already trusts run without a second question */
                 val trusted = cards.filter { c -> mcpServers.firstOrNull { it.id == c.serverId }?.autoApprove?.contains(c.tool) == true }
                 if (trusted.isNotEmpty()) {
@@ -1120,13 +1218,16 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
                     }
                     followUp = lines.toString()
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                chat = chat.map { m ->
+                    if (m.id != replyId) m else m.copy(status = ChatStatus.Cancelled, text = m.text.ifBlank { strings.aiStopped })
+                }
+                throw e
             } catch (e: Exception) {
-                val raw = e.message.orEmpty()
-                aiError = when (raw) {
-                    "model" -> strings.aiNoModel
-                    "endpoint" -> strings.aiNoEndpoint
-                    "insecure" -> strings.aiInsecure
-                    else -> raw.ifBlank { strings.connectionFailed }
+                /* the failure belongs to this bubble, not to the screen: the turn keeps its place */
+                val (words, body) = describeFailure(e)
+                chat = chat.map { m ->
+                    if (m.id != replyId) m else m.copy(status = ChatStatus.Failed, error = words, detail = body)
                 }
             } finally {
                 aiBusy = false

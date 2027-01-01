@@ -3,6 +3,19 @@ package ai.m3ecanvas.core
 /** The Korean interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object koStrings {
     val all: Map<String, String> = mapOf(
+    "This model does not support the current way of chatting. Please choose a compatible model to continue." to "이 모델은 현재 대화 방식을 지원하지 않습니다. 호환되는 모델을 선택하세요.",
+    "Change model" to "모델 변경",
+    "The model returned nothing. Try again, or choose another model." to "모델이 아무것도 반환하지 않았습니다. 다시 시도하거나 다른 모델을 선택하세요.",
+    "Stopped" to "중지됨",
+    "Try again" to "다시 시도",
+    "Details" to "세부정보",
+    "Copy" to "복사",
+    "The key was rejected. Check it in Manage keys." to "키가 거부되었습니다. 키에서 확인하세요.",
+    "Too many requests right now. Wait a moment and try again." to "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+    "The provider is having trouble. Try again shortly." to "공급자에 문제가 있습니다. 잠시 후 다시 시도하세요.",
+    "The request failed: %s" to "요청 실패: %s",
+    "History" to "기록",
+    "Manage keys" to "키",
     "Bold" to "굵게",
     "Content" to "내용",
     "Size and position" to "크기와 위치",

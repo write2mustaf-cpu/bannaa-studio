@@ -3,6 +3,19 @@ package ai.m3ecanvas.core
 /** The Hindi interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object hiStrings {
     val all: Map<String, String> = mapOf(
+    "This model does not support the current way of chatting. Please choose a compatible model to continue." to "यह मॉडल बातचीत का मौजूदा तरीका नहीं संभालता। कृपया संगत मॉडल चुनें।",
+    "Change model" to "मॉडल बदलें",
+    "The model returned nothing. Try again, or choose another model." to "मॉडल ने कुछ नहीं लौटाया। पुनः प्रयास करें या दूसरा मॉडल चुनें।",
+    "Stopped" to "रोका गया",
+    "Try again" to "पुनः प्रयास",
+    "Details" to "विवरण",
+    "Copy" to "कॉपी",
+    "The key was rejected. Check it in Manage keys." to "कुंजी अस्वीकृत हुई। कुंजियाँ में जाँचें।",
+    "Too many requests right now. Wait a moment and try again." to "अभी बहुत अनुरोध हैं। थोड़ी देर बाद प्रयास करें।",
+    "The provider is having trouble. Try again shortly." to "प्रदाता में समस्या है। थोड़ी देर बाद प्रयास करें।",
+    "The request failed: %s" to "अनुरोध विफल: %s",
+    "History" to "इतिहास",
+    "Manage keys" to "कुंजियाँ",
     "Bold" to "मोटा",
     "Content" to "सामग्री",
     "Size and position" to "आकार और स्थिति",

@@ -3,6 +3,19 @@ package ai.m3ecanvas.core
 /** The Japanese interface, keyed by the English text, so a gap falls back to English rather than to another language. */
 internal object jaStrings {
     val all: Map<String, String> = mapOf(
+    "This model does not support the current way of chatting. Please choose a compatible model to continue." to "このモデルは現在のチャット方式に対応していません。互換性のあるモデルを選んでください。",
+    "Change model" to "モデルを変更",
+    "The model returned nothing. Try again, or choose another model." to "モデルから応答がありません。再試行するか別のモデルを選んでください。",
+    "Stopped" to "停止しました",
+    "Try again" to "再試行",
+    "Details" to "詳細",
+    "Copy" to "コピー",
+    "The key was rejected. Check it in Manage keys." to "キーが拒否されました。「キー」で確認してください。",
+    "Too many requests right now. Wait a moment and try again." to "リクエストが多すぎます。少し待って再試行してください。",
+    "The provider is having trouble. Try again shortly." to "プロバイダーで問題が発生しています。後で再試行してください。",
+    "The request failed: %s" to "リクエスト失敗: %s",
+    "History" to "履歴",
+    "Manage keys" to "キー",
     "Bold" to "太字",
     "Content" to "内容",
     "Size and position" to "サイズと位置",

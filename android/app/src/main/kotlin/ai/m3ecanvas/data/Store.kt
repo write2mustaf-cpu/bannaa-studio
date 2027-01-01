@@ -133,6 +133,60 @@ data class AppSettings(
 class Store(context: Context) {
 
     private val prefs = context.getSharedPreferences("m3e", Context.MODE_PRIVATE)
+
+    /* ---------- past conversations: words only, never keys or designs ---------- */
+
+    /** one saved conversation: its first question as a title, and its turns in order */
+    data class ArchivedChat(val id: String, val title: String, val at: Long, val turns: List<Pair<String, String>>)
+
+    fun archiveChat(turns: List<Pair<String, String>>) {
+        if (turns.none { it.first == "user" }) return
+        val list = archivedChats().toMutableList()
+        val title = turns.first { it.first == "user" }.second.lineSequence().firstOrNull()?.take(80).orEmpty()
+        list.add(0, ArchivedChat("c" + System.currentTimeMillis(), title, System.currentTimeMillis(), turns))
+        val kept = list.take(20)
+        val arr = org.json.JSONArray()
+        kept.forEach { c ->
+            val turnsArr = org.json.JSONArray()
+            c.turns.forEach { (role, text) -> turnsArr.put(org.json.JSONObject().put("r", role).put("t", text)) }
+            arr.put(
+                org.json.JSONObject().put("id", c.id).put("title", c.title).put("at", c.at).put("turns", turnsArr),
+            )
+        }
+        prefs.edit().putString("ai.archive", arr.toString()).apply()
+    }
+
+    fun archivedChats(): List<ArchivedChat> {
+        val raw = prefs.getString("ai.archive", "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val arr = org.json.JSONArray(raw)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val turns = o.optJSONArray("turns") ?: org.json.JSONArray()
+                ArchivedChat(
+                    o.optString("id"),
+                    o.optString("title"),
+                    o.optLong("at"),
+                    (0 until turns.length()).mapNotNull { j ->
+                        val t = turns.optJSONObject(j) ?: return@mapNotNull null
+                        t.optString("r") to t.optString("t")
+                    },
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun deleteArchivedChat(id: String) {
+        val kept = archivedChats().filterNot { it.id == id }
+        val arr = org.json.JSONArray()
+        kept.forEach { c ->
+            val turnsArr = org.json.JSONArray()
+            c.turns.forEach { (role, text) -> turnsArr.put(org.json.JSONObject().put("r", role).put("t", text)) }
+            arr.put(org.json.JSONObject().put("id", c.id).put("title", c.title).put("at", c.at).put("turns", turnsArr))
+        }
+        prefs.edit().putString("ai.archive", arr.toString()).apply()
+    }
     private val dir = context.filesDir
     private val projectsDir = java.io.File(dir, "projects").apply { mkdirs() }
     private val backupsDir = java.io.File(dir, "backups").apply { mkdirs() }
