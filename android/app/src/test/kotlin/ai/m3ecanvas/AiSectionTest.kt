@@ -160,13 +160,18 @@ class AiSectionTest {
     /* ---------- the head ---------- */
 
     @Test
-    fun theHeadOffersTheFourDoors() {
+    fun theHeadHasThreeThingsAndOneMenu() {
         val m = model()
         compose.setContent { M3EApp(m) }
         m.go(ai.m3ecanvas.ui.Route.AiChat)
         compose.waitForIdle()
-        listOf(m.strings.close, m.strings.aiNewChat, m.strings.aiHistory, m.strings.aiManageKeys).forEach { label ->
-            compose.onAllNodes(hasContentDescription(label))[0].assertExists()
+        /* close on one side, the model in the middle, one menu on the other */
+        compose.onAllNodes(hasContentDescription(m.strings.close))[0].assertExists()
+        compose.onAllNodes(hasContentDescription(m.strings.t("More", "المزيد", "x")))[0].assertExists()
+        compose.onAllNodes(hasContentDescription(m.strings.t("More", "المزيد", "x")))[0].performClick()
+        compose.waitForIdle()
+        listOf(m.strings.aiNewChat, m.strings.aiHistory, m.strings.savedState, m.strings.aiManageKeys).forEach { label ->
+            assertTrue("$label is not in the menu", compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty())
         }
     }
 
@@ -182,7 +187,10 @@ class AiSectionTest {
         m.go(ai.m3ecanvas.ui.Route.AiChat)
         compose.setContent { M3EApp(m) }
         compose.waitForIdle()
-        compose.onAllNodes(hasContentDescription(m.strings.aiHistory))[0].performClick()
+        /* the history lives behind the one menu in the head */
+        compose.onAllNodes(hasContentDescription(m.strings.t("More", "المزيد", "x")))[0].performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText(m.strings.aiHistory)[0].performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText("pantry app with three screens")[0].assertExists()
     }

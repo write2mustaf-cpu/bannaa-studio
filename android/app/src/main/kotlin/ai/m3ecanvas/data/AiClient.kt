@@ -130,6 +130,9 @@ class AiClient {
     private fun trim(u: String) = u.trim().trimEnd('/')
 
 
+    /** the one provider that names its own formats instead of taking a model and a stream */
+    internal fun isIntelligence(s: AiSettings) = s.provider == "intelligence"
+
     fun hasKey(s: AiSettings) = s.key.isNotBlank() || isLocal(s.baseUrl) || !provider(s.provider).needsKey
 
     fun isSecure(u: String) = u.trim().startsWith("https://", true) || isLocal(u)
@@ -198,6 +201,19 @@ class AiClient {
 
     private fun bodies(s: AiSettings, system: String, messages: List<Message>, tools: List<ToolSpec> = emptyList()): String {
         val a = s.advanced
+        if (isIntelligence(s)) {
+            /* the shape the endpoint documents: an input format, an output format, and turns */
+            return JSONObject().apply {
+                put("input_format", "text")
+                put("output_format", "website")
+                put("messages", JSONArray().apply {
+                    put(JSONObject().put("role", "user").put("content", system))
+                    messages.forEach { m ->
+                        put(JSONObject().put("role", if (m.role == "assistant") "assistant" else "user").put("content", m.text))
+                    }
+                })
+            }.toString()
+        }
         return if (provider(s.provider).kind == Kind.Anthropic) {
             JSONObject().apply {
                 put("model", s.model)
@@ -229,6 +245,7 @@ class AiClient {
 
     internal fun endpoint(s: AiSettings): String {
         val base = trim(s.baseUrl)
+        if (isIntelligence(s)) return if (base.endsWith("/generate")) base else "$base/generate"
         if (base.endsWith("/chat/completions") || base.endsWith("/v1/messages")) return base
         val tail = if (provider(s.provider).kind == Kind.Anthropic) "/v1/messages" else "/chat/completions"
         val url = "$base$tail"
@@ -269,18 +286,21 @@ class AiClient {
         messages: List<Message>,
         onDelta: ((String) -> Unit)? = null,
     ): String = withContext(Dispatchers.IO) {
-        if (s.model.isBlank()) throw IllegalStateException("model")
-        if (!ModelCompat.isChatModel(s.model)) throw ProviderError(0, "agent", s.model, s.model)
+        val plain = isIntelligence(s)
+        if (!plain && s.model.isBlank()) throw IllegalStateException("model")
+        if (!plain && !ModelCompat.isChatModel(s.model)) throw ProviderError(0, "agent", s.model, s.model)
         val base = trim(s.baseUrl)
         if (base.isBlank()) throw IllegalStateException("endpoint")
         if (!isSecure(base)) throw IllegalStateException("insecure")
         val headers = if (provider(s.provider).kind == Kind.Anthropic) anthropicHeaders(s) else openAiHeaders(s)
         val body = bodies(s, system, messages)
         try {
-            if (s.advanced.stream && onDelta != null) {
+            /* no streaming on this endpoint, and its read window is the 300 seconds it documents */
+            if (!plain && s.advanced.stream && onDelta != null) {
                 stream(endpoint(s), body, headers, s.advanced.timeoutSeconds, s.provider, onDelta)
             } else {
-                answer(s, post(endpoint(s), body, headers, s.advanced.timeoutSeconds))
+                val window = if (plain) maxOf(s.advanced.timeoutSeconds, 300) else s.advanced.timeoutSeconds
+                answer(s, post(endpoint(s), body, headers, window))
             }
         } catch (e: IllegalStateException) {
             throw asProviderError(e.message.orEmpty(), s.model)
@@ -423,6 +443,15 @@ class AiClient {
     suspend fun test(s: AiSettings): ConnResult = withContext(Dispatchers.IO) {
         val started = System.currentTimeMillis()
         missing(s)?.let { (code, note) -> return@withContext ConnResult(false, 0, note, code) }
+        if (isIntelligence(s)) {
+            return@withContext try {
+                val health = trim(s.baseUrl) + "/health"
+                val body = get(health, mapOf("Authorization" to "Bearer " + s.key), 30)
+                ConnResult(true, System.currentTimeMillis() - started, body.trim().take(120).ifBlank { "ok" })
+            } catch (e: Exception) {
+                ConnResult(false, System.currentTimeMillis() - started, e.message ?: e::class.java.simpleName)
+            }
+        }
         try {
             val reply = chat(
                 s.copy(advanced = s.advanced.copy(stream = false, maxTokens = 16)),
@@ -445,7 +474,7 @@ class AiClient {
     /** what is missing before a call can even be made: a code and a plain sentence for the log */
     private fun missing(s: AiSettings): Pair<String, String>? = when {
         !hasKey(s) -> "key" to "no key"
-        s.model.isBlank() -> "model" to "model"
+        s.model.isBlank() && !isIntelligence(s) -> "model" to "model"
         s.baseUrl.isBlank() -> "endpoint" to "endpoint"
         !isSecure(s.baseUrl) -> "insecure" to "insecure"
         else -> null
@@ -519,10 +548,18 @@ class AiClient {
             BufferedReader(InputStreamReader(conn.inputStream)).use { reader ->
                 while (true) {
                     val line = reader.readLine() ?: break
+                    /* a stream may carry comments and keep-alives ("data: : OPENROUTER PROCESSING"),
+                       and those are not JSON: anything that is not an object is passed over */
                     if (!line.startsWith("data:")) continue
                     val payload = line.removePrefix("data:").trim()
-                    if (payload == "[DONE]") break
+                    if (payload.isEmpty()) continue
+                    if (payload.equals("[DONE]", true)) break
+                    if (!payload.startsWith("{")) continue
                     val obj = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                    obj.optJSONObject("error")?.let { e ->
+                        val said = e.optString("message").ifBlank { e.toString() }
+                        throw IllegalStateException(said)
+                    }
                     val piece = if (anthropic) {
                         if (obj.optString("type") == "content_block_delta") obj.optJSONObject("delta")?.optString("text").orEmpty() else ""
                     } else {
@@ -620,6 +657,10 @@ class AiClient {
             Provider(
                 "openhands", "OpenHands Cloud", "https://llm-proxy.app.all-hands.dev/v1", "claude-sonnet-4-5",
                 "https://app.all-hands.dev/settings/api-keys", kind = Kind.OpenAI,
+            ),
+            Provider(
+                "intelligence", "Intelligence", "https://api.arcada.dev/api/v1", "",
+                "https://router.intelligence.ai/docs/reference",
             ),
             Provider("custom", "Custom", "https://", "", "", Kind.OpenAI, needsKey = false),
         )

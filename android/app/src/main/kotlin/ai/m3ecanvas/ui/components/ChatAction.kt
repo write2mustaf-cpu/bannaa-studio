@@ -44,8 +44,8 @@ fun ChatAction(
     enabled: Boolean = true,
     loading: Boolean = false,
     selected: Boolean = false,
-    size: Dp = 48.dp,
-    iconSize: Dp = 24.dp,
+    size: Dp = 40.dp,
+    iconSize: Dp = 20.dp,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()

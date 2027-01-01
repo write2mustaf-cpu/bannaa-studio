@@ -136,7 +136,10 @@ class RedesignTest {
         compose.waitForIdle()
 
         assertTrue(compose.onAllNodesWithText(m.strings.aiTitle).fetchSemanticsNodes().isNotEmpty())
-        assertTrue(compose.onAllNodesWithText(m.strings.aiWelcomeTitle).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            compose.onAllNodesWithText(m.strings.t("What shall we build today?", "ماذا نبني اليوم؟", "x"))
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
         assertTrue(
             "the editor is not drawn behind the conversation",
             compose.onAllNodesWithTag("code-field").fetchSemanticsNodes().isEmpty(),
@@ -151,14 +154,20 @@ class RedesignTest {
         compose.setContent { M3EApp(m) }
         compose.waitForIdle()
 
-        assertTrue(compose.onAllNodesWithText(m.strings.aiAddKeyToStart).fetchSemanticsNodes().isNotEmpty())
-        compose.onNodeWithContentDescription(m.strings.aiManageKeys).performClick()
+        /* no key, and still one sentence: the keys are behind the menu now */
+        assertTrue(
+            compose.onAllNodesWithText(m.strings.t("What shall we build today?", "ماذا نبني اليوم؟", "x"))
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(m.strings.t("More", "المزيد", "x")))[0].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(m.strings.aiManageKeys).performClick()
         compose.waitForIdle()
         assertEquals(Route.Settings, m.route)
     }
 
     @Test
-    fun withAKeyTheSuggestionsAreThere() {
+    fun withAKeyTheEmptyScreenIsOneSentence() {
         val m = model()
         m.setAi(m.settings.ai.copy(key = "test-key", model = "gpt-4o-mini"))
         m.go(Route.AiChat)
@@ -166,26 +175,30 @@ class RedesignTest {
         compose.waitForIdle()
 
         assertTrue(
-            "a suggestion is offered instead of the key invitation",
-            compose.onAllNodesWithText(m.strings.t("Design a recipes app with three screens", "صمّم تطبيق وصفات بثلاث شاشات", "x"))
+            "the empty conversation says one sentence",
+            compose.onAllNodesWithText(m.strings.t("What shall we build today?", "ماذا نبني اليوم؟", "x"))
                 .fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            "the suggestions are gone",
+            compose.onAllNodesWithText(m.strings.t("Design a recipes app with three screens", "صمّم تطبيق وصفات بثلاث شاشات", "x"))
+                .fetchSemanticsNodes().isEmpty(),
         )
         assertTrue(compose.onAllNodesWithText(m.strings.aiAddKeyToStart).fetchSemanticsNodes().isEmpty())
         assertTrue("the model in use is named under the title", compose.onAllNodesWithText("gpt-4o-mini").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
-    fun askModeSaysWhatItDoes() {
+    fun theAskToggleIsGone() {
         val m = model()
         m.go(Route.AiChat)
         compose.setContent { M3EApp(m) }
         compose.waitForIdle()
 
-        compose.onNodeWithText(m.strings.aiAskMode).performClick()
-        compose.waitForIdle()
+        /* a question is recognised by its answer now, not by a switch */
         assertTrue(
-            "the mode is spelled out above the field",
-            compose.onAllNodesWithText(m.strings.aiAskModeOn).fetchSemanticsNodes().isNotEmpty(),
+            "the ask toggle is still on screen",
+            compose.onAllNodesWithText(m.strings.aiAskMode).fetchSemanticsNodes().isEmpty(),
         )
     }
 
@@ -219,7 +232,9 @@ class RedesignTest {
         m.go(Route.AiChat)
         compose.setContent { M3EApp(m) }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription(m.strings.aiManageKeys).performClick()
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(m.strings.t("More", "المزيد", "x")))[0].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(m.strings.aiManageKeys).performClick()
         compose.waitForIdle()
         assertEquals(Route.Settings, m.route)
         assertTrue(

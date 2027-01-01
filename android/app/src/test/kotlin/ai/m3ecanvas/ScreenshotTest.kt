@@ -92,7 +92,9 @@ class ScreenshotTest {
         shoot("06-ai-details-dark")
 
         model.setDarkMode("light")
-        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(model.strings.aiHistory))[0].performClick()
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(model.strings.t("More", "المزيد", "x")))[0].performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText(model.strings.aiHistory)[0].performClick()
         compose.waitForIdle()
         shoot("07-ai-history")
     }

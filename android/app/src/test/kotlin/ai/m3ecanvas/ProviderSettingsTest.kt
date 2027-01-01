@@ -22,10 +22,10 @@ class ProviderSettingsTest {
         val wanted = listOf(
             "openai", "claude", "gemini", "deepseek", "xai", "mistral", "groq", "openrouter",
             "together", "fireworks", "cohere", "perplexity", "qwen", "moonshot", "zhipu",
-            "nvidia", "azure", "ollama", "lmstudio", "openhands", "custom",
+            "nvidia", "azure", "ollama", "lmstudio", "openhands", "intelligence", "custom",
         )
         val keys = AiClient.PROVIDERS.map { it.key }
-        assertEquals(21, keys.size)
+        assertEquals(22, keys.size)
         wanted.forEach { assertTrue("missing provider $it", it in keys) }
     }
 
