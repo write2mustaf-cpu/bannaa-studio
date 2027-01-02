@@ -87,3 +87,34 @@ private fun DrawScope.drawStar(centre: Offset, radius: Float, color: Color) {
     path.close()
     drawPath(path, color)
 }
+
+/**
+ * The Japanese flag: a white field and a red disc whose diameter is three fifths of the height, which
+ * is the proportion the law on the national flag sets. Drawn here for the same reason the Syrian one
+ * is: a shape that stays sharp at every size the row is drawn at.
+ */
+@Composable
+fun JapanFlag(modifier: Modifier = Modifier, width: Dp = 72.dp, height: Dp = 48.dp) {
+    val edge = MaterialTheme.colorScheme.outlineVariant
+    Canvas(
+        modifier
+            .size(width, height)
+            .clip(RoundedCornerShape(6.dp))
+            .testTag("japan-flag"),
+    ) {
+        val w = size.width
+        val h = size.height
+        drawRect(Color.White, size = Size(w, h))
+        drawCircle(
+            color = Color(0xFFBC002D),
+            radius = h * 0.3f,
+            center = Offset(w / 2f, h / 2f),
+        )
+        drawRoundRect(
+            color = edge,
+            size = Size(w, h),
+            cornerRadius = CornerRadius(6.dp.toPx()),
+            style = Stroke(1.dp.toPx()),
+        )
+    }
+}

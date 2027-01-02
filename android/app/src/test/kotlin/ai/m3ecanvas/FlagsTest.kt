@@ -53,5 +53,11 @@ class FlagsTest {
             "the flags have no row of their own",
             compose.onAllNodesWithTag("flags-row").fetchSemanticsNodes().isNotEmpty(),
         )
+        listOf("syria-flag", "palestine-flag", "japan-flag").forEach { tag ->
+            assertTrue(
+                "the row has no $tag",
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty(),
+            )
+        }
     }
 }

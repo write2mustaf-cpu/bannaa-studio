@@ -63,6 +63,7 @@ import ai.m3ecanvas.ui.components.M3Icons
 import ai.m3ecanvas.ui.components.RoundIcon
 import ai.m3ecanvas.ui.components.SwitchRow
 import ai.m3ecanvas.ui.components.PalestineFlag
+import ai.m3ecanvas.ui.components.JapanFlag
 import ai.m3ecanvas.ui.components.SyriaFlag
 import ai.m3ecanvas.ui.components.TextPill
 import ai.m3ecanvas.ui.components.ThinRule
@@ -116,6 +117,7 @@ fun SettingsScreen(model: AppModel) {
             ) {
                 SyriaFlag()
                 PalestineFlag()
+                JapanFlag()
             }
 
             SettingsCard(s.libraries, "library_books", s.librariesNote) {

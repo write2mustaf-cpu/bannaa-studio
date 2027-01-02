@@ -4,6 +4,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -82,6 +83,10 @@ class SettingsFlagTest {
         val syria = compose.onNodeWithTag("syria-flag").getUnclippedBoundsInRoot()
         val palestine = compose.onNodeWithTag("palestine-flag").getUnclippedBoundsInRoot()
         assertTrue("the row vanished in Arabic", row.height.value > 0f)
+        assertTrue(
+            "the Japanese flag is missing in Arabic",
+            compose.onAllNodesWithTag("japan-flag").fetchSemanticsNodes().isNotEmpty(),
+        )
         assertTrue("the flags are not side by side", kotlin.math.abs(syria.top.value - palestine.top.value) < 0.8f)
         assertEquals(Lang.Ar, m.lang)
     }
