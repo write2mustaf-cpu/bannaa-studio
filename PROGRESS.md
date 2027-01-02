@@ -61,3 +61,25 @@
 ### الخطوة التالية
 بناء نوع `JavaConsole` أولاً لأنه الأرخص: `javac` + `java` من أدوات مضمّنة، وطرفية داخل التطبيق،
 ثم `JavaLib` (JAR)، ثم `LibraryAar` (AAR)، ثم APK للأنواع الثلاثة.
+
+## اكتشاف يغيّر خطة المرحلة 3 (تم التحقق من الكود، 1.40.0)
+
+`build/apk/ApkAssembler.kt` موجود ويعمل فعلاً: يكتب `resources.arsc` و`AndroidManifest.xml`
+و`classes.dex` ويوقّع بـ `com.android.apksig.ApkSigner` **داخل التطبيق** (v2/v3).
+أي أن apksig ليس أداة خارجية يجب دمجها: هو مكتبة في classpath التطبيق الآن، و`BuildEngine` يستعملها
+في السطر 306. و`ApkCheck.kt` يتحقق من الناتج بـ `ApkVerifier` دون أي تنفيذي خارجي.
+
+معنى ذلك للمرحلة 3: **apksig مُنجز مسبقاً**، وaapt2 مطلوب فقط لتجميع XML إلى AXML.
+لذلك أقصر طريق لـ APK من مصدر جافا:
+1. ECJ: ترجمة `src/main/java/**.java` إلى classes (موجود).
+2. D8 (InlineD8): classes إلى classes.dex (موجود).
+3. قالب يبني واجهته في الكود بلا layout XML (View/LinearLayout برمجياً)، فيبقى المطلوب من الموارد
+   Manifest + strings + theme فقط، وهي التي يكتبها ApkAssembler أصلاً.
+4. ApkAssembler.sign بمفتاح المشروع (SigningKeys.kt) ثم ApkInstaller.
+
+بهذا لا نحتاج aapt2 للمرحلة 3 إلا إذا أردنا دعم `res/layout/*.xml` الحقيقية.
+
+## الخطوة التالية المحددة
+- توصيل `SourceAppBuild`: ECJ + InlineD8 + ApkAssembler + ApkInstaller لقالب Java App بلا XML.
+- بعدها: AAR (تغليف classes.jar + manifest) — لا يحتاج aapt2 إن خلا من موارد مُجمّعة.
+- بعدها: aapt2 لأندرويد (بناء من AOSP أو نسخة موثوقة) لدعم layouts.
