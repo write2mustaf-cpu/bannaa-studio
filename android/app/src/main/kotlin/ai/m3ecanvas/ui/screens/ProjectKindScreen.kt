@@ -202,6 +202,51 @@ fun ProjectKindScreen(model: AppModel) {
                         .padding(vertical = 14.dp)
                         .testTag("kind-open-editor"),
                 )
+                if (model.codeKind == ProjectKind.JavaLib) {
+                    Spacer(Modifier.height(8.dp))
+                    var said by remember { mutableStateOf<String?>(null) }
+                    val scope = rememberCoroutineScope()
+                    PrimaryCapsule(
+                        text = s.t("Build JAR", "ابنِ JAR", "Собрать JAR"),
+                        onClick = {
+                            val root = model.workspace()?.root
+                            if (root == null) {
+                                said = s.t("No project is open.", "لا مشروع مفتوح.", "Проект не открыт.")
+                                return@PrimaryCapsule
+                            }
+                            scope.launch {
+                                said = s.t("Compiling…", "ترجمة…", "Сборка…")
+                                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    ai.m3ecanvas.build.LibraryBuild(context).jar(root)
+                                }
+                                said = result.fold(
+                                    { jar ->
+                                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                                            context, context.packageName + ".files", jar,
+                                        )
+                                        context.startActivity(
+                                            android.content.Intent.createChooser(
+                                                android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                    type = "application/java-archive"
+                                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                },
+                                                jar.name,
+                                            ),
+                                        )
+                                        s.t("JAR ready: ", "JAR جاهز: ", "JAR готов: ") + jar.name + " · " + jar.length() + " B"
+                                    },
+                                    { e -> s.t("Failed: ", "فشل: ", "Ошибка: ") + (e.message ?: "") },
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("build-jar"),
+                    )
+                    said?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (model.codeKind == ProjectKind.JavaConsole) {
                     Spacer(Modifier.height(8.dp))
                     PrimaryCapsule(
