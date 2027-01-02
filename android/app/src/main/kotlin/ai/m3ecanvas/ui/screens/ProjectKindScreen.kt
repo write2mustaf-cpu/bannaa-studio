@@ -1,5 +1,6 @@
 package ai.m3ecanvas.ui.screens
 
+import ai.m3ecanvas.data.ProjectCapabilities
 import ai.m3ecanvas.data.ProjectKind
 import ai.m3ecanvas.data.packageProblem
 import ai.m3ecanvas.data.projectNameProblem
@@ -27,10 +28,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +61,8 @@ fun ProjectKindScreen(model: AppModel) {
     var pkg by remember { mutableStateOf("com.example.app") }
     var minSdk by remember { mutableStateOf("24") }
     var trouble by remember { mutableStateOf<String?>(null) }
+    var explaining by remember { mutableStateOf<ProjectKind?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val nameProblem = projectNameProblem(name)
     val packageTrouble = packageProblem(pkg)
@@ -91,13 +96,27 @@ fun ProjectKindScreen(model: AppModel) {
             }
         }
 
+        Text(
+            ProjectCapabilities.BANNER,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .padding(10.dp)
+                .testTag("kind-banner"),
+        )
+
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag("kind-list"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(ProjectKind.entries) { kind ->
-                KindCard(kind, chosen == kind) { chosen = kind }
+                KindCard(kind, chosen == kind, onExplain = { explaining = kind }) { chosen = kind }
             }
             item {
                 Spacer(Modifier.height(4.dp))
@@ -177,14 +196,81 @@ fun ProjectKindScreen(model: AppModel) {
                         .padding(vertical = 14.dp)
                         .testTag("kind-open-editor"),
                 )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    s.t(
+                        "Export my current project (ZIP)",
+                        "صدّر مشروعي الحالي (ZIP)",
+                        "Экспорт текущего проекта (ZIP)",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .fillMaxWidth()
+                        .clickable {
+                            val zip = model.exportCodeProject()
+                            if (zip == null) {
+                                trouble = s.t(
+                                    "Nothing to export yet: create a project first.",
+                                    "لا شيء للتصدير بعد: أنشئ مشروعاً أولاً.",
+                                    "Пока нечего экспортировать.",
+                                )
+                            } else {
+                                val uri = androidx.core.content.FileProvider.getUriForFile(
+                                    context, context.packageName + ".files", zip,
+                                )
+                                context.startActivity(
+                                    android.content.Intent.createChooser(
+                                        android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "application/zip"
+                                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        },
+                                        zip.name,
+                                    ),
+                                )
+                            }
+                        }
+                        .padding(vertical = 14.dp)
+                        .testTag("kind-export"),
+                )
                 Spacer(Modifier.height(16.dp))
             }
         }
     }
+
+    explaining?.let { kind ->
+        val cap = ProjectCapabilities.of(kind)
+        AlertDialog(
+            onDismissRequest = { explaining = null },
+            title = { Text(kind.title) },
+            text = {
+                Column {
+                    Text(cap.short, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(cap.why)
+                    Spacer(Modifier.height(8.dp))
+                    Text(cap.fix)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { explaining = null }) {
+                    Text(s.t("Understood", "فهمت", "Понятно"))
+                }
+            },
+            modifier = Modifier.testTag("cap-dialog"),
+        )
+    }
 }
 
 @Composable
-private fun KindCard(kind: ProjectKind, selected: Boolean, onClick: () -> Unit) {
+private fun KindCard(
+    kind: ProjectKind,
+    selected: Boolean,
+    onExplain: () -> Unit,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -224,6 +310,18 @@ private fun KindCard(kind: ProjectKind, selected: Boolean, onClick: () -> Unit) 
                 color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                ProjectCapabilities.of(kind).short,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) scheme.onPrimaryContainer else scheme.tertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .testTag("cap-${kind.key}")
+                    .clickable(onClick = onExplain)
+                    .padding(vertical = 4.dp),
             )
         }
         Spacer(Modifier.width(8.dp))

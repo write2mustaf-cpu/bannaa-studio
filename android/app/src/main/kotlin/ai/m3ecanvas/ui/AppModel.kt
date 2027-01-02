@@ -191,6 +191,9 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
         route = Route.ProjectKind
     }
 
+    /** the project's own tree as a zip, so a source kind can be built where a compiler exists */
+    fun exportCodeProject(): java.io.File? = runCatching { workspace()?.zip() }.getOrNull()
+
     /** straight to the editor for the project in hand, without choosing a kind again */
     fun openExistingCode() {
         if (ensureProject()) route = Route.Code

@@ -1,5 +1,6 @@
 package ai.m3ecanvas
 
+import ai.m3ecanvas.data.ProjectCapabilities
 import ai.m3ecanvas.data.ProjectKind
 import ai.m3ecanvas.data.ProjectKinds
 import ai.m3ecanvas.ui.App as M3EApp
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -96,5 +98,52 @@ class ProjectKindScreenTest {
         compose.waitForIdle()
 
         assertEquals("a bad package must not create a project", Route.ProjectKind, m.route)
+    }
+
+    @Test
+    fun everyKindSaysWhatThisDeviceCanDo() {
+        ProjectKind.entries.forEach { kind ->
+            val cap = ProjectCapabilities.of(kind)
+            assertTrue("$kind has no short answer", cap.short.isNotBlank())
+            assertTrue("$kind has no reason", cap.why.length > 40)
+            assertTrue("$kind claims it builds on this phone", !cap.buildHere)
+        }
+        assertTrue(
+            "the console reason must name the runtime Android has",
+            ProjectCapabilities.of(ProjectKind.JavaConsole).why.contains("ART"),
+        )
+    }
+
+    @Test
+    fun theCapabilityExplainsItselfWhenTapped() {
+        val m = model()
+        compose.setContent { M3EApp(m) }
+        compose.waitForIdle()
+        m.openCode()
+        compose.waitForIdle()
+
+        compose.onAllNodesWithTag("kind-list")[0].performScrollToNode(hasTestTag("cap-compose"))
+        compose.onAllNodesWithTag("cap-compose")[0].performClick()
+        compose.waitForIdle()
+
+        assertTrue(
+            "the explanation did not open",
+            compose.onAllNodesWithTag("cap-dialog").fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    fun exportingWritesAZipWithTheProjectInside() {
+        val m = model()
+        m.openCode()
+        assertTrue(m.createCodeProject(ProjectKind.JavaLib, "Tool", "com.example.tool", 24))
+
+        val zip = m.exportCodeProject()
+        assertNotNull("no zip was written", zip)
+        java.util.zip.ZipFile(zip!!).use { z ->
+            val names = z.entries().asSequence().map { it.name }.toList()
+            assertTrue("the class is missing from the zip: $names", names.contains("src/main/java/com/example/tool/Greeter.java"))
+            assertTrue("the build script is missing from the zip: $names", names.contains("build.gradle.kts"))
+        }
     }
 }
