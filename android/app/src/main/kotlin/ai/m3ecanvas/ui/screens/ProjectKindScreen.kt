@@ -2,6 +2,8 @@ package ai.m3ecanvas.ui.screens
 
 import ai.m3ecanvas.data.ProjectCapabilities
 import ai.m3ecanvas.data.ProjectKind
+import ai.m3ecanvas.data.Tool
+import ai.m3ecanvas.data.Toolchain
 import ai.m3ecanvas.data.packageProblem
 import ai.m3ecanvas.data.projectNameProblem
 import ai.m3ecanvas.ui.AppModel
@@ -26,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -37,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +53,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 /**
  * What is being built, before any file is written. Six kinds, each saying what it produces, then the
@@ -246,12 +252,14 @@ fun ProjectKindScreen(model: AppModel) {
             onDismissRequest = { explaining = null },
             title = { Text(kind.title) },
             text = {
-                Column {
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     Text(cap.short, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
                     Text(cap.why)
                     Spacer(Modifier.height(8.dp))
                     Text(cap.fix)
+                    Spacer(Modifier.height(12.dp))
+                    BuildTools(kind)
                 }
             },
             confirmButton = {
@@ -261,6 +269,102 @@ fun ProjectKindScreen(model: AppModel) {
             },
             modifier = Modifier.testTag("cap-dialog"),
         )
+    }
+}
+
+/**
+ * The tools this kind needs, what each weighs, and the licence it comes under. The download runs in
+ * one job that can be cancelled, and says which tool it is on and how far it has come.
+ */
+@Composable
+private fun BuildTools(kind: ProjectKind) {
+    val s = LocalStrings.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val root = remember { context.filesDir }
+    val scope = rememberCoroutineScope()
+    val tools = remember(kind) { Toolchain.forKind(kind) }
+    var present by remember(kind) { mutableStateOf(tools.count { Toolchain.present(root, it) }) }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var line by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxWidth().testTag("tools-block")) {
+        Text(
+            s.t("Build tools this needs", "أدوات البناء التي يحتاجها", "Нужные инструменты") +
+                " · " + Toolchain.totalOf(tools),
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(6.dp))
+        tools.forEach { tool: Tool ->
+            val here = Toolchain.present(root, tool)
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Text(
+                    (if (here) "✓ " else "• ") + tool.title,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    tool.megabytes + " · " + tool.licence,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            line ?: s.t(
+                "Downloaded " + present + " of " + tools.size,
+                "المُنزَّل " + present + " من " + tools.size,
+                "Загружено " + present + " из " + tools.size,
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryCapsule(
+                text = s.t("Download the tools", "نزّل الأدوات", "Скачать инструменты"),
+                onClick = {
+                    if (job?.isActive == true) return@PrimaryCapsule
+                    job = scope.launch {
+                        var ok = 0
+                        tools.filterNot { Toolchain.present(root, it) }.forEach { tool ->
+                            if (!Toolchain.enoughRoom(root, tool)) {
+                                line = s.t(
+                                    "Not enough space for " + tool.title,
+                                    "لا مساحة كافية لـ " + tool.title,
+                                    "Мало места для " + tool.title,
+                                )
+                                return@launch
+                            }
+                            val result = Toolchain.download(root, tool) { progress, title ->
+                                line = title + " · " + (progress * 100).toInt() + "%"
+                            }
+                            if (result.isSuccess) ok++ else {
+                                line = s.t("Failed: ", "فشل: ", "Ошибка: ") + (result.exceptionOrNull()?.message ?: "")
+                                return@launch
+                            }
+                        }
+                        present = tools.count { Toolchain.present(root, it) }
+                        line = s.t(
+                            "Done: " + ok + " tool(s) in place",
+                            "تم: " + ok + " أداة في مكانها",
+                            "Готово: " + ok,
+                        )
+                    }
+                },
+                modifier = Modifier.testTag("tools-download"),
+            )
+            if (job?.isActive == true) {
+                PrimaryCapsule(
+                    text = s.t("Cancel", "إلغاء", "Отмена"),
+                    onClick = { job?.cancel(); line = s.t("Cancelled", "أُلغي", "Отменено") },
+                    modifier = Modifier.testTag("tools-cancel"),
+                )
+            }
+        }
     }
 }
 
