@@ -154,6 +154,47 @@ fun PartView(
     Box(modifier.fillMaxSize().then(margins), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxSize().then(framed).then(edged).then(padded), contentAlignment = Alignment.Center) {
         when (item.kind) {
+            Kind.SignIn -> {
+                Column(
+                    Modifier.fillMaxWidth().padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        item.label,
+                        fontWeight = FontWeight.SemiBold,
+                        color = p.onSurface.toColor(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!item.supporting.isNullOrBlank()) {
+                        Text(
+                            item.supporting,
+                            color = p.onSurfaceVariant.toColor(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Google", "البريد").forEachIndexed { index, name ->
+                            val filledButton = index == 0
+                            Box(
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(if (filledButton) p.primary.toColor() else p.primaryContainer.toColor())
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    name,
+                                    color = (if (filledButton) p.onPrimary else p.onPrimaryContainer).toColor(),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Kind.Text -> {
                 Text(
                     item.label,

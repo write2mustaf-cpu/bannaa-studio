@@ -86,7 +86,7 @@ enum class Kind(val specName: String) {
     SplitButton("splitButton"), FabMenu("fabMenu"), Toolbar("toolbar"), Tabs("tabs"), Radio("radio"),
     Carousel("carousel"), DatePicker("datePicker"), TimePicker("timePicker"),
     Rating("rating"), Quantity("quantity"), Skeleton("skeleton"),
-    Spacer("spacer"), Accordion("accordion");
+    Spacer("spacer"), Accordion("accordion"), SignIn("signIn");
 
     companion object {
         fun fromKey(key: String): Kind? = entries.firstOrNull { it.specName == key }
@@ -327,6 +327,12 @@ val KIND_SPEC: Map<Kind, KindSpec> = mapOf(
         defIcon = "edit", defSize = 56, defVariant = Variant.Tonal),
     Kind.ExtendedFab to KindSpec("Extended FAB", "extendedFab", Category.Actions, "add_box", 0, 56, 16, true, true, false, true,
         size2 = SizeSpec(56, 96, 4, listOf(56, 80, 96), "height"), defLabel = "Create", defIcon = "edit", defVariant = Variant.Tonal),
+    Kind.SignIn to KindSpec(
+        "Sign in", "signIn", Category.Containment, "login", 320, 180, 16,
+        false, true, true, true,
+        defLabel = "تسجيل الدخول", defIcon = "login",
+        defSupporting = "بـGoogle أو البريد",
+    ),
     Kind.Chip to KindSpec("Chip", "chip", Category.Actions, "label", 0, 32, 8, true, true, false, true,
         hasChecked = true, size2 = SizeSpec(CHIP_H_MIN, CHIP_H_MAX, 4, CHIP_SIZES.map { it.first }, "height"),
         defLabel = "Chip", defIcon = null, defVariant = Variant.Outlined,

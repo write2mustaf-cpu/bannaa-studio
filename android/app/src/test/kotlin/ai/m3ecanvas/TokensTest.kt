@@ -64,7 +64,7 @@ class TokensTest {
 
     @Test
     fun everyKindHasASpecAndBuildsAnItem() {
-        assertEquals(41, Kind.entries.size)
+        assertEquals(42, Kind.entries.size)
         assertEquals(Kind.entries.toSet(), ai.m3ecanvas.core.KIND_SPEC.keys)
         Kind.entries.forEach { kind ->
             val item = makeItem(kind, s)
