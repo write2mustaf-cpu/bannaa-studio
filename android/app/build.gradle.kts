@@ -20,12 +20,12 @@ android {
         /* Lite carries the designer, the editor and export; Full adds the compilers as dex */
         create("lite") {
             dimension = "edition"
-            versionCode = 56
+            versionCode = 57
             versionNameSuffix = "-lite"
         }
         create("full") {
             dimension = "edition"
-            versionCode = 1056
+            versionCode = 1057
             versionNameSuffix = "-full"
         }
     }
@@ -34,8 +34,8 @@ android {
         applicationId = "ai.m3ecanvas.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 56
-        versionName = "1.44.0"
+        versionCode = 57
+        versionName = "1.45.0"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("en", "ar")
     }

@@ -345,6 +345,23 @@ class DesignView(context: Context, private val doc: Doc) : View(context) {
                 canvas.drawLine(r.left, r.centerY(), r.right, r.centerY(), line)
             }
             Kind.LinearProgress, Kind.CircularProgress -> drawProgress(canvas, r, it)
+            Kind.SignIn -> {
+                /* the same block the designer draws: a heading, its line, and two capsules */
+                textOn(canvas, it.label, r.left + 16f, r.top + 26f, 18, fg, true)
+                if (!it.supporting.isNullOrBlank()) {
+                    textOn(canvas, it.supporting, r.left + 16f, r.top + 50f, 13, palette.onSurfaceVariant, false)
+                }
+                val gap = 10f
+                val buttonW = (r.width() - 32f - gap) / 2f
+                val top = r.top + 74f
+                val height = 40f
+                val first = android.graphics.RectF(r.left + 16f, top, r.left + 16f + buttonW, top + height)
+                val second = android.graphics.RectF(first.right + gap, top, first.right + gap + buttonW, top + height)
+                box(canvas, first, FloatArray(4) { height / 2f }, palette.primary, null)
+                textOn(canvas, "Google", first.left + 16f, first.centerY(), 14, palette.onPrimary, true)
+                box(canvas, second, FloatArray(4) { height / 2f }, palette.primaryContainer, null)
+                textOn(canvas, "Email", second.left + 16f, second.centerY(), 14, palette.onPrimaryContainer, true)
+            }
             Kind.Chip -> {
                 /* a chosen filter chip is filled and carries a tick, exactly as the preview draws it */
                 val container = if (it.checked) it.fill ?: palette.secondaryContainer else bg
