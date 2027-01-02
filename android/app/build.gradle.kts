@@ -15,6 +15,21 @@ android {
     namespace = "ai.m3ecanvas"
     compileSdk = 36
 
+    flavorDimensions += "edition"
+    productFlavors {
+        /* Lite carries the designer, the editor and export; Full adds the compilers as dex */
+        create("lite") {
+            dimension = "edition"
+            versionCode = 51
+            versionNameSuffix = "-lite"
+        }
+        create("full") {
+            dimension = "edition"
+            versionCode = 1051
+            versionNameSuffix = "-full"
+        }
+    }
+
     defaultConfig {
         applicationId = "ai.m3ecanvas.app"
         minSdk = 29

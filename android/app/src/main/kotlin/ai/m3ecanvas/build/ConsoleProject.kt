@@ -36,6 +36,11 @@ class ConsoleProject(private val context: Context) {
                     onExit(null)
                     return@Thread
                 }
+                if (!compiler.available() || !dexer.available()) {
+                    onLine("هذه نسخة Lite: الترجمة والتشغيل يحتاجان نسخة Full.")
+                    onExit(null)
+                    return@Thread
+                }
                 val work = File(context.filesDir, "console-work").apply {
                     deleteRecursively()
                     mkdirs()

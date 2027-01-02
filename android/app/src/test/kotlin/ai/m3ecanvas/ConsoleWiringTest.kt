@@ -54,9 +54,16 @@ class ConsoleWiringTest {
     }
 
     @Test
-    fun theDexerShipsAsDexInsideTheApp() {
+    fun theDexerIsEitherThereAsDexOrSaysItIsLite() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val dex = InlineD8(context).dex()
+        val dexer = InlineD8(context)
+        if (!dexer.available()) {
+            /* this is the Lite flavour: the refusal must name the flavour, not a missing file */
+            val said = runCatching { dexer.dex() }.exceptionOrNull()?.message.orEmpty()
+            assertTrue("a Lite build must say so: " + said, said.contains("Lite"))
+            return
+        }
+        val dex = dexer.dex()
         assertTrue("the dexer dex is missing", dex.isFile && dex.length() > 1_000_000L)
         val magic = dex.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
         assertTrue("the dexer is not a dex: " + String(magic), String(magic, Charsets.US_ASCII).startsWith("dex"))

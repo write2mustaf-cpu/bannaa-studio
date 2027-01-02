@@ -16,6 +16,13 @@ import java.io.StringWriter
  */
 class EcjCompiler(private val context: Context) {
 
+    /** Lite ships without the compilers; saying so beats a file-not-found three screens later */
+    fun available(): Boolean = runCatching {
+        context.assets.open("tools/ecj/classes.dex").close()
+        true
+    }.getOrDefault(false)
+
+
     private var loader: DexClassLoader? = null
     private var mainClass: Class<*>? = null
 
@@ -23,6 +30,9 @@ class EcjCompiler(private val context: Context) {
     fun dex(): File {
         val dir = File(context.filesDir, "tools/ecj").apply { mkdirs() }
         val out = File(dir, "classes.dex")
+        require(available()) {
+            "هذه نسخة Lite: أدوات البناء غير مضمّنة فيها. نزّل نسخة Full من صفحة الإصدارات."
+        }
         if (!out.isFile || out.length() == 0L) {
             context.assets.open("tools/ecj/classes.dex").use { input ->
                 out.outputStream().use { input.copyTo(it) }

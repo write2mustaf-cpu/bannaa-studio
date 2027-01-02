@@ -10,11 +10,21 @@ import java.io.File
  */
 class InlineD8(private val context: Context) {
 
+    /** Lite ships without D8; the caller is told, not left with a missing file */
+    fun available(): Boolean = runCatching {
+        context.assets.open("tools/r8/classes.dex").close()
+        true
+    }.getOrDefault(false)
+
+
     private var mainClass: Class<*>? = null
 
     fun dex(): File {
         val dir = File(context.filesDir, "tools/r8").apply { mkdirs() }
         val out = File(dir, "classes.dex")
+        require(available()) {
+            "هذه نسخة Lite: أدوات البناء غير مضمّنة فيها. نزّل نسخة Full من صفحة الإصدارات."
+        }
         if (!out.isFile || out.length() == 0L) {
             context.assets.open("tools/r8/classes.dex").use { input ->
                 out.outputStream().use { input.copyTo(it) }

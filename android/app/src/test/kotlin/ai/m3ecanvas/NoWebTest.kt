@@ -34,7 +34,7 @@ class NoWebTest {
     @Test
     fun theOnlyThingInAssetsIsTheRuntimeDexAndItsLicences() {
         val top = File("src/main/assets").listFiles()?.map { it.name }?.sorted().orEmpty()
-        /* licenses, and the tools folder that carries the Java compiler as dex */
-        assertEquals(listOf("licenses", "tools"), top)
+        /* the tools live in the Full flavour's assets; Lite carries no compiler at all */
+        assertEquals(listOf("licenses"), top)
     }
 }
