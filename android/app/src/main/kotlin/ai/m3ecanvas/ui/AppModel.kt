@@ -75,7 +75,7 @@ import ai.m3ecanvas.data.ModelCompat
 /** how long the document waits for the hand to stop before it is written */
 private const val WRITE_SETTLE_MS = 80L
 
-enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries, Library }
+enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries, Library, ProjectKind }
 
 class AppModel(val app: Application) : AndroidViewModel(app) {
 
@@ -186,8 +186,44 @@ class AppModel(val app: Application) : AndroidViewModel(app) {
         return doc != null
     }
 
+    /** the editor is reached through the choice of what is being built, not around it */
     fun openCode() {
+        route = Route.ProjectKind
+    }
+
+    /** straight to the editor for the project in hand, without choosing a kind again */
+    fun openExistingCode() {
         if (ensureProject()) route = Route.Code
+    }
+
+    /** the kind chosen for the code project, and the file its editor should open first */
+    var codeKind by mutableStateOf<ai.m3ecanvas.data.ProjectKind?>(null)
+    var codeEntry by mutableStateOf<String?>(null)
+
+    /**
+     * Writes a whole project for the chosen kind and opens its entry file. The files are real files
+     * in the project's own workspace, so the editor, the build and the export all see the same tree.
+     */
+    fun createCodeProject(
+        kind: ai.m3ecanvas.data.ProjectKind,
+        name: String,
+        pkg: String,
+        minSdk: Int,
+    ): Boolean {
+        val title = name.ifBlank { strings.untitledProject }
+        val m = store.create(blankDoc(), title)
+        refresh()
+        open(m.id)
+        val ws = workspace() ?: return false
+        val files = ai.m3ecanvas.data.ProjectKinds.files(kind, title, pkg, minSdk)
+        val all = files.associate { it.path to it.text.toByteArray() } +
+            (ai.m3ecanvas.data.ProjectKinds.KIND_FILE to ai.m3ecanvas.data.ProjectKinds.kindFile(kind, title, pkg).toByteArray())
+        val written = ws.writeAll(all)
+        if (written == 0) return false
+        codeKind = kind
+        codeEntry = ai.m3ecanvas.data.ProjectKinds.entry(kind, pkg)
+        route = Route.Code
+        return true
     }
 
     fun openDesigner() {

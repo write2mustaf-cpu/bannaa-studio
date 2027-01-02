@@ -1,0 +1,240 @@
+package ai.m3ecanvas.ui.screens
+
+import ai.m3ecanvas.data.ProjectKind
+import ai.m3ecanvas.data.packageProblem
+import ai.m3ecanvas.data.projectNameProblem
+import ai.m3ecanvas.ui.AppModel
+import ai.m3ecanvas.ui.Route
+import ai.m3ecanvas.ui.components.IconBtn
+import ai.m3ecanvas.ui.components.M3Icons
+import ai.m3ecanvas.ui.components.PrimaryCapsule
+import ai.m3ecanvas.ui.theme.LocalStrings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * What is being built, before any file is written. Six kinds, each saying what it produces, then the
+ * three things every project needs: a name, a package, and the lowest version it runs on.
+ */
+@Composable
+fun ProjectKindScreen(model: AppModel) {
+    val s = LocalStrings.current
+    var chosen by remember { mutableStateOf(ProjectKind.Compose) }
+    var name by remember { mutableStateOf("") }
+    var pkg by remember { mutableStateOf("com.example.app") }
+    var minSdk by remember { mutableStateOf("24") }
+    var trouble by remember { mutableStateOf<String?>(null) }
+
+    val nameProblem = projectNameProblem(name)
+    val packageTrouble = packageProblem(pkg)
+    val canCreate = nameProblem == null && packageTrouble == null
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBtn(M3Icons.of("arrow_back"), s.close, { model.go(Route.Welcome) }, size = 40.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    s.t("Choose your project", "اختر نوع مشروعك", "Выберите тип проекта"),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    s.t(
+                        "Each kind writes its own files and builds its own result.",
+                        "كل نوع يكتب ملفاته ويبني ناتجه.",
+                        "Каждый тип создаёт свои файлы и результат.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
+        }
+
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().testTag("kind-list"),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(ProjectKind.entries) { kind ->
+                KindCard(kind, chosen == kind) { chosen = kind }
+            }
+            item {
+                Spacer(Modifier.height(4.dp))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; trouble = null },
+                    label = { Text(s.t("Project name", "اسم المشروع", "Имя проекта")) },
+                    singleLine = true,
+                    isError = name.isNotEmpty() && nameProblem != null,
+                    supportingText = {
+                        val said = nameProblem
+                        Text(if (name.isEmpty()) "" else said ?: s.t("Looks good", "صالح", "Верно"))
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("kind-name"),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = pkg,
+                    onValueChange = { pkg = it; trouble = null },
+                    label = { Text(s.t("Package name", "اسم الحزمة", "Имя пакета")) },
+                    singleLine = true,
+                    isError = packageTrouble != null,
+                    supportingText = {
+                        Text(packageTrouble ?: s.t("Used as the application id", "يُستخدم كمعرّف التطبيق", "Используется как id приложения"))
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("kind-package"),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = minSdk,
+                    onValueChange = { text -> minSdk = text.filter { it.isDigit() }.take(2) },
+                    label = { Text(s.t("Minimum Android version (API)", "أقل إصدار أندرويد (API)", "Минимальная версия (API)")) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().testTag("kind-minsdk"),
+                )
+                trouble?.let { said ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        said,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                PrimaryCapsule(
+                    text = s.t("Create project", "أنشئ المشروع", "Создать проект"),
+                    onClick = {
+                        val api = minSdk.toIntOrNull()?.coerceIn(21, 35) ?: 24
+                        val made = model.createCodeProject(chosen, name.trim(), pkg.trim(), api)
+                        if (!made) {
+                            trouble = s.t(
+                                "The project could not be created: the workspace refused the files. Try another name.",
+                                "تعذّر إنشاء المشروع: رفضت مساحة العمل كتابة الملفات. جرّب اسماً آخر.",
+                                "Не удалось создать проект: рабочая папка отклонила файлы.",
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("kind-create"),
+                    enabled = canCreate,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    s.t(
+                        "Already have a code project? Open the editor.",
+                        "لديك مشروع أكواد؟ افتح المحرر.",
+                        "Уже есть проект? Откройте редактор.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .fillMaxWidth()
+                        .clickable {
+                            model.openExistingCode()
+                        }
+                        .padding(vertical = 14.dp)
+                        .testTag("kind-open-editor"),
+                )
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun KindCard(kind: ProjectKind, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(14.dp)
+            .testTag("kind-${kind.key}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (selected) scheme.primary else scheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                M3Icons.of(kind.icon),
+                null,
+                Modifier.size(20.dp),
+                tint = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                kind.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                kind.body,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            kind.output,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) scheme.onPrimaryContainer else scheme.primary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (selected) scheme.surface else scheme.surfaceContainerHighest)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}

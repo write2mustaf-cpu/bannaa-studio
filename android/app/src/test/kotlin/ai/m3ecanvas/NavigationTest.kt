@@ -1,11 +1,14 @@
 package ai.m3ecanvas
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import ai.m3ecanvas.core.Lang
 import ai.m3ecanvas.ui.AppModel
@@ -50,6 +53,11 @@ class NavigationTest {
         compose.onAllNodesWithText(m.strings.codeEditor)[0].performClick()
         compose.waitForIdle()
 
+        /* the editor is entered through the choice of what is being built */
+        assertEquals(Route.ProjectKind, m.route)
+        compose.onAllNodesWithTag("kind-list")[0].performScrollToNode(hasTestTag("kind-open-editor"))
+        compose.onAllNodesWithTag("kind-open-editor")[0].performClick()
+        compose.waitForIdle()
         assertEquals(Route.Code, m.route)
         assertNotNull("the editor needs a project, so one is made", m.doc)
         assertEquals(1, m.metas.size)
@@ -81,6 +89,10 @@ class NavigationTest {
         compose.onAllNodesWithText(m.strings.codeEditor)[0].performClick()
         compose.waitForIdle()
 
+        assertEquals(Route.ProjectKind, m.route)
+        compose.onAllNodesWithTag("kind-list")[0].performScrollToNode(hasTestTag("kind-open-editor"))
+        compose.onAllNodesWithTag("kind-open-editor")[0].performClick()
+        compose.waitForIdle()
         assertEquals(Route.Code, m.route)
     }
 
@@ -97,6 +109,10 @@ class NavigationTest {
         compose.onAllNodesWithContentDescription(m.strings.codeEditor)[0].performClick()
         compose.waitForIdle()
 
+        assertEquals(Route.ProjectKind, m.route)
+        compose.onAllNodesWithTag("kind-list")[0].performScrollToNode(hasTestTag("kind-open-editor"))
+        compose.onAllNodesWithTag("kind-open-editor")[0].performClick()
+        compose.waitForIdle()
         assertEquals(Route.Code, m.route)
         assertEquals("Pantry", m.doc!!.title)
     }

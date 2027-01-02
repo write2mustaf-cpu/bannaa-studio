@@ -158,6 +158,15 @@ fun CodeEditorScreen(model: AppModel) {
         }
     }
 
+    /* a project that was just created opens the file its kind starts from */
+    LaunchedEffect(model.codeEntry, tree) {
+        val wanted = model.codeEntry ?: return@LaunchedEffect
+        if (tree.any { it.path == wanted }) {
+            openFile(wanted)
+            model.codeEntry = null
+        }
+    }
+
     LaunchedEffect(workspace, reload) {
         val f = workspace ?: return@LaunchedEffect
         preparing = true
