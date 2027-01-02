@@ -109,6 +109,7 @@ fun App(model: AppModel) {
                             Route.Designer -> if (model.doc != null) DesignerScreen(model) else ProjectsScreen(model)
                             Route.Preview -> if (model.doc != null) PreviewScreen(model) else ProjectsScreen(model)
                             Route.ProjectKind -> ai.m3ecanvas.ui.screens.ProjectKindScreen(model)
+                            Route.Console -> ai.m3ecanvas.ui.screens.ConsoleScreen(model)
                             Route.Code -> CodeEditorScreen(model)
                             Route.Settings -> SettingsScreen(model)
                             Route.Build -> BuildScreen(model)

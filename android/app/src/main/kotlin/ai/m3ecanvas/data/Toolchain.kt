@@ -57,7 +57,8 @@ object Toolchain {
     val R8 = Tool(
         "r8", "D8 / R8",
         "يحوّل .class إلى dex (D8) ويصغّر الشيفرة (R8). بدونه لا يعمل شيء على ART.",
-        maven("com.android.tools", "r8", "8.5.35"), 10_000_000L, "Apache-2.0",
+        "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.5.35/r8-8.5.35.jar",
+        16_745_967L, "Apache-2.0",
     )
 
     val AAPT2 = Tool(

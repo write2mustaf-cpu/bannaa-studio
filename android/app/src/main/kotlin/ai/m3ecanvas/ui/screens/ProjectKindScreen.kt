@@ -202,6 +202,14 @@ fun ProjectKindScreen(model: AppModel) {
                         .padding(vertical = 14.dp)
                         .testTag("kind-open-editor"),
                 )
+                if (model.codeKind == ProjectKind.JavaConsole) {
+                    Spacer(Modifier.height(8.dp))
+                    PrimaryCapsule(
+                        text = s.t("Open the console", "افتح الطرفية", "Открыть консоль"),
+                        onClick = { model.go(Route.Console) },
+                        modifier = Modifier.fillMaxWidth().testTag("open-console"),
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     s.t(

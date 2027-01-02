@@ -75,7 +75,7 @@ import ai.m3ecanvas.data.ModelCompat
 /** how long the document waits for the hand to stop before it is written */
 private const val WRITE_SETTLE_MS = 80L
 
-enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries, Library, ProjectKind }
+enum class Route { Welcome, Projects, Designer, Preview, Settings, Build, AiChat, Code, Libraries, Library, ProjectKind, Console }
 
 class AppModel(val app: Application) : AndroidViewModel(app) {
 
