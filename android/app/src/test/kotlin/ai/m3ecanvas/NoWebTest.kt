@@ -34,6 +34,7 @@ class NoWebTest {
     @Test
     fun theOnlyThingInAssetsIsTheRuntimeDexAndItsLicences() {
         val top = File("src/main/assets").listFiles()?.map { it.name }?.sorted().orEmpty()
-        assertEquals(listOf("licenses"), top)
+        /* licenses, and the tools folder that carries the Java compiler as dex */
+        assertEquals(listOf("licenses", "tools"), top)
     }
 }

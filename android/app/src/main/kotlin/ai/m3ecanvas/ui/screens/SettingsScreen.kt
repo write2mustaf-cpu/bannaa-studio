@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -104,6 +105,19 @@ fun SettingsScreen(model: AppModel) {
             AiSettingsCard(model)
             McpSettingsCard(model)
             /* the libraries left the designer's menu, so this is where they are found now */
+            /* the two flags stand between the cards, touching none of them */
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp)
+                    .testTag("flags-row"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SyriaFlag()
+                PalestineFlag()
+            }
+
             SettingsCard(s.libraries, "library_books", s.librariesNote) {
                 Capsule(s.libraries, { model.go(Route.Libraries) }, tonal = true, icon = M3Icons.of("library_books"))
             }
@@ -336,16 +350,7 @@ private fun DeveloperCard(model: AppModel) {
         title = s.developerTitle,
         icon = "person",
         body = s.developerBody,
-        trailing = {
-            /* the two flags share one column: same width, same height, eight dp apart */
-            Column(
-                modifier = Modifier.padding(start = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SyriaFlag()
-                PalestineFlag()
-            }
-        },
+
     ) {
         Text(s.developerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))

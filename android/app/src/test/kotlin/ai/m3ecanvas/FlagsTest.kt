@@ -5,7 +5,9 @@ import ai.m3ecanvas.ui.AppModel
 import ai.m3ecanvas.ui.Route
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +38,20 @@ class FlagsTest {
         assertTrue(
             "the Palestinian flag is not under it",
             compose.onAllNodesWithTag("palestine-flag").fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    fun theTwoFlagsStandOnTheirOwnBetweenTheCards() {
+        val model = AppModel(ApplicationProvider.getApplicationContext())
+        model.finishWelcome()
+        model.go(Route.Settings)
+        compose.setContent { M3EApp(model) }
+        compose.waitForIdle()
+
+        assertTrue(
+            "the flags have no row of their own",
+            compose.onAllNodesWithTag("flags-row").fetchSemanticsNodes().isNotEmpty(),
         )
     }
 }

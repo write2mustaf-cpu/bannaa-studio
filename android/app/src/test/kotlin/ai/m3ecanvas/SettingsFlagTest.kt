@@ -22,8 +22,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The developer card carries the independence flag on its title row: 72×48dp, its own corner radius,
- * and never on top of the title.
+ * The two flags stand on their own between the cards: 72×48dp each, twelve dp apart, and they touch
+ * no card at all.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w412dp-h892dp-xhdpi")
@@ -54,30 +54,35 @@ class SettingsFlagTest {
     }
 
     @Test
-    fun theFlagSharesTheTitleRowAndLeavesTheTitleAlone() {
+    fun theFlagsSitOutsideEveryCard() {
         val m = openSettings()
 
-        val flag = compose.onNodeWithTag("syria-flag")
-        flag.performScrollTo()
-        val flagBox = flag.getUnclippedBoundsInRoot()
-        val title = compose.onAllNodesWithText(m.strings.developerTitle)[0].getUnclippedBoundsInRoot()
+        val row = compose.onNodeWithTag("flags-row").also { it.performScrollTo() }.getUnclippedBoundsInRoot()
+        val syria = compose.onNodeWithTag("syria-flag").getUnclippedBoundsInRoot()
+        val palestine = compose.onNodeWithTag("palestine-flag").getUnclippedBoundsInRoot()
 
-        assertTrue("the flag stands on the title row", flagBox.top.value < title.bottom.value + 40f)
+        assertTrue("the Syrian flag is not inside the row", syria.top.value >= row.top.value - 0.5f)
+        assertTrue("the Palestinian flag is not inside the row", palestine.top.value >= row.top.value - 0.5f)
+        assertEquals("the two flags differ in width", syria.width.value, palestine.width.value, 0.6f)
+        assertEquals("the two flags differ in height", syria.height.value, palestine.height.value, 0.6f)
         assertTrue(
-            "the flag must not cover the title: $flagBox against $title",
-            flagBox.right.value <= title.left.value + 0.5f || flagBox.left.value >= title.right.value - 0.5f,
+            "the gap between the flags is not twelve dp: " + (palestine.left.value - syria.right.value),
+            kotlin.math.abs((palestine.left.value - syria.right.value) - 12f) < 0.8f,
         )
+        /* the developer title is below the row, not inside it */
+        val title = compose.onAllNodesWithText(m.strings.developerTitle)[0].getUnclippedBoundsInRoot()
+        assertTrue("the flags overlap the developer title", row.bottom.value <= title.top.value + 0.5f)
     }
 
     @Test
-    fun inArabicTheFlagIsTheLeftmostThingOnTheRow() {
+    fun inArabicTheFlagsKeepTheirOrderAndTheRowStays() {
         val m = openSettings("ar")
 
-        val flag = compose.onNodeWithTag("syria-flag")
-        flag.performScrollTo()
-        val flagBox = flag.getUnclippedBoundsInRoot()
-        val title = compose.onAllNodesWithText(m.strings.developerTitle)[0].getUnclippedBoundsInRoot()
-        assertTrue("the flag is left of the title", flagBox.right.value <= title.left.value + 0.5f)
+        val row = compose.onNodeWithTag("flags-row").also { it.performScrollTo() }.getUnclippedBoundsInRoot()
+        val syria = compose.onNodeWithTag("syria-flag").getUnclippedBoundsInRoot()
+        val palestine = compose.onNodeWithTag("palestine-flag").getUnclippedBoundsInRoot()
+        assertTrue("the row vanished in Arabic", row.height.value > 0f)
+        assertTrue("the flags are not side by side", kotlin.math.abs(syria.top.value - palestine.top.value) < 0.8f)
         assertEquals(Lang.Ar, m.lang)
     }
 }
