@@ -28,7 +28,7 @@ class LibraryManagerTest {
 
     @Test
     fun everyPageHasArabicNameDescriptionAndIcon() {
-        assertTrue("the catalogue shrank: " + LibraryManager.ALL.size, LibraryManager.ALL.size >= 13)
+        assertTrue("the catalogue shrank: " + LibraryManager.ALL.size, LibraryManager.ALL.size >= 14)
         LibraryManager.ALL.forEach {
             assertTrue(it.name.isNotBlank())
             assertTrue(it.description.isNotBlank())

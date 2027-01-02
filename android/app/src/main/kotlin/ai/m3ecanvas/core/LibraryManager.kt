@@ -82,6 +82,7 @@ object LibraryManager {
     const val RETROFIT = "retrofit"
     const val NAV = "nav"
     const val BILLING = "billing"
+    const val AUTH = "auth"
 
     val ALL: List<LibEntry> = listOf(
         LibEntry(
@@ -284,6 +285,38 @@ object LibraryManager {
             ),
             merges = listOf("الاعتمادية ومعرّف المنتج يُصدَّران مع المشروع"),
             notMerged = "لا يمكن اختبار الشراء على الهاتف هنا: يحتاج حساب مطوّر ومنتجاً معتمداً في Play Console.",
+        ),
+        LibEntry(
+            id = AUTH,
+            name = "تسجيل الدخول",
+            description = "شاشة دخول بمزوّدي الهوية الذين تختارهم، مع خيارات الأمان.",
+            icon = "login",
+            coordinate = "com.google.android.gms:play-services-auth:21.2.0",
+            fields = listOf(
+                LibField("google", "Google", "زر «الدخول بحساب Google» في الشاشة", toggle = true),
+                LibField("apple", "Apple", "الدخول بمعرّف Apple (يتطلب حساب مطوّر Apple)", toggle = true),
+                LibField("facebook", "Facebook", "الدخول بفيسبوك (يتطلب App ID)", toggle = false),
+                LibField("github", "GitHub", "الدخول بـGitHub (يتطلب OAuth App)", toggle = false),
+                LibField("email", "البريد وكلمة المرور", "حقول البريد وكلمة المرور مع تحقق", toggle = true),
+                LibField("phone", "رقم الهاتف", "رمز يُرسل برسالة نصية", toggle = false),
+                LibField("anonymous", "دخول مجهول", "حساب مؤقت بلا بيانات", toggle = false),
+                LibField("magic", "رابط سحري", "رابط يُرسل بالبريد يفتح الحساب", toggle = false),
+                LibField("biometric", "فتح ببصمة أو وجه", "قفل التطبيق بالبصمة بعد أول دخول", toggle = false),
+                LibField("remember", "تذكّر الدخول", "يبقى الدخول محفوظاً بعد إغلاق التطبيق", toggle = true),
+                LibField(
+                    "webClientId", "معرّف عميل الويب", "…apps.googleusercontent.com من Google Cloud",
+                    LibRule.None,
+                ),
+            ),
+            merges = listOf(
+                "شاشة دخول بمزوّدي الهوية المفعّلين تُضاف إلى شاشات التصميم",
+                "الاعتمادية تُصدَّر في بناء Gradle للمشروع، وزر الدخول بمكوّناته",
+                "الأزرار تُرسم في المعاينة بحالاتها: عادي، مضغوط، معطّل",
+            ),
+            notMerged = "لا يعمل دخول حقيقي داخل المصمم: الشاشة تُبنى وتُصدَّر، "
+                + "والمصادقة تحتاج تشغيل التطبيق المصدَّر ومعرّف عميل من كل مزوّد. "
+                + "Phone وApple وFacebook وGitHub تحتاج تسجيل تطبيق عند المزوّد قبل أن تعمل.",
+            docs = "https://developers.google.com/identity/sign-in/android/start",
         )
     )
 

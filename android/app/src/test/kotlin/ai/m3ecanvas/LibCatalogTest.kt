@@ -59,6 +59,20 @@ class LibCatalogTest {
     }
 
     @Test
+    fun theSignInPageOffersEveryProviderAndSaysWhatWillNotWork() {
+        val auth = all.first { it.id == LibraryManager.AUTH }
+        val keys = auth.fields.map { it.key }
+        listOf("google", "apple", "facebook", "github", "email", "phone", "anonymous", "magic", "biometric", "remember")
+            .forEach { assertTrue("the sign-in page does not offer $it", keys.contains(it)) }
+        assertTrue("the sign-in page has no client id field", keys.contains("webClientId"))
+        assertTrue("the sign-in page hides that no real login runs here", !auth.notMerged.isNullOrBlank())
+        assertTrue(
+            "the page must say the providers need registering: " + auth.notMerged,
+            auth.notMerged!!.contains("مزوّد"),
+        )
+    }
+
+    @Test
     fun fieldsCarryLabelsAndChoicesHaveValues() {
         all.flatMap { it.fields }.forEach { field ->
             assertTrue("a field has no key", field.key.isNotBlank())
