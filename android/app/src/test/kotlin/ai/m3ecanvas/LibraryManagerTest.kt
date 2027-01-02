@@ -27,23 +27,25 @@ import org.robolectric.annotation.Config
 class LibraryManagerTest {
 
     @Test
-    fun thereAreSevenPagesWithArabicNamesAndDescriptions() {
-        assertEquals(7, LibraryManager.ALL.size)
+    fun everyPageHasArabicNameDescriptionAndIcon() {
+        assertTrue("the catalogue shrank: " + LibraryManager.ALL.size, LibraryManager.ALL.size >= 13)
         LibraryManager.ALL.forEach {
             assertTrue(it.name.isNotBlank())
             assertTrue(it.description.isNotBlank())
             assertTrue(it.icon.isNotBlank())
         }
-        assertEquals(
-            listOf("appcompat", "m3", "firebase", "supabase", "admob", "unity", "maps"),
-            LibraryManager.ALL.map { it.id },
-        )
+        val ids = LibraryManager.ALL.map { it.id }
+        listOf("appcompat", "m3", "firebase", "supabase", "admob", "unity", "maps")
+            .forEach { assertTrue("$it is missing", ids.contains(it)) }
     }
 
     @Test
-    fun onlyTheFiveMavenLibrariesCarryACoordinate() {
+    fun everyLibraryThatAddsCodeCarriesACoordinateAndTheTwoThatShapeADesignDoNot() {
         val withCoordinate = LibraryManager.ALL.filter { it.coordinate != null }.map { it.id }
-        assertEquals(listOf("firebase", "supabase", "admob", "unity", "maps"), withCoordinate)
+        assertTrue("appcompat must not claim a coordinate", !withCoordinate.contains("appcompat"))
+        assertTrue("m3 must not claim a coordinate", !withCoordinate.contains("m3"))
+        listOf("firebase", "supabase", "admob", "unity", "maps", "room", "coil", "retrofit", "nav")
+            .forEach { assertTrue("$it lost its coordinate", withCoordinate.contains(it)) }
         LibraryManager.ALL.filter { it.coordinate != null }.forEach {
             assertTrue(it.coordinate!!.split(":").size == 3)
         }

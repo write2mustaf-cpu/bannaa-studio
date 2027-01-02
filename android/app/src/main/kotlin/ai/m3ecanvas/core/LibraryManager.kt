@@ -76,6 +76,12 @@ object LibraryManager {
     const val ADMOB = "admob"
     const val UNITY = "unity"
     const val MAPS = "maps"
+    const val ROOM = "room"
+    const val WORK = "work"
+    const val COIL = "coil"
+    const val RETROFIT = "retrofit"
+    const val NAV = "nav"
+    const val BILLING = "billing"
 
     val ALL: List<LibEntry> = listOf(
         LibEntry(
@@ -203,6 +209,82 @@ object LibraryManager {
             notMerged = "الخريطة تُرسم في المحرر كإطار تخطيط؛ البلاطات الحقيقية تحتاج مفتاحاً مفعّلاً في Google Cloud.",
             docs = "https://developers.google.com/maps/documentation/android-sdk/start",
         ),
+        LibEntry(
+            id = ROOM,
+            name = "Room",
+            description = "قاعدة بيانات محلية بجداول واستعلامات.",
+            icon = "database",
+            coordinate = "androidx.room:room-runtime:2.6.1",
+            fields = listOf(
+                LibField("db", "اسم قاعدة البيانات", "مثل pantry.db", LibRule.PackageName),
+            ),
+            merges = listOf(
+                "الاعتمادية تُصدَّر في بناء Gradle للمشروع",
+                "اسم القاعدة يُكتب في ملف الإعدادات المصدَّر",
+            ),
+            notMerged = "Room يحتاج معالج تعليقات (KSP) لبناء الأصناف، ولا يعمل على الهاتف. "
+                + "الاعتمادية تُصدَّر، والأصناف تُكتب يدوياً أو على حاسوب.",
+        ),
+        LibEntry(
+            id = WORK,
+            name = "WorkManager",
+            description = "مهام مؤجلة تعمل بعد إغلاق التطبيق.",
+            icon = "schedule",
+            coordinate = "androidx.work:work-runtime-ktx:2.9.1",
+            merges = listOf("الاعتمادية تُصدَّر في بناء Gradle للمشروع"),
+            notMerged = "لا يوجد جدولة تعمل داخل المصمم؛ المكتبة تُضاف إلى المشروع المصدَّر فقط.",
+        ),
+        LibEntry(
+            id = COIL,
+            name = "Coil",
+            description = "تحميل الصور من الروابط.",
+            icon = "image",
+            coordinate = "io.coil-kt:coil-compose:2.7.0",
+            fields = listOf(
+                LibField("cache", "تخزين مؤقت على القرص", "", toggle = true),
+            ),
+            merges = listOf(
+                "الاعتمادية تُصدَّر في بناء Gradle للمشروع",
+                "خيار التخزين المؤقت يُكتب في إعدادات المشروع",
+            ),
+            notMerged = "عرض الصور في المعاينة لا يستعمل Coil: المعاينة ترسم المربعات لا الشبكة.",
+        ),
+        LibEntry(
+            id = RETROFIT,
+            name = "Retrofit",
+            description = "طلبات HTTP بواجهات معلنة.",
+            icon = "cloud",
+            coordinate = "com.squareup.retrofit2:retrofit:2.11.0",
+            fields = listOf(
+                LibField("base", "عنوان الخدمة", "https://api.example.com", LibRule.HttpsUrl),
+            ),
+            merges = listOf("الاعتمادية والعنوان الأساسي يُصدَّران مع المشروع"),
+            notMerged = "لا يُنشأ كود الخدمة تلقائياً؛ الواجهات تكتبها أنت في المحرر.",
+        ),
+        LibEntry(
+            id = NAV,
+            name = "Navigation Compose",
+            description = "تنقّل بين الشاشات بمسار واحد.",
+            icon = "alt_route",
+            coordinate = "androidx.navigation:navigation-compose:2.8.4",
+            merges = listOf(
+                "الاعتمادية تُصدَّر في بناء Gradle للمشروع",
+                "مسارات الشاشات في التصميم تُكتب كمسارات تنقّل في المشروع المصدَّر",
+            ),
+            notMerged = "التنقّل في المعاينة يعمل بمحرّك المصمم لا بـ Navigation؛ السلوك متشابه لا متطابق.",
+        ),
+        LibEntry(
+            id = BILLING,
+            name = "Play Billing",
+            description = "مشتريات داخل التطبيق.",
+            icon = "payments",
+            coordinate = "com.android.billingclient:billing-ktx:7.0.0",
+            fields = listOf(
+                LibField("sku", "معرّف المنتج", "مثل premium_monthly"),
+            ),
+            merges = listOf("الاعتمادية ومعرّف المنتج يُصدَّران مع المشروع"),
+            notMerged = "لا يمكن اختبار الشراء على الهاتف هنا: يحتاج حساب مطوّر ومنتجاً معتمداً في Play Console.",
+        )
     )
 
 
